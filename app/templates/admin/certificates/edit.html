@@ -1,0 +1,333 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Edit Certificate{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h1 class="mb-1">Edit Certificate</h1>
+        <p class="text-muted mb-0">
+            Update certificate information and document.
+        </p>
+    </div>
+
+    <div>
+        <a
+            href="{{ url_for('admin.certificate_list') }}"
+            class="btn btn-secondary"
+        >
+            <i class="bi bi-arrow-left"></i>
+            Back to Certificates
+        </a>
+    </div>
+
+</div>
+
+
+<div class="card">
+    <div class="card-body">
+
+        <form
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            {{ form.hidden_tag() }}
+
+            <div class="row">
+
+                <!-- Certificate Name -->
+                <div class="col-md-6 mb-3">
+
+                    {{ form.name.label(class="form-label") }}
+
+                    {{ form.name(
+                        class="form-control",
+                        placeholder="e.g. ISO 9001:2015"
+                    ) }}
+
+                    {% for error in form.name.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Issuing Organization -->
+                <div class="col-md-6 mb-3">
+
+                    {{ form.issuing_organization.label(class="form-label") }}
+
+                    {{ form.issuing_organization(
+                        class="form-control",
+                        placeholder="e.g. ISO Certification Body"
+                    ) }}
+
+                    {% for error in form.issuing_organization.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Certificate Number -->
+                <div class="col-md-6 mb-3">
+
+                    {{ form.certificate_number.label(class="form-label") }}
+
+                    {{ form.certificate_number(
+                        class="form-control",
+                        placeholder="Certificate number"
+                    ) }}
+
+                    {% for error in form.certificate_number.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Issue Date -->
+                <div class="col-md-3 mb-3">
+
+                    {{ form.issue_date.label(class="form-label") }}
+
+                    {{ form.issue_date(
+                        class="form-control"
+                    ) }}
+
+                    {% for error in form.issue_date.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Expiry Date -->
+                <div class="col-md-3 mb-3">
+
+                    {{ form.expiry_date.label(class="form-label") }}
+
+                    {{ form.expiry_date(
+                        class="form-control"
+                    ) }}
+
+                    {% for error in form.expiry_date.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Description -->
+                <div class="col-12 mb-3">
+
+                    {{ form.description.label(class="form-label") }}
+
+                    {{ form.description(
+                        class="form-control",
+                        rows="4",
+                        placeholder="Describe this certificate..."
+                    ) }}
+
+                    {% for error in form.description.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Current Certificate -->
+                <div class="col-12 mb-4">
+
+                    <label class="form-label">
+                        Current Certificate
+                    </label>
+
+                    <div class="border rounded p-3">
+
+                        <div class="d-flex align-items-center justify-content-between">
+
+                            <div class="d-flex align-items-center gap-3">
+
+                                {% if certificate.file_type in ["jpg", "jpeg", "png", "webp"] %}
+
+                                    <img
+                                        src="{{ url_for(
+                                            'static',
+                                            filename='uploads/certificates/' ~ certificate.file
+                                        ) }}"
+                                        alt="{{ certificate.name }}"
+                                        style="
+                                            width: 100px;
+                                            height: 75px;
+                                            object-fit: cover;
+                                            border-radius: 6px;
+                                        "
+                                    >
+
+                                {% else %}
+
+                                    <div
+                                        class="d-flex align-items-center justify-content-center bg-light rounded"
+                                        style="
+                                            width: 100px;
+                                            height: 75px;
+                                        "
+                                    >
+                                        <i class="bi bi-file-earmark-pdf fs-2 text-danger"></i>
+                                    </div>
+
+                                {% endif %}
+
+
+                                <div>
+
+                                    <div class="fw-semibold">
+                                        {{ certificate.name }}
+                                    </div>
+
+                                    <div class="small text-muted">
+                                        {{ certificate.file_type|upper }}
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+
+                            <a
+                                href="{{ url_for(
+                                    'static',
+                                    filename='uploads/certificates/' ~ certificate.file
+                                ) }}"
+                                target="_blank"
+                                class="btn btn-outline-primary btn-sm"
+                            >
+                                <i class="bi bi-eye"></i>
+                                View Current
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Replace Certificate -->
+                <div class="col-12 mb-3">
+
+                    {{ form.file.label(class="form-label") }}
+
+                    {{ form.file(
+                        class="form-control"
+                    ) }}
+
+                    <div class="form-text">
+                        Leave empty to keep the current certificate.
+                        Accepted formats: PDF, JPG, JPEG, PNG, WEBP.
+                    </div>
+
+                    {% for error in form.file.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Display Order -->
+                <div class="col-md-4 mb-3">
+
+                    {{ form.display_order.label(class="form-label") }}
+
+                    {{ form.display_order(
+                        class="form-control"
+                    ) }}
+
+                    {% for error in form.display_order.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <!-- Active -->
+                <div class="col-md-4 mb-3">
+
+                    <div class="form-check mt-4">
+
+                        {{ form.is_active(
+                            class="form-check-input"
+                        ) }}
+
+                        {{ form.is_active.label(
+                            class="form-check-label"
+                        ) }}
+
+                    </div>
+
+                </div>
+
+
+                <!-- Featured -->
+                <div class="col-md-4 mb-3">
+
+                    <div class="form-check mt-4">
+
+                        {{ form.featured(
+                            class="form-check-input"
+                        ) }}
+
+                        {{ form.featured.label(
+                            class="form-check-label"
+                        ) }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-end gap-2 mt-3">
+
+                <a
+                    href="{{ url_for('admin.certificate_list') }}"
+                    class="btn btn-secondary"
+                >
+                    Cancel
+                </a>
+
+                {{ form.submit(
+                    class="btn btn-primary",
+                    value="Update Certificate"
+                ) }}
+
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+{% endblock %}
