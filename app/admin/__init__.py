@@ -16,3 +16,4 @@ from app.admin import specification_library
 from app.admin import company_media
 from app.admin import industries
 from app.admin import certificates
+from app.admin import testimonials

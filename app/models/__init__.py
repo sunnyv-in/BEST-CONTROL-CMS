@@ -9,3 +9,4 @@ from .product_document import ProductDocument
 from .company_media import CompanyMedia
 from .industry import Industry
 from .certificate import Certificate
+from app.models.testimonial import Testimonial

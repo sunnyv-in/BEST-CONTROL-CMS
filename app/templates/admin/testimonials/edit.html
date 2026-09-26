@@ -1,0 +1,308 @@
+{% extends "admin/layout.html" %}
+
+{% block title %}Edit Testimonial{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h1 class="mb-1">Edit Testimonial</h1>
+        <p class="text-muted mb-0">
+            Update customer testimonial
+        </p>
+    </div>
+
+    <a
+        href="{{ url_for('admin.testimonial_list') }}"
+        class="btn btn-outline-secondary"
+    >
+        <i class="bi bi-arrow-left"></i>
+        Back to Testimonials
+    </a>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-body">
+
+        <form
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            {{ form.hidden_tag() }}
+
+
+            <!-- Customer Information -->
+
+            <h5 class="mb-3">
+                Customer Information
+            </h5>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+
+                    {{ form.customer_name.label(class="form-label") }}
+
+                    {{ form.customer_name(
+                        class="form-control",
+                        placeholder="Enter customer name"
+                    ) }}
+
+                    {% for error in form.customer_name.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <div class="col-md-6">
+
+                    {{ form.company_name.label(class="form-label") }}
+
+                    {{ form.company_name(
+                        class="form-control",
+                        placeholder="Enter company name"
+                    ) }}
+
+                    {% for error in form.company_name.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <div class="col-md-6">
+
+                    {{ form.designation.label(class="form-label") }}
+
+                    {{ form.designation(
+                        class="form-control",
+                        placeholder="e.g. Purchase Manager"
+                    ) }}
+
+                    {% for error in form.designation.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <div class="col-md-6">
+
+                    <label class="form-label">
+                        Customer Photo
+                    </label>
+
+                    {% if testimonial.photo %}
+
+                        <div class="mb-2">
+
+                            <img
+                                src="{{ url_for(
+                                    'static',
+                                    filename='uploads/testimonials/' ~ testimonial.photo
+                                ) }}"
+                                alt="{{ testimonial.customer_name }}"
+                                style="
+                                    width: 120px;
+                                    height: 120px;
+                                    object-fit: cover;
+                                    border-radius: 8px;
+                                "
+                            >
+
+                        </div>
+
+                        <div class="form-text mb-2">
+                            Current customer photo
+                        </div>
+
+                    {% else %}
+
+                        <div class="text-muted small mb-2">
+                            No customer photo uploaded.
+                        </div>
+
+                    {% endif %}
+
+
+                    {{ form.photo(
+                        class="form-control"
+                    ) }}
+
+                    <div class="form-text">
+                        Leave empty to keep the current photo.
+                        JPG, JPEG, PNG or WEBP.
+                    </div>
+
+                    {% for error in form.photo.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <hr class="my-4">
+
+
+            <!-- Testimonial -->
+
+            <h5 class="mb-3">
+                Customer Feedback
+            </h5>
+
+            <div class="mb-3">
+
+                {{ form.testimonial.label(class="form-label") }}
+
+                {{ form.testimonial(
+                    class="form-control",
+                    rows="6",
+                    placeholder="Enter the customer's actual feedback..."
+                ) }}
+
+                {% for error in form.testimonial.errors %}
+                    <div class="text-danger small mt-1">
+                        {{ error }}
+                    </div>
+                {% endfor %}
+
+            </div>
+
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    {{ form.rating.label(class="form-label") }}
+
+                    {{ form.rating(
+                        class="form-control",
+                        min="1",
+                        max="5"
+                    ) }}
+
+                    <div class="form-text">
+                        Rating from 1 to 5.
+                    </div>
+
+                    {% for error in form.rating.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+
+                <div class="col-md-4">
+
+                    {{ form.display_order.label(class="form-label") }}
+
+                    {{ form.display_order(
+                        class="form-control",
+                        min="0"
+                    ) }}
+
+                    <div class="form-text">
+                        Lower numbers appear first.
+                    </div>
+
+                    {% for error in form.display_order.errors %}
+                        <div class="text-danger small mt-1">
+                            {{ error }}
+                        </div>
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+
+            <hr class="my-4">
+
+
+            <!-- Publishing -->
+
+            <h5 class="mb-3">
+                Publishing
+            </h5>
+
+            <div class="d-flex flex-column gap-3">
+
+                <div class="form-check">
+
+                    {{ form.is_active(
+                        class="form-check-input"
+                    ) }}
+
+                    {{ form.is_active.label(
+                        class="form-check-label"
+                    ) }}
+
+                    <div class="form-text ms-4">
+                        Active testimonials can appear on the public website.
+                    </div>
+
+                </div>
+
+
+                <div class="form-check">
+
+                    {{ form.featured(
+                        class="form-check-input"
+                    ) }}
+
+                    {{ form.featured.label(
+                        class="form-check-label"
+                    ) }}
+
+                    <div class="form-text ms-4">
+                        Featured testimonials can be highlighted in prominent sections.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <hr class="my-4">
+
+
+            <div class="d-flex justify-content-end gap-2">
+
+                <a
+                    href="{{ url_for('admin.testimonial_list') }}"
+                    class="btn btn-outline-secondary"
+                >
+                    Cancel
+                </a>
+
+                {{ form.submit(
+                    class="btn btn-primary"
+                ) }}
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

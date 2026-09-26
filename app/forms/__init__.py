@@ -6,3 +6,4 @@ from .specification_library_form import SpecificationLibraryForm
 from .product_gallery_form import ProductGalleryForm
 from .industry_form import IndustryForm
 from .certificate_form import CertificateForm
+from app.forms.testimonial_form import TestimonialForm
