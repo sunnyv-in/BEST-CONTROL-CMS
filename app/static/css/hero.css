@@ -1,343 +1,43 @@
-
-/* ==========================================
-   HERO SECTION
-========================================== */
-
-.hero{
-    min-height:calc(100vh - 84px);
-
-    display:flex;
-    align-items:center;
-
-    background:
-    radial-gradient(circle at top right,#DBEAFE 0%,transparent 40%),
-    #F8FAFC;
-
-    overflow:hidden;
-}
-
-.hero-container{
-
-    display:grid;
-    grid-template-columns:1fr 1fr;
-
-    align-items:center;
-
-    gap:80px;
-}
-
-/* ===============================
-   LEFT
-================================= */
-
-.hero-content{
-    max-width:650px;
-}
-
-.hero-badge{
-
-    display:inline-flex;
-
-    align-items:center;
-
-    gap:10px;
-
-    padding:10px 18px;
-
-    background:#DBEAFE;
-
-    color:#2563EB;
-
-    border-radius:999px;
-
-    font-weight:600;
-
-    margin-bottom:28px;
-}
-
-.hero h1{
-
-    font-size:64px;
-
-    line-height:1.05;
-
-    color:#111827;
-
-    margin-bottom:26px;
-
-    font-weight:800;
-}
-
-.hero h1 span{
-
-    display:block;
-
-    color:#2563EB;
-}
-
-.hero p{
-
-    font-size:20px;
-
-    color:#64748B;
-
-    line-height:1.8;
-
-    margin-bottom:40px;
-}
-
-.hero-buttons{
-
-    display:flex;
-
-    gap:18px;
-
-    margin-bottom:45px;
-}
-
-.hero-features{
-
-    display:flex;
-
-    gap:35px;
-
-    flex-wrap:wrap;
-}
-
-.feature{
-
-    display:flex;
-
-    align-items:center;
-
-    gap:8px;
-
-    color:#334155;
-
-    font-weight:600;
-}
-
-/* ===============================
-   RIGHT
-================================= */
-
-.hero-image{
-
-    display:flex;
-
-    justify-content:center;
-}
-
-.hero-image-wrapper{
-
-    position:relative;
-
-    width:600px;
-
-    height:600px;
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-}
-
-.hero-circle{
-
-    position:absolute;
-
-    width:520px;
-
-    height:520px;
-
-    border-radius:50%;
-
-    background:linear-gradient(
-        135deg,
-        #DBEAFE,
-        white
-    );
-
-    box-shadow:
-    0 30px 80px rgba(37,99,235,.12);
-}
-
-.hero-image img{
-
-    position:relative;
-
-    width:520px;
-
-    z-index:5;
-
-    transition:.45s;
-}
-
-.hero-image img:hover{
-
-    transform:
-    translateY(-10px)
-    rotate(-2deg)
-    scale(1.04);
-}
-
-/* ==========================================
-   PRODUCT CARD
-========================================== */
-
-.hero-showcase{
-
-    display:flex;
-
-    flex-direction:column;
-
-    align-items:center;
-
-    gap:30px;
-}
-
-
-
-.product-spec-card{
-
-    width:420px;
-
-    background:white;
-
-    border-radius:22px;
-
-    padding:28px;
-
-    box-shadow:0 20px 50px rgba(15,23,42,.08);
-
-    border:1px solid #E2E8F0;
-}
-
-.product-model{
-
-    display:inline-block;
-
-    padding:6px 14px;
-
-    background:#DBEAFE;
-
-    color:#2563EB;
-
-    border-radius:999px;
-
-    font-size:13px;
-
-    font-weight:600;
-
-    margin-bottom:18px;
-}
-
-.product-title{
-
-    font-size:24px;
-
-    color:#111827;
-
-    margin-bottom:24px;
-}
-
-.spec-grid{
-
-    display:grid;
-
-    grid-template-columns:repeat(2,1fr);
-
-    gap:20px;
-}
-
-.spec-item{
-
-    padding:18px;
-
-    border-radius:14px;
-
-    background:#F8FAFC;
-
-    border:1px solid #E2E8F0;
-}
-
-.spec-item span{
-
-    display:block;
-
-    font-size:13px;
-
-    color:#64748B;
-
-    margin-bottom:8px;
-}
-
-.spec-item strong{
-
-    font-size:18px;
-
-    color:#111827;
-}
-
-/* ==========================
-   Hero Navigation Buttons
-========================== */
-
-.hero-image {
-    position: relative;
-}
-
-.hero-nav {
-
-    position: absolute;
-
-    width: 52px;
-    height: 52px;
-
-    border: none;
-    border-radius: 50%;
-
-    background: white;
-
-    box-shadow: 0 15px 35px rgba(0,0,0,.12);
-
-    font-size: 22px;
-
-    cursor: pointer;
-
-    transition: .3s;
-
-    z-index: 20;
-
-}
-
-.hero-nav:hover{
-
-    transform: scale(1.08);
-
-    background:#2563eb;
-
-    color:white;
-
-}
-
-.hero-prev{
-
-    left:-25px;
-
-    top:50%;
-
-    transform:translateY(-50%);
-
-}
-
-.hero-next{
-
-    right:-25px;
-
-    top:50%;
-
-    transform:translateY(-50%);
-
-}
+/* Compact public design system. */
+:root{--site-ink:#20292b;--site-muted:#59656b;--site-accent:#285c46;--site-line:#dce3df;--site-paper:#f6f8f6}
+body{background:var(--site-paper);color:var(--site-ink);font-size:15px;line-height:1.55}
+main{min-height:calc(100vh - 160px)}
+.container{width:min(calc(100% - 40px),1120px)}
+.eyebrow{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:750;letter-spacing:.12em;color:var(--site-accent);margin-bottom:9px}
+.eyebrow span,.visual-label span{width:7px;height:7px;border-radius:50%;background:#3b8a61;display:inline-block}
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(25px,5vw,70px);padding:34px 0 26px}
+.hero h1{font-size:clamp(32px,4vw,53px);font-weight:750;letter-spacing:-.045em;line-height:1.08;margin:0 0 15px;max-width:12ch}
+.hero h1 span{color:var(--site-accent)}
+.hero-description{max-width:44ch;font-size:15px;color:var(--site-muted);line-height:1.7;margin-bottom:20px}
+.hero-buttons{display:flex;gap:9px;flex-wrap:wrap}
+.btn{border-radius:9px;padding:10px 15px;font-size:13px;gap:10px;min-height:40px;line-height:1.3}
+.btn-primary{background:var(--site-accent);color:white;border:1px solid transparent}
+.btn-primary:hover{background:#204b39;transform:none;box-shadow:none}
+.btn-outline{background:transparent;color:var(--site-ink);border:1px solid #aab9b0}
+.btn-outline:hover{background:#e6eee8;color:var(--site-ink);transform:none}
+.hero-note{font-size:10px;color:var(--site-muted);font-weight:650;letter-spacing:.14em;margin-top:21px}
+.hero-visual{position:relative;background:radial-gradient(ellipse at 50% 45%,#fff 0,#eaf1eb 60%,#e1e9e3 100%);border:1px solid var(--site-line);border-radius:20px;min-width:0;padding:16px 20px 18px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:300px}
+.visual-label{font-size:10px;letter-spacing:.12em;color:#425c4f;font-weight:700;display:flex;align-items:center;gap:6px}
+.hero-visual img{width:100%;height:clamp(190px,24vw,278px);object-fit:contain;transition:transform .25s ease}
+.hero-visual:hover img{transform:scale(1.025)}
+.hero-visual figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #cdd9cf;padding-top:12px}
+.hero-visual figcaption strong{font-size:13px}
+.hero-visual figcaption span{font-size:11px;color:#4b6356}
+.home-applications{padding:25px 0 40px;scroll-margin-top:85px}
+.section-heading{display:flex;justify-content:space-between;gap:15px;align-items:end;margin-bottom:14px}
+.section-heading h2{font-size:clamp(21px,2.5vw,27px);letter-spacing:-.025em;line-height:1.25}
+.section-heading .eyebrow{margin-bottom:5px}
+.text-link{color:var(--site-accent);font-size:13px;font-weight:650}
+.application-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.application-grid article{border:1px solid var(--site-line);border-radius:12px;padding:15px 17px;background:#fff}
+.application-number{font-size:11px;color:var(--site-accent);font-weight:700}
+.application-grid h3{font-size:15px;margin:5px 0 3px}
+.application-grid p{color:var(--site-muted);font-size:13px}
+.site-footer{border-top:1px solid var(--site-line);padding:18px 0;color:var(--site-muted);font-size:12px}
+.site-footer .container{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.site-footer a{color:var(--site-accent);margin-left:12px}
+.skip-link{position:absolute;left:10px;top:0;transform:translateY(-150%);z-index:2000;padding:10px;background:white;color:#111}
+.skip-link:focus{transform:translateY(0)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #398a60;outline-offset:3px}
+@media(max-width:700px){.container{width:calc(100% - 28px)}.hero{grid-template-columns:1fr;gap:20px;padding-top:20px}.hero-visual{min-height:0}.hero-visual img{height:215px}.application-grid{grid-template-columns:1fr}.section-heading{align-items:start;flex-direction:column;gap:5px}.home-applications{padding-top:15px}.hero-visual figcaption{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}

@@ -1,109 +1,21 @@
-<nav class="navbar">
-
-    <div class="container navbar-container">
-
-        <!-- ======================
-             Logo
-        ======================= -->
-
-        <a href="/" class="navbar-logo">
-
-            <img
-                src="{{ url_for('static', filename='images/logo-icon.png') }}"
-                alt="Best Control Logo"
-            >
-
-            <div class="brand">
-
-                <h2>BEST CONTROL</h2>
-
-                <p>We Knit the Power</p>
-
-            </div>
-
-        </a>
-
-        <!-- ======================
-             Navigation
-        ======================= -->
-
-        <ul class="navbar-menu">
-
-            <li><a href="/">Home</a></li>
-
-            <li><a href="{{ url_for('website.products') }}">Products</a></li>
-
-            <li><a href="#">Industries</a></li>
-
-            <li><a href="{{ url_for('website.about') }}">About</a></li>
-
-            <li><a href="#">Gallery</a></li>
-
-            <li><a href="#">Contact</a></li>
-
-        </ul>
-
-        <!-- ======================
-             Buttons
-        ======================= -->
-
-        <div class="navbar-actions">
-
-            <a href="#" class="btn btn-outline">
-
-                Download Catalogue
-
-            </a>
-
-            <a href="#" class="btn btn-primary">
-
-                Request Quote
-
-            </a>
-
-        </div>
-        <button class="navbar-toggle" aria-label="Toggle menu">
-    <span></span>
-    <span></span>
-    <span></span>
-</button>
-
-    </div>
-
-</nav>
-
-<!-- ======================
-     MOBILE MENU
-====================== -->
-
-<div class="mobile-menu">
-
-    <ul>
-
-        <li><a href="/">Home</a></li>
-
-        <li><a href="{{ url_for('website.products') }}">Products</a></li>
-
-        <li><a href="#">Industries</a></li>
-
-        <li><a href="{{ url_for('website.about') }}">About</a></li>
-
-        <li><a href="#">Gallery</a></li>
-
-        <li><a href="#">Contact</a></li>
-
-    </ul>
-
-    <div class="mobile-buttons">
-
-        <a href="#" class="btn btn-outline">
-            Download Catalogue
-        </a>
-
-        <a href="#" class="btn btn-primary">
-            Request Quote
-        </a>
-
-    </div>
-
-</div>
+{% macro navlinks() %}
+  {% for endpoint, label in [('website.home','Home'),('website.products','Products'),('website.about','About')] %}
+    {% set active = request.endpoint == endpoint or (endpoint == 'website.products' and request.endpoint == 'website.product_detail') %}
+    <a href="{{ url_for(endpoint) }}" {% if active %}class="is-current" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  <a href="{{ url_for('website.home') }}#applications">Applications</a>
+{% endmacro %}
+<header class="site-header">
+  <nav class="navbar" aria-label="Main navigation">
+    <a class="navbar-logo" href="{{ url_for('website.home') }}">
+      <span class="brand-mark"><img src="{{ url_for('static', filename='images/logo-icon.png') }}" alt="" width="32" height="32"></span>
+      <span class="brand"><strong>BEST CONTROL</strong><small>WE KNIT THE POWER</small></span>
+    </a>
+    <div class="navbar-menu">{{ navlinks() }}</div>
+    <a class="nav-cta" href="{{ url_for('website.products') }}">Find a transformer <span aria-hidden="true">↗</span></a>
+    <details class="nav-mobile">
+      <summary aria-label="Toggle navigation"><span></span><span></span><span></span></summary>
+      <div class="mobile-menu">{{ navlinks() }}<a class="nav-cta" href="{{ url_for('website.products') }}">Find a transformer ↗</a></div>
+    </details>
+  </nav>
+</header>

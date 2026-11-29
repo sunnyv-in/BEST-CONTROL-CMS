@@ -1,25 +1,36 @@
 {% extends "base.html" %}
 {% block title %}{{ product.meta_title or (product.name ~ ' | BEST CONTROL') }}{% endblock %}
+{% block meta_description %}{{ product.meta_description or product.short_description or product.name }}{% endblock %}
 {% block content %}
 <section class="catalogue container">
-  <a href="{{ url_for('website.products') }}">← All products</a>
+  <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('website.home') }}">Home</a><span>/</span><a href="{{ url_for('website.products') }}">Products</a><span>/</span><span aria-current="page">{{ product.name }}</span></nav>
   <div class="catalogue-detail">
     <div class="catalogue-gallery">
-      {% for image in product.gallery|sort(attribute='is_primary', reverse=true) %}
-      <img src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="{{ image.alt_text or product.name }}" loading="{{ 'eager' if loop.first else 'lazy' }}">
-      {% else %}<div class="catalogue-placeholder">Image unavailable</div>{% endfor %}
+      {% set images = product.gallery|sort(attribute='is_primary', reverse=true) %}
+      {% if images %}
+        <div class="gallery-stage"><img id="product-gallery-main" src="{{ url_for('static', filename='uploads/products/' ~ images[0].image) }}" alt="{{ images[0].alt_text or product.name }}"></div>
+        {% if images|length > 1 %}<div class="gallery-thumbs" aria-label="Product images">
+          {% for image in images %}<button type="button" data-gallery-src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" data-gallery-alt="{{ image.alt_text or product.name }}" aria-label="Show image {{ loop.index }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="" loading="lazy"></button>{% endfor %}
+        </div>{% endif %}
+      {% else %}<div class="catalogue-placeholder">No image available</div>{% endif %}
     </div>
-    <div><p class="catalogue-kicker">{{ product.category.name }}</p><h1>{{ product.name }}</h1>
-      {% if product.model_number %}<p>Model: {{ product.model_number }}</p>{% endif %}
-      <p>{{ product.short_description or '' }}</p>
-      {% if product.description %}<p class="catalogue-description">{{ product.description }}</p>{% endif %}
-      <h2>Technical specifications</h2>
+    <div class="detail-info">
+      <p class="eyebrow">{{ product.category.name }}</p><h1>{{ product.name }}</h1>
+      {% if product.model_number %}<p class="model-number">Model {{ product.model_number }}</p>{% endif %}
+      {% if product.short_description %}<p class="detail-summary">{{ product.short_description|truncate(150, false, '…', 0) }}</p>{% endif %}
+      <section class="detail-spec-panel"><h2>Technical specifications</h2>
       <dl class="catalogue-specs">
       {% for label, value in [('Voltage',product.voltage),('Current',product.current),('Power rating',product.power_rating),('Frequency',product.frequency),('Phase',product.phase),('Cooling',product.cooling_type),('Dimensions',product.dimensions),('Weight',product.weight),('Efficiency',product.efficiency),('Warranty',product.warranty)] %}
         {% if value %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endif %}
       {% endfor %}
       {% for spec in product.specifications %}<div><dt>{{ spec.custom_name or (spec.specification.name if spec.specification else 'Specification') }}</dt><dd>{{ spec.value }}</dd></div>{% endfor %}
       </dl>
+      {% if not product.specifications and not (product.voltage or product.current or product.power_rating or product.frequency or product.phase or product.cooling_type or product.dimensions or product.weight or product.efficiency or product.warranty) %}<p class="detail-summary">Specifications not yet published.</p>{% endif %}
+      </section>
+      {% if product.description or (product.short_description and product.short_description|length > 150) %}
+      <details class="description-panel"><summary>Full product description</summary>{% if product.short_description and product.short_description|length > 150 %}<p>{{ product.short_description }}</p>{% endif %}{% if product.description and product.description != product.short_description %}<p>{{ product.description }}</p>{% elif product.description and not (product.short_description and product.short_description|length > 150) %}<p>{{ product.description }}</p>{% endif %}</details>
+      {% endif %}
+      <a class="text-link" href="{{ url_for('website.products') }}">← Back to catalogue</a>
     </div>
   </div>
 </section>

@@ -1,96 +1,14 @@
 {% extends "base.html" %}
-
-{% block title %}
-About | BEST CONTROL
-{% endblock %}
-
+{% block title %}About | BEST CONTROL{% endblock %}
 {% block content %}
-
-<section class="about-hero">
-
-    <div class="container">
-
-        <span class="about-eyebrow">
-            ABOUT BEST CONTROL
-        </span>
-
-        <h1>
-            Engineering Power.
-            <span>Building Trust.</span>
-        </h1>
-
-        <p>
-            BEST CONTROL is focused on delivering reliable transformer
-            solutions engineered for industrial applications, automation
-            systems and electrical control environments.
-        </p>
-
-    </div>
-
+<section class="container about-page">
+  <p class="eyebrow">ABOUT BEST CONTROL</p>
+  <h1>Engineering power.</h1>
+  <p class="about-lead">We manufacture industrial and custom transformers for electrical control systems, automation and OEM equipment.</p>
+  <div class="about-grid">
+    <article><h2>What we make</h2><p>Transformer solutions designed around practical application requirements.</p></article>
+    <article><h2>How we work</h2><p>Engineering-focused design, manufacturing and attention to quality.</p></article>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('website.products') }}">Explore products ↗</a>
 </section>
-
-
-<section class="about-introduction">
-
-    <div class="container">
-
-        <div class="about-introduction-grid">
-
-            <div>
-
-                <span class="about-eyebrow">
-                    WHO WE ARE
-                </span>
-
-                <h2>
-                    Power solutions built around reliability.
-                </h2>
-
-            </div>
-
-            <div>
-
-                <p>
-                    BEST CONTROL manufactures industrial transformers
-                    designed for dependable performance in demanding
-                    electrical and automation environments.
-                </p>
-
-                <p>
-                    Our approach combines practical manufacturing,
-                    engineering-focused design and attention to quality
-                    to deliver transformer solutions for different
-                    industrial requirements.
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
-
-
-<section class="about-media-placeholder">
-
-    <div class="container">
-
-        <span class="about-eyebrow">
-            OUR FACILITY
-        </span>
-
-        <h2>
-            Inside BEST CONTROL
-        </h2>
-
-        <p>
-            Our manufacturing facility, machinery, workplace and
-            company activities.
-        </p>
-
-    </div>
-
-</section>
-
 {% endblock %}
