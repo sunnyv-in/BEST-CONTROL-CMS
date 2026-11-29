@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Transformer Catalogue | BEST CONTROL{% endblock %}
+{% from "components/product_card.html" import product_card %}
 {% block content %}
 <section class="catalogue container">
   <p class="eyebrow">PRODUCT CATALOGUE</p>
@@ -12,19 +13,7 @@
   </form>
   <div class="catalogue-grid">
   {% for product in pagination.items %}
-    <article class="catalogue-card">
-      <a href="{{ url_for('website.product_detail', slug=product.slug) }}">
-        {% set image = (product.gallery|selectattr('is_primary')|first) or (product.gallery|first) %}
-        {% if image %}<img loading="lazy" src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="{{ image.alt_text or product.name }}">{% else %}<div class="catalogue-placeholder">No image available</div>{% endif %}
-        <div class="catalogue-card-body">
-          <p class="card-category">{{ product.category.name }}</p>
-          <h2>{{ product.name }}</h2>
-          {% if product.model_number %}<p class="model-number">{{ product.model_number }}</p>{% endif %}
-          {% if product.short_description %}<p class="card-description">{{ product.short_description|truncate(95, false, '…', 0) }}</p>{% endif %}
-          <div class="catalogue-card-bottom"><span>View details</span><span aria-hidden="true">↗</span></div>
-        </div>
-      </a>
-    </article>
+    {{ product_card(product) }}
   {% else %}<div class="empty-state"><h2>No matching products</h2><p>Try another search or category.</p><a class="text-link" href="{{ url_for('website.products') }}">View all products ↗</a></div>{% endfor %}
   </div>
   {% if pagination.pages > 1 %}

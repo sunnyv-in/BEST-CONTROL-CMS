@@ -1,0 +1,49 @@
+# BEST CONTROL public website roadmap
+
+Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, Flask-Login and Flask-Migrate. Use SQLite locally; consider PostgreSQL in production. Develop on development/website and keep main unchanged until reviewed and tested.
+
+## Design rules
+- Premium floating graphite navigation, restrained green accents, off-white background, existing logo and authentic product photography.
+- Spacious catalogue/homepage; compact product detail overview with readable text. Do not make global changes to solve a page-specific issue.
+- Short catalogue descriptions; complete published descriptions and specifications on the detail page.
+- Dynamic CMS data; no invented product specifications, company claims, certificates or contacts.
+- Related products by category now; industry relationships later.
+- Separate public website from future internal inventory, HR, attendance, payroll and manufacturing application.
+
+## Phase 1 — Product experience
+- [x] Implement compact detail overview, full description, specification section, image zoom, same-category related products (code committed; browser verification pending).
+- [ ] Product document publishing controls and secure downloads. Existing document records do not have a public approval flag; audit existing uploads before exposure.
+- [ ] Product-industry many-to-many mapping and admin editor.
+- [ ] Product comparison (up to three), voltage/VA filters, dynamic homepage products.
+- [ ] Functional tests and desktop/mobile acceptance.
+
+## Phase 2 — Enquiries and quotations
+- [ ] QuoteRequest model, migration, validation and reference number.
+- [ ] Existing product, modification and custom transformer journeys; optional technical inputs and private drawing attachments.
+- [ ] Admin enquiry inbox and statuses New, Read, In Progress, Responded, Closed.
+- [ ] Separate issued quotations, revisions, pricing, GST, delivery/payment terms, PDF.
+- [ ] Secure storage, CSRF, spam protection and tests.
+
+## Phase 3 — Public pages and navigation
+- [ ] Home, Products, Industries, About, Resources (gallery/certificates/catalogue/documents), Contact, Request Quote.
+- [x] Footer admin login/dashboard link (code committed).
+- [ ] CMS-managed company contact and homepage content.
+- [ ] Public industries, manufacturing, gallery, certificates, testimonials, contact.
+- [ ] Restore functional navigation links as pages become available; no dead CTAs.
+
+## Phase 4 — Admin CMS
+- [ ] Dashboard, company settings, message inbox, customer records, quotations.
+- [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
+
+## Phase 5 — Communication
+- [ ] Product-specific WhatsApp click-to-chat, email notifications, PDF delivery.
+- [ ] Customer enquiry history; optional official WhatsApp API integration.
+
+## Phase 6 — Release readiness
+- [ ] Urgent: remove personal/test uploads from public storage and review Git history; owner must approve data deletion.
+- [ ] Harden auth, upload validation, CSRF, secret configuration and permissions.
+- [ ] Backups and restore, migration checks, automated tests, accessibility, responsive/browser QA, SEO and sitemap, performance.
+- [ ] Production configuration, database, HTTPS, domain and deployment.
+
+## Working method
+Complete each milestone on the development branch, verify actual browser behavior and test data, then obtain owner review before merging. No background work is implied. Do not expose documents solely because their product is published.

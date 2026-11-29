@@ -1,0 +1,15 @@
+{% macro product_card(product, show_description=true) %}
+<article class="catalogue-card">
+  <a href="{{ url_for('website.product_detail', slug=product.slug) }}">
+    {% set image = (product.gallery|selectattr('is_primary')|first) or (product.gallery|first) %}
+    {% if image %}<img loading="lazy" src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="{{ image.alt_text or product.name }}">{% else %}<div class="catalogue-placeholder">No image available</div>{% endif %}
+    <div class="catalogue-card-body">
+      <p class="card-category">{{ product.category.name }}</p>
+      <h2>{{ product.name }}</h2>
+      {% if product.model_number %}<p class="model-number">{{ product.model_number }}</p>{% endif %}
+      {% if show_description and product.short_description %}<p class="card-description">{{ product.short_description|truncate(95, false, '…', 0) }}</p>{% endif %}
+      <div class="catalogue-card-bottom"><span>View details</span><span aria-hidden="true">↗</span></div>
+    </div>
+  </a>
+</article>
+{% endmacro %}

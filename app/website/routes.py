@@ -69,5 +69,13 @@ def products():
 
 @website_bp.route("/products/<slug>")
 def product_detail(slug):
-    product = public_products().filter(Product.slug == slug).first_or_404()
-    return render_template("website/product_detail.html", product=product)
+    product = public_products().options(
+        selectinload(Product.gallery), selectinload(Product.specifications)
+    ).filter(Product.slug == slug).first_or_404()
+    related_products = public_products().options(
+        selectinload(Product.gallery)
+    ).filter(
+        Product.category_id == product.category_id, Product.id != product.id
+    ).order_by(Product.featured.desc(), Product.name, Product.id).limit(8).all()
+    return render_template("website/product_detail.html", product=product,
+                           related_products=related_products)

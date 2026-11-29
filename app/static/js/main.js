@@ -6,6 +6,8 @@ if (galleryMain) {
     button.addEventListener("click", () => {
       galleryMain.src = button.dataset.gallerySrc;
       galleryMain.alt = button.dataset.galleryAlt;
+      const zoom = document.getElementById("product-gallery-zoom");
+      if (zoom) zoom.href = button.dataset.gallerySrc;
       thumbs.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
     });
   });
