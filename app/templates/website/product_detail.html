@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ product.meta_title or (product.name ~ ' | BEST CONTROL') }}{% endblock %}
+{% block content %}
+<section class="catalogue container">
+  <a href="{{ url_for('website.products') }}">← All products</a>
+  <div class="catalogue-detail">
+    <div class="catalogue-gallery">
+      {% for image in product.gallery|sort(attribute='is_primary', reverse=true) %}
+      <img src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="{{ image.alt_text or product.name }}" loading="{{ 'eager' if loop.first else 'lazy' }}">
+      {% else %}<div class="catalogue-placeholder">Image unavailable</div>{% endfor %}
+    </div>
+    <div><p class="catalogue-kicker">{{ product.category.name }}</p><h1>{{ product.name }}</h1>
+      {% if product.model_number %}<p>Model: {{ product.model_number }}</p>{% endif %}
+      <p>{{ product.short_description or '' }}</p>
+      {% if product.description %}<p class="catalogue-description">{{ product.description }}</p>{% endif %}
+      <h2>Technical specifications</h2>
+      <dl class="catalogue-specs">
+      {% for label, value in [('Voltage',product.voltage),('Current',product.current),('Power rating',product.power_rating),('Frequency',product.frequency),('Phase',product.phase),('Cooling',product.cooling_type),('Dimensions',product.dimensions),('Weight',product.weight),('Efficiency',product.efficiency),('Warranty',product.warranty)] %}
+        {% if value %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endif %}
+      {% endfor %}
+      {% for spec in product.specifications %}<div><dt>{{ spec.custom_name or (spec.specification.name if spec.specification else 'Specification') }}</dt><dd>{{ spec.value }}</dd></div>{% endfor %}
+      </dl>
+    </div>
+  </div>
+</section>
+{% endblock %}
