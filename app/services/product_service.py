@@ -12,10 +12,6 @@ from app.services.product_specification_service import (
     save_product_specifications,
 )
 
-from app.services.product_document_service import (
-    save_product_documents,
-)
-
 from app.services.product_image_service import (
     save_product_images,
 )
@@ -89,11 +85,6 @@ def create_product(form, request):
     db.session.commit()
 
     save_product_specifications(
-        product,
-        request,
-    )
-
-    save_product_documents(
         product,
         request,
     )
@@ -183,11 +174,6 @@ def update_product(product, form, request):
     # -------------------------
     # Update Documents
     # -------------------------
-
-    save_product_documents(
-        product,
-        request,
-    )
 
     save_product_images(
     product,

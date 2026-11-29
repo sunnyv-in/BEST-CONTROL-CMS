@@ -53,6 +53,8 @@ class ProductDocument(TimestampMixin, BaseModel):
         nullable=False,
     )
 
+    is_public = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
     product = db.relationship(
         "Product",
         back_populates="documents",

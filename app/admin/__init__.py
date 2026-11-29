@@ -17,3 +17,4 @@ from app.admin import company_media
 from app.admin import industries
 from app.admin import certificates
 from app.admin import testimonials
+from app.admin import product_documents

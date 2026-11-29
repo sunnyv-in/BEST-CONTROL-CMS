@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, request, abort
 from app.commands import register_commands
 from config import Config
 from app.extensions import db, login_manager, migrate
@@ -18,6 +18,17 @@ def create_app():
 
     # Load Configuration
     app.config.from_object(Config)
+
+    # Legacy document URLs must never bypass document approval.
+    @app.before_request
+    def protect_legacy_documents():
+        if request.endpoint == "static":
+            filename = (request.view_args or {}).get("filename", "")
+            # Block normalized legacy paths, including alternate separators.
+            from posixpath import normpath
+            normalized = normpath(filename.replace(chr(92), "/")).lstrip("/").lower()
+            if normalized == "uploads/documents" or normalized.startswith("uploads/documents/"):
+                abort(404)
 
     # Initialize Extensions
     db.init_app(app)

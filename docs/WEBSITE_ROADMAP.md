@@ -12,7 +12,7 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 
 ## Phase 1 — Product experience
 - [x] Implement compact detail overview, full description, specification section, image zoom, same-category related products (code committed; browser verification pending).
-- [ ] Product document publishing controls and secure downloads. Existing document records do not have a public approval flag; audit existing uploads before exposure.
+- [x] Product document publishing controls and gated downloads (code implemented; migration, browser and security tests pending). All existing records default private. Legacy static URLs blocked by Flask; remove tracked legacy files from repository/history and deny direct static serving at reverse proxy before launch.
 - [ ] Product-industry many-to-many mapping and admin editor.
 - [ ] Product comparison (up to three), voltage/VA filters, dynamic homepage products.
 - [ ] Functional tests and desktop/mobile acceptance.

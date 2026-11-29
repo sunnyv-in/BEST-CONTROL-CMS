@@ -3,6 +3,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import selectinload
 from app.models.product import Product
 from app.models.category import Category
+from app.models.product_document import ProductDocument
+from app.services.product_document_service import document_path, download_document
 
 
 # Create the website Blueprint
@@ -77,5 +79,16 @@ def product_detail(slug):
     ).filter(
         Product.category_id == product.category_id, Product.id != product.id
     ).order_by(Product.featured.desc(), Product.name, Product.id).limit(8).all()
+    documents = ProductDocument.query.filter_by(product_id=product.id, is_public=True).order_by(
+        ProductDocument.display_order, ProductDocument.id).all()
+    documents = [doc for doc in documents if document_path(doc)]
     return render_template("website/product_detail.html", product=product,
-                           related_products=related_products)
+                           related_products=related_products, public_documents=documents)
+
+@website_bp.route("/products/<slug>/documents/<int:document_id>/download")
+def product_document_download(slug, document_id):
+    product = public_products().filter(Product.slug == slug).first_or_404()
+    document = ProductDocument.query.filter_by(
+        id=document_id, product_id=product.id, is_public=True).first_or_404()
+    return download_document(document)
+
