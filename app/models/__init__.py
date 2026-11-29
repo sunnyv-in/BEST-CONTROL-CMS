@@ -10,3 +10,4 @@ from .company_media import CompanyMedia
 from .industry import Industry
 from .certificate import Certificate
 from app.models.testimonial import Testimonial
+from app.models.quote_request import QuoteRequest
