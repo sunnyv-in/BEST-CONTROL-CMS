@@ -1,9 +1,8 @@
 {% macro navlinks() %}
-  {% for endpoint, label in [('website.home','Home'),('website.products','Products'),('website.about','About')] %}
-    {% set active = request.endpoint == endpoint or (endpoint == 'website.products' and request.endpoint == 'website.product_detail') %}
+  {% for endpoint, label in [('website.home','Home'),('website.products','Products'),('website.industries','Industries'),('website.about','About')] %}
+    {% set active = request.endpoint == endpoint or (endpoint == 'website.products' and request.endpoint == 'website.product_detail') or (endpoint == 'website.industries' and request.endpoint == 'website.industry_detail') %}
     <a href="{{ url_for(endpoint) }}" {% if active %}class="is-current" aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
-  <a href="{{ url_for('website.home') }}#applications">Applications</a>
 {% endmacro %}
 <header class="site-header">
   <nav class="navbar" aria-label="Main navigation">

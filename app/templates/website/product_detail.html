@@ -29,6 +29,7 @@
         {% endif %}
       </div>
       {% endif %}
+      {% if product_industries %}<div class="product-industries"><span>Applications</span><div class="industry-tags">{% for item in product_industries %}<a href="{{ url_for('website.industry_detail', slug=item.slug) }}">{{ item.name }} ↗</a>{% endfor %}</div></div>{% endif %}
       <div class="product-actions"><a class="btn btn-primary" href="#technical-details">Technical details ↓</a><a class="btn btn-outline" href="{{ url_for('website.products', category=product.category.slug) }}">View category</a></div>
     </div>
   </div>

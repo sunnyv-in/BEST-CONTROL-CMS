@@ -1,9 +1,12 @@
 from app.extensions import db
 from app.models.base import BaseModel, TimestampMixin
+from app.models.product_industry import product_industries
 
 
 class Industry(TimestampMixin, BaseModel):
     __tablename__ = "industries"
+
+    products = db.relationship("Product", secondary=product_industries, back_populates="industries")
 
     name = db.Column(
         db.String(100),

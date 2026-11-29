@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Industries | BEST CONTROL{% endblock %}
+{% block content %}
+<section class="catalogue container">
+  <p class="eyebrow">INDUSTRIES &amp; APPLICATIONS</p>
+  <div class="catalogue-heading"><div><h1>Power for your application.</h1><p>Explore transformers by the industry they serve.</p></div></div>
+  <div class="catalogue-grid industry-grid">
+    {% for item in industries %}
+    <article class="catalogue-card"><a href="{{ url_for('website.industry_detail', slug=item.slug) }}">
+      {% if item.image %}<img src="{{ url_for('static', filename='uploads/industries/' ~ item.image) }}" alt="{{ item.name }}" loading="lazy">{% else %}<div class="industry-placeholder" aria-hidden="true">↗</div>{% endif %}
+      <div class="catalogue-card-body"><h2>{{ item.name }}</h2>{% if item.description %}<p class="card-description">{{ item.description|truncate(120, false, '…', 0) }}</p>{% endif %}<div class="catalogue-card-bottom"><span>Explore industry</span><span aria-hidden="true">↗</span></div></div>
+    </a></article>
+    {% else %}<div class="empty-state"><h2>Industry information coming soon</h2><a class="text-link" href="{{ url_for('website.products') }}">Browse all transformers ↗</a></div>{% endfor %}
+  </div>
+</section>
+{% endblock %}

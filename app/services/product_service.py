@@ -3,7 +3,7 @@ from app.extensions import db
 from app.models import (
     Product,
     ProductSpecification,
-    ProductDocument,
+    Industry,
 )
 
 from app.utils.file_upload import save_uploaded_file
@@ -81,6 +81,7 @@ def create_product(form, request):
         ),
     )
 
+    product.industries = Industry.query.filter(Industry.id.in_(form.industry_ids.data or [])).all()
     db.session.add(product)
     db.session.commit()
 
@@ -106,6 +107,7 @@ def create_product(form, request):
 
 def update_product(product, form, request):
 
+    product.industries = Industry.query.filter(Industry.id.in_(form.industry_ids.data or [])).all()
     product.category_id = form.category_id.data
     product.name = form.name.data
     product.slug = form.slug.data

@@ -608,6 +608,19 @@
     <!-- ========================= -->
 
     <div class="card shadow-sm border-0 mb-4"><div class="card-body">
+      <h4>Applicable industries</h4>
+      <p class="text-muted">Select all industries this transformer is designed for. Inactive industries will not appear on the public website.</p>
+      <div class="row g-2">
+      {% for value, label in form.industry_ids.choices %}
+        <div class="col-sm-6 col-lg-4"><label class="form-check border rounded p-3 ps-5 h-100">
+          <input type="checkbox" class="form-check-input" name="{{ form.industry_ids.name }}" value="{{ value }}" {% if value in (form.industry_ids.data or []) %}checked{% endif %}>
+          <span class="form-check-label">{{ label }}</span></label></div>
+      {% else %}<p>No industries created yet. <a href="{{ url_for('admin.industry_list') }}">Manage industries</a>.</p>{% endfor %}
+      </div>
+      {% for error in form.industry_ids.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+    </div></div>
+
+    <div class="card shadow-sm border-0 mb-4"><div class="card-body">
       <h4>Product documents</h4>
       <p class="text-muted">PDFs are managed separately so each document can be reviewed before public release.</p>
       {% if edit_mode %}

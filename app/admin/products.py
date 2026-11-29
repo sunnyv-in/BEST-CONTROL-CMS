@@ -138,6 +138,7 @@ def edit_product(id):
     product = Product.query.get_or_404(id)
 
     form = ProductForm(obj=product)
+    form.industry_ids.data = [industry.id for industry in product.industries]
 
     form.category_id.choices = [
         (category.id, category.name)

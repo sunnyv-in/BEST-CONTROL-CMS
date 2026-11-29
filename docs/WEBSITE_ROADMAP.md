@@ -7,18 +7,18 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - Spacious catalogue/homepage; compact product detail overview with readable text. Do not make global changes to solve a page-specific issue.
 - Short catalogue descriptions; complete published descriptions and specifications on the detail page.
 - Dynamic CMS data; no invented product specifications, company claims, certificates or contacts.
-- Related products by category now; industry relationships later.
+- Related products by category and active shared industry; category matches prioritized.
 - Separate public website from future internal inventory, HR, attendance, payroll and manufacturing application.
 
 ## Phase 1 — Product experience
 - [x] Implement compact detail overview, full description, specification section, image zoom, same-category related products (code committed; browser verification pending).
 - [x] Product document publishing controls and gated downloads (code implemented; migration, browser and security tests pending). All existing records default private. Legacy static URLs blocked by Flask; remove tracked legacy files from repository/history and deny direct static serving at reverse proxy before launch.
-- [ ] Product-industry many-to-many mapping and admin editor.
+- [x] Product-industry many-to-many mapping, admin selection, public industry pages and catalogue filter (implemented; migration and runtime acceptance pending).
 - [ ] Product comparison (up to three), voltage/VA filters, dynamic homepage products.
 - [ ] Functional tests and desktop/mobile acceptance.
 
 ## Phase 2 — Enquiries and quotations
-- [ ] QuoteRequest model, migration, validation and reference number.
+- [ ] QuoteRequest validation and reference number; initial model and migration now synchronized from owner, merged revision cf4c562be96b.
 - [ ] Existing product, modification and custom transformer journeys; optional technical inputs and private drawing attachments.
 - [ ] Admin enquiry inbox and statuses New, Read, In Progress, Responded, Closed.
 - [ ] Separate issued quotations, revisions, pricing, GST, delivery/payment terms, PDF.

@@ -5,14 +5,24 @@ from wtforms import (
     StringField,
     TextAreaField,
     SelectField,
+    SelectMultipleField,
     BooleanField,
     SubmitField,
 )
 
 from wtforms.validators import DataRequired, Length
+from app.models.industry import Industry
 
 
 class ProductForm(FlaskForm):
+
+    industry_ids = SelectMultipleField("Applicable industries", coerce=int, choices=[])
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.industry_ids.choices = [(i.id, i.name + (" (inactive)" if not i.is_active else ""))
+            for i in Industry.query.order_by(Industry.display_order, Industry.name).all()]
+
 
     category_id = SelectField(
         "Category",
