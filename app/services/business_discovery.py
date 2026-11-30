@@ -1,5 +1,6 @@
 """Public company discovery: only configured public business information."""
 from urllib.parse import urlencode
+from werkzeug.utils import secure_filename
 from flask import current_app, request, url_for
 from app.services.release_checks import production_mode, public_origin
 
@@ -7,6 +8,25 @@ def map_directions(address):
     if not isinstance(address,str) or not address.strip():
         return None
     return "https://www.google.com/maps/dir/?"+urlencode({"api":1,"destination":address.strip()})
+
+def image_crawl_rules(images):
+    # Permit only specific public-facing filenames, not entire upload folders.
+    # Robots is advisory, not authorization. Bound response below crawler limits.
+    lines=[]
+    size=0
+    seen=set()
+    for folder,name in images:
+        if folder not in ("products","industries") or not isinstance(name,str) or not name or name!=secure_filename(name):
+            continue
+        line=f"Allow: /static/uploads/{folder}/{name}$\n"
+        if line in seen:
+            continue
+        size+=len(line.encode("utf-8"))
+        if size>450_000:
+            break
+        seen.add(line)
+        lines.append(line)
+    return "".join(lines)
 
 def locations(company):
     result=[]
@@ -30,7 +50,7 @@ def organization_data(company,origin):
         if places:
             item["location"]=[{"@type":"Place","name":place["label"],
                                "address":{"@type":"PostalAddress","streetAddress":place["address"]},
-                               "hasMap":place["directions"]} for place in places]
+                               "hasMap":"https://www.google.com/maps/search/?"+urlencode({"api":1,"query":place["address"]})} for place in places]
             item["address"]={"@type":"PostalAddress","streetAddress":places[0]["address"]}
     return item
 

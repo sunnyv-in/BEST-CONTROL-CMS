@@ -175,7 +175,7 @@ def industries():
     from sqlalchemy import func
     from app.models.product_industry import product_industries
     counts=dict(db.session.query(product_industries.c.industry_id,func.count(Product.id))
-                .join(Product,Product.id==product_industries.c.product_id).join(Category,Product.category_id==Category.id)
+                .select_from(product_industries).join(Product,Product.id==product_industries.c.product_id).join(Category,Product.category_id==Category.id)
                 .filter(Product.published.is_(True),Category.is_active.is_(True))
                 .group_by(product_industries.c.industry_id).all())
     return render_template("website/industries.html", industries=industries,industry_counts=counts)
@@ -349,7 +349,12 @@ def robots():
     origin = public_origin(current_app)
     if not production_mode() or not origin:
         return Response("User-agent: *\nDisallow: /\n", mimetype="text/plain")
-    return Response("User-agent: *\nDisallow: /admin/\nDisallow: /static/uploads/\nAllow: /static/uploads/products/\nAllow: /static/uploads/industries/\nSitemap: " + origin + "/sitemap.xml\n",
+    from app.services.business_discovery import image_crawl_rules
+    products=public_products().options(selectinload(Product.gallery)).all()
+    images=[("products", image.image) for product in products for image in product.gallery]
+    images.extend(("industries", item.image) for item in active_industries() if item.image)
+    rules=image_crawl_rules(images)
+    return Response("User-agent: *\nDisallow: /admin/\nDisallow: /static/uploads/\n" + rules + "Sitemap: " + origin + "/sitemap.xml\n",
                     mimetype="text/plain")
 
 
