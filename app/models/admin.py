@@ -39,6 +39,10 @@ class Admin(UserMixin, TimestampMixin, BaseModel):
     role = db.Column(db.String(20), nullable=False, default="owner", server_default="owner")
     auth_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
 
+    mfa_secret = db.Column(db.Text, nullable=True)
+    mfa_last_step = db.Column(db.Integer, nullable=False, default=-1, server_default="-1")
+    email_verified_at = db.Column(db.DateTime, nullable=True)
+
     def get_id(self):
         return f"{self.id}:{self.auth_version or 0}"
 

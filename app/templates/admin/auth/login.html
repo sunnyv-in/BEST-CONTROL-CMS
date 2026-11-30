@@ -1,78 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <title>Admin Login</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
-
-</head>
-
-<body class="bg-light">
-
-<div class="container">
-
-    <div class="row vh-100 justify-content-center align-items-center">
-
-        <div class="col-md-4">
-
-            <div class="card shadow">
-
-                <div class="card-body">
-
-                    <h3 class="text-center mb-4">
-
-                        BEST CONTROL CMS
-
-                    </h3>
-
-                    {% include "admin/partials/flash_messages.html" %}
-                    <form method="POST">
-
-                        {{ form.hidden_tag() }}
-
-                        <div class="mb-3">
-
-                            {{ form.username.label(class="form-label") }}
-
-                            {{ form.username(class="form-control") }}
-
-                        </div>
-
-                        <div class="mb-3">
-
-                            {{ form.password.label(class="form-label") }}
-
-                            {{ form.password(class="form-control",autocomplete="current-password") }}
-
-                        </div>
-
-                        <div class="form-check mb-3">
-
-                            {{ form.remember(class="form-check-input") }}
-
-                            {{ form.remember.label(class="form-check-label") }}
-
-                        </div>
-
-                        {{ form.submit(class="btn btn-primary w-100") }}
-
-                    </form>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-</body>
-
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Secure CMS sign in | BEST CONTROL</title>
+<style> *{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#172b22;font:15px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:22px}main{width:min(100%,440px);background:white;border:1px solid #dce5df;border-radius:18px;padding:30px;box-shadow:0 12px 32px #172b2210}header{display:flex;align-items:center;gap:12px;border-bottom:1px solid #dce5df;padding-bottom:18px}header img{width:46px;height:46px;object-fit:contain}small{color:#52675b}h1{font-size:25px;margin:20px 0 7px}p{line-height:1.55;color:#52675b}label{display:block;font-weight:650;margin:16px 0 6px}input:not([type=hidden]){width:100%;padding:12px;border:1px solid #bacbc0;border-radius:8px;font:inherit}input:focus-visible,button:focus-visible{outline:2px solid #285c46;outline-offset:3px}button{width:100%;margin-top:20px;padding:12px;border:0;border-radius:9px;background:#20533f;color:white;font:inherit;font-weight:700;cursor:pointer}.alert,.error{padding:9px 12px;border-radius:8px;background:#fff2e2;color:#6d3416;margin-top:10px;font-size:13px}.help{font-size:13px;border-top:1px solid #dce5df;padding-top:15px;margin-bottom:0}</style></head>
+<body><main><header><img src="{{ url_for('static',filename='images/logo-icon.png') }}" alt=""><div><strong>BEST CONTROL CMS</strong><br><small>Authorized personnel only</small></div></header><h1>Secure sign in</h1><p>Enter your account credentials and the current six-digit code from your authenticator app.</p>
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="alert" role="alert">{{ message }}</div>{% endfor %}
+<form method="post">{{ form.hidden_tag() }}
+{{ form.username.label }}{{ form.username(autocomplete="username",maxlength="80") }}
+{{ form.password.label }}{{ form.password(autocomplete="current-password",maxlength="256") }}
+{{ form.otp.label }}{{ form.otp(inputmode="numeric",autocomplete="one-time-code",maxlength="6",pattern="[0-9]{6}") }}
+{% if form.errors %}<p class="error" role="alert">Check your credentials, six-digit code and form session. If necessary reload the page.</p>{% endif %}
+<button type="submit">Verify &amp; sign in</button></form><p class="help">No public registration or online authenticator reset. New accounts and lost-device recovery require the authorized system owner.</p></main></body></html>

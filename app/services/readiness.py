@@ -11,7 +11,11 @@ def readiness(app):
     settings=db.session.get(CompanySettings,1)
     policy=db.session.get(PublicPolicy,1)
     key=app.config.get("SECRET_KEY")
+    from app.services.admin_mfa import security_ready, enrolled
+    owners=Admin.query.filter_by(role="owner",is_active=True).all()
     return [
+        ("MFA encryption and session keys configured",security_ready()),
+        ("Active owner enrolled in mandatory MFA",any(enrolled(owner) for owner in owners)),
         ("Active owner account",Admin.query.filter_by(role="owner",is_active=True).count()>0),
         ("Public company story",bool(settings and (settings.about_text or "").strip())),
         ("Public company address",bool(settings and ((settings.office_address or "").strip() or (settings.factory_address or "").strip()))),

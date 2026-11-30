@@ -8,7 +8,8 @@ from app.admin import admin_bp
 from app.extensions import db
 from app.models import Admin
 from app.models.admin_security import AdminActivity
-from app.services.admin_security import ROLES
+from app.services.admin_security import ROLES, login_budget, log_event
+from app.services.admin_mfa import consume_code, start_session
 
 class NewAccount(FlaskForm):
     username=StringField("Username",validators=[DataRequired(),Length(3,80),Regexp(r"^[A-Za-z0-9_.-]+$")])
@@ -21,6 +22,7 @@ class PasswordChange(FlaskForm):
     current=PasswordField("Current password",validators=[DataRequired(),Length(max=256)])
     password=PasswordField("New password",validators=[DataRequired(),Length(12,128)])
     confirm=PasswordField("Confirm new password",validators=[DataRequired(),EqualTo("password")])
+    otp=StringField("Fresh authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
 
 def activity(event,target=""):
     db.session.add(AdminActivity(actor_id=current_user.id,event=event,target=target))
@@ -33,6 +35,16 @@ def manage_accounts():
     form=NewAccount()
     if request.method=="POST":
         action=request.form.get("action")
+        if not FlaskForm().validate_on_submit():
+            abort(400)
+        password=request.form.get("owner_password","")
+        if not login_budget(current_user.username):
+            flash("Too many verification attempts. Try again later.","warning")
+            return redirect(url_for("admin.manage_accounts"))
+        if len(password)>256 or not current_user.check_password(password) or not consume_code(current_user,request.form.get("owner_otp","")):
+            log_event("step_up_failed",current_user.id,"account management")
+            flash("Owner password or fresh authenticator code is incorrect.","danger")
+            return redirect(url_for("admin.manage_accounts"))
         if action=="create" and form.validate_on_submit():
             admin=Admin(username=form.username.data,email=form.email.data,full_name=form.full_name.data,role=form.role.data)
             admin.set_password(form.password.data)
@@ -41,7 +53,7 @@ def manage_accounts():
                 db.session.flush()
                 activity("account_created",f"admin_id={admin.id};role={admin.role}")
                 db.session.commit()
-                flash("Staff account created.","success")
+                flash("Staff account created. Complete email and authenticator enrollment from the trusted server terminal before the first login.","success")
             except IntegrityError:
                 db.session.rollback()
                 flash("Username or email already exists.","danger")
@@ -74,13 +86,16 @@ def manage_accounts():
 def account_security():
     form=PasswordChange()
     if form.validate_on_submit():
-        if not current_user.check_password(form.current.data):
-            flash("Current password is incorrect.","danger")
+        if not login_budget(current_user.username):
+            flash("Too many verification attempts. Try again later.","warning")
+        elif not current_user.check_password(form.current.data) or not consume_code(current_user,form.otp.data):
+            log_event("step_up_failed",current_user.id,"password change")
+            flash("Current password or fresh authenticator code is incorrect.","danger")
         else:
             current_user.set_password(form.password.data)
             activity("password_changed")
             db.session.commit()
-            login_user(current_user,remember=False,fresh=True)
+            start_session(current_user)
             flash("Password changed. Other sessions revoked.","success")
             return redirect(url_for("admin.account_security"))
     return render_template("admin/security/password.html",form=form)

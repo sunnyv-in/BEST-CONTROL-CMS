@@ -6,6 +6,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from flask import Flask, g
+from cryptography.fernet import Fernet
+from datetime import datetime, timezone
+import time
 from PIL import Image
 from werkzeug.datastructures import FileStorage
 from app.extensions import db, login_manager
@@ -37,7 +40,7 @@ class EnquiryAttachmentTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.app = Flask(__name__,instance_path=self.tmp.name,static_folder=str(Path(self.tmp.name)/"static"))
-        self.app.config.update(TESTING=True,SECRET_KEY="test-only",SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
+        self.app.config.update(TESTING=True,SECRET_KEY="test-only-"+("0123456789abcdefghijklmnopqrstuvwxyz"*2),ADMIN_MFA_KEY=Fernet.generate_key().decode(),SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
                                WTF_CSRF_ENABLED=False,SESSION_PROTECTION=None)
         db.init_app(self.app)
         login_manager.init_app(self.app)
@@ -47,6 +50,8 @@ class EnquiryAttachmentTests(unittest.TestCase):
         self.ctx.push()
         db.create_all()
         admin=Admin(username="tester",email="admin@example.com",full_name="Test Admin",password_hash="unused")
+        admin.mfa_secret=Fernet(self.app.config["ADMIN_MFA_KEY"].encode()).encrypt(b"JBSWY3DPEHPK3PXP").decode()
+        admin.email_verified_at=datetime.now(timezone.utc).replace(tzinfo=None)
         db.session.add(admin)
         db.session.commit()
         self.admin_id=admin.id
@@ -72,6 +77,7 @@ class EnquiryAttachmentTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             session["_user_id"]=db.session.get(Admin,self.admin_id).get_id()
             session["_fresh"]=True
+            session["mfa_at"]=session["mfa_last"]=int(time.time())
 
     def url(self,record):
         return f"/admin/enquiries/{record.enquiry_id}/attachments/{record.id}/download"

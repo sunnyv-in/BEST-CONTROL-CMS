@@ -22,6 +22,11 @@ def load_user(user_id):
         ident,version=user_id.split(":",1)
         admin=db.session.get(Admin,int(ident))
         if admin and admin.is_active and admin.auth_version==int(version):
+            from flask import has_request_context
+            if has_request_context():
+                from app.services.admin_mfa import security_ready, enrolled, session_valid
+                if not security_ready() or not enrolled(admin) or not session_valid():
+                    return None
             return admin
     except (ValueError,AttributeError):
         pass

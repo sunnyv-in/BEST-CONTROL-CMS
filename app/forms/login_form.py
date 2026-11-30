@@ -1,6 +1,6 @@
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, BooleanField, SubmitField
-from wtforms.validators import DataRequired, Length
+from wtforms import StringField, PasswordField, SubmitField
+from wtforms.validators import DataRequired, Length, Regexp
 
 
 class LoginForm(FlaskForm):
@@ -19,6 +19,6 @@ class LoginForm(FlaskForm):
         ]
     )
 
-    remember = BooleanField("Remember Me")
+    otp = StringField("Authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
 
     submit = SubmitField("Login")

@@ -153,3 +153,62 @@ def register_commands(app):
         for name,passed in checks:
             click.echo(("OK" if passed else "PENDING")+"  "+name)
         click.echo(f"{sum(passed for _,passed in checks)}/{len(checks)} configuration checks satisfied. External verification, browser tests and restore drills remain required.")
+
+
+    @app.cli.command("enroll-admin-mfa")
+    @click.option("--username",prompt=True)
+    def enroll_admin_mfa(username):
+        """Offline trusted-console enrollment or recovery. Stop the server first."""
+        import secrets
+        import hmac
+        import time
+        import smtplib
+        import pyotp
+        from email_validator import EmailNotValidError
+        from app.models import Admin
+        from app.models.admin_security import AdminActivity
+        from app.services.admin_mfa import security_ready, matching_step, enroll
+        from app.services.communications import email_address, smtp_send, mail_ready
+        if not security_ready():
+            raise click.ClickException("Configure a strong SECRET_KEY and a separate ADMIN_MFA_KEY in the private environment first.")
+        admin=Admin.query.filter_by(username=username).first()
+        if not admin or not admin.is_active:
+            raise click.ClickException("Active account not found.")
+        if not mail_ready():
+            raise click.ClickException("SMTP must be configured for email ownership verification.")
+        if not click.confirm("Enroll or replace the authenticator for this account from a trusted private console? Existing sessions will be revoked.",default=False):
+            return
+        try:
+            address=email_address(click.prompt("Account email",default=admin.email))
+        except EmailNotValidError as exc:
+            raise click.ClickException("Invalid email address.") from exc
+        if Admin.query.filter(Admin.id!=admin.id,db.func.lower(Admin.email)==address.lower()).first():
+            raise click.ClickException("Email is already assigned to another account.")
+        code=f"{secrets.randbelow(100_000_000):08d}"
+        try:
+            smtp_send(address,"BEST CONTROL CMS | Verify your email",
+                      "Your administrator enrollment verification code is "+code+". It expires in 10 minutes. Do not share it with anyone. If unexpected, contact the system owner.",
+                      purpose="security")
+        except (OSError,smtplib.SMTPException,ValueError,EmailNotValidError) as exc:
+            raise click.ClickException("Email verification could not be sent. No account changes made.") from exc
+        deadline=time.monotonic()+600
+        for _ in range(5):
+            supplied=click.prompt("Email verification code",hide_input=True).strip()
+            if time.monotonic()<=deadline and hmac.compare_digest(code,supplied):
+                break
+        else:
+            raise click.ClickException("Email verification failed. No account changes made.")
+        seed=pyotp.random_base32()
+        click.echo("On the account holder's phone, add a time-based account manually in an authenticator app.")
+        click.echo("Account: BEST CONTROL CMS / "+admin.username)
+        click.echo("Private setup key (never share, screenshot or record): "+seed)
+        for _ in range(5):
+            step=matching_step(seed,click.prompt("Current six-digit authenticator code",hide_input=True).strip())
+            if step is not None:
+                break
+        else:
+            raise click.ClickException("Authenticator verification failed. No account changes made.")
+        enroll(admin,seed,step,address)
+        db.session.add(AdminActivity(actor_id=admin.id,event="offline_mfa_enrolled",target="trusted console enrollment"))
+        db.session.commit()
+        click.echo("Enrollment complete. Wait for the next authenticator code before logging in.")

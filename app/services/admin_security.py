@@ -60,7 +60,8 @@ def login_budget(username,now=None):
     window=int((time.time() if now is None else now)//900)
     ip=request.remote_addr or "unknown"
     secret=str(current_app.secret_key).encode()
-    keys=[(ip,20),(ip+"|"+username.strip().casefold()[:80],5)]
+    name=username.strip().casefold()[:80]
+    keys=[("ip:"+ip,20),("pair:"+ip+"|"+name,5),("account:"+name,15)]
     allowed_attempt=True
     try:
         for raw,limit in keys:

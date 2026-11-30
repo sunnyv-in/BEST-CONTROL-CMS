@@ -6,6 +6,7 @@ from app.admin import admin_bp
 from app.forms import LoginForm
 from app.models import Admin
 from app.services.admin_security import login_budget, log_event, landing
+from app.services.admin_mfa import consume_code, start_session, security_ready
 
 # Equal-cost password verification when the username does not exist.
 DUMMY_HASH=generate_password_hash("non-account-placeholder")
@@ -16,17 +17,20 @@ def login():
         return redirect(url_for(landing(current_user.role)))
     form=LoginForm()
     if form.validate_on_submit():
+        if not security_ready():
+            flash("Administrator authentication is not configured. Contact the system owner.","danger")
+            return render_template("admin/auth/login.html",form=form),503
         if not login_budget(form.username.data):
             flash("Too many attempts. Try again after the 15-minute limit resets.","warning")
             return render_template("admin/auth/login.html",form=form),429,{"Retry-After":"900"}
         admin=Admin.query.filter_by(username=form.username.data).first()
         valid=check_password_hash(admin.password_hash if admin else DUMMY_HASH,form.password.data)
-        if admin and valid and admin.is_active:
+        if admin and valid and admin.is_active and consume_code(admin,form.otp.data):
             log_event("login_success",admin.id)
-            login_user(admin,remember=form.remember.data)
+            start_session(admin)
             return redirect(url_for(landing(admin.role)))
         log_event("login_failed",admin.id if admin else None)
-        flash("Invalid username or password.","danger")
+        flash("Invalid credentials or authenticator code. If your account is not enrolled, contact the owner.","danger")
     return render_template("admin/auth/login.html",form=form)
 
 @admin_bp.route("/logout",methods=["POST"])
@@ -36,5 +40,8 @@ def logout():
         abort(400)
     log_event("logout",current_user.id)
     logout_user()
+    from flask import session
+    session.clear()
+    session["_remember"]="clear"
     flash("Logged out successfully.","success")
     return redirect(url_for("admin.login"))

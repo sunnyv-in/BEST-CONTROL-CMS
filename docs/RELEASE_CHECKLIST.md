@@ -43,3 +43,6 @@ Customer CRM, private drawing uploads, official WhatsApp API and product compari
 - [ ] Run `python -m flask --app app.py verify-backup <archive>` on a private backup. It verifies archive CRC, an isolated SQLite integrity check and enquiry drawing hashes. It does not replace live data or prove a complete disaster recovery. Perform full restore drill separately.
 
 - [ ] Run `python -m flask --app app.py release-readiness` for configuration checks. Complete external verification and full browser acceptance separately. See docs/DEPLOYMENT_RUNBOOK.md.
+
+## Mandatory MFA
+- Apply bc2026113013 only after stopping server and backing up. Install requirements, configure independent private SECRET_KEY and ADMIN_MFA_KEY, then enroll an active owner at the trusted console. All pre-MFA sessions are invalid and password-only login is disabled in all environments. Read docs/ADMIN_MFA.md. Test full login, code reuse, expiration, staff creation, password change and disabled account behavior. SMS is not implemented; mobile authenticator OTP is mandatory. Email verification is enrollment-only, not an authentication factor. Phishing-resistant WebAuthn/passkeys or managed identity gateway and edge rate limiting remain recommended before production.

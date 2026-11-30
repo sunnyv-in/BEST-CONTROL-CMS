@@ -7,6 +7,7 @@ import os
 import ipaddress
 
 TITLES = {
+    "security": ("ACCOUNT SECURITY", "Verify your administrator email"),
     "acknowledgement": ("REQUEST RECEIVED", "Thank you for contacting us"),
     "follow_up": ("CUSTOMER COMMUNICATION", "An update from BEST CONTROL"),
     "quotation": ("COMMERCIAL QUOTATION", "Your quotation is ready"),
