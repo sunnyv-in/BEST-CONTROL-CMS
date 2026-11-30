@@ -3,7 +3,7 @@ from app.models import ProductImage
 from app.utils.file_upload import save_uploaded_file
 
 
-def save_product_images(product, request):
+def save_product_images(product, request, commit=True):
     """
     Handles product gallery images.
 
@@ -231,4 +231,7 @@ def save_product_images(product, request):
     # SAVE
     # ============================================================
 
-    db.session.commit()
+    if commit:
+        db.session.commit()
+    else:
+        db.session.flush()

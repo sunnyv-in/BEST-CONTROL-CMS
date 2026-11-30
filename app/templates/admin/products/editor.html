@@ -1,18 +1,19 @@
 {% extends "admin/layout.html" %} {% block title %} Product Editor {% endblock
 %} {% block content %}
-<form method="POST" enctype="multipart/form-data" action="{% if edit_mode %}
+<form class="product-editor" data-edit-mode="{{ 'true' if edit_mode else 'false' }}" method="POST" enctype="multipart/form-data" action="{% if edit_mode %}
                 {{ url_for('admin.update_product_route', id=product.id) }}
             {% else %}
                 {{ url_for('admin.create_product') }}
             {% endif %}"
             enctype="multipart/form-data">
   {{ form.hidden_tag() }}
+  {% if form.errors %}<div class="alert alert-danger mt-3" role="alert"><strong>Review these fields:</strong><ul class="mb-0">{% for field, errors in form.errors.items() %}{% for error in errors %}<li>{{ field|replace('_',' ')|capitalize }}: {{ error }}</li>{% endfor %}{% endfor %}</ul><small>For security, select uploaded files again before saving.</small></div>{% endif %}
 
   <div class="container-fluid py-4">
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="editor-toolbar d-flex justify-content-between align-items-center mb-4">
       <div>
-        <h1 class="fw-bold mb-1">Product Editor</h1>
+        <p class="workspace-kicker">CATALOGUE / PRODUCT WORKSPACE</p><h1 class="fw-bold mb-1">{{ "Edit product" if edit_mode else "Create product" }}</h1>
         <p class="text-muted mb-0">
           Create and manage products from one place.
         </p>
@@ -396,7 +397,7 @@
             class="form-control", id="slug", placeholder="product-url-slug" ) }}
 
             <small class="text-muted">
-              Automatically generated from Product Name
+              Unique product URL. Duplicate URLs for new products receive a model-based suffix. Existing URLs stay unchanged unless edited.
             </small>
           </div>
 
@@ -432,9 +433,11 @@
         <h4 class="mb-4">Product Description</h4>
 
         {{ form.short_description.label(class="form-label fw-semibold") }} {{
-        form.short_description( class="form-control", rows="6",
+        form.short_description( class="form-control", rows="3", maxlength="300",
         placeholder="Describe the product, its applications, features and
         benefits..." ) }}
+        <div class="form-text">Short catalogue summary (maximum 300 characters).</div>
+        <div class="mt-3">{{ form.description.label(class="form-label fw-semibold") }} {{ form.description(class="form-control", rows="6", placeholder="Full construction, features, applications and customization details") }}</div>
       </div>
     </div>
 
@@ -622,11 +625,12 @@
 
     <div class="card shadow-sm border-0 mb-4"><div class="card-body">
       <h4>Product documents</h4>
-      <p class="text-muted">PDFs are managed separately so each document can be reviewed before public release.</p>
+      <p class="text-muted">Attach PDFs now, then review and approve them in the document manager.</p>
+      <div class="editor-upload"><i class="bi bi-file-earmark-pdf"></i><div class="flex-grow-1">{{ form.product_pdfs.label(class="form-label fw-semibold") }} {{ form.product_pdfs(class="form-control", accept=".pdf,application/pdf", multiple=true) }}<small class="text-muted">Up to 5 PDFs, 15 MB each. All saved privately.</small></div></div>
       {% if edit_mode %}
       <a class="btn btn-outline-primary" href="{{ url_for('admin.manage_product_documents', product_id=product.id) }}">Manage documents</a>
       <small class="d-block mt-2">Save other product changes before opening the document manager.</small>
-      {% else %}<p>Save this product first, then open its document manager.</p>{% endif %}
+      {% else %}<p>PDFs will be saved with the new product. Open Manage documents after saving to approve them.</p>{% endif %}
     </div></div>
 
     <!-- ========================= -->

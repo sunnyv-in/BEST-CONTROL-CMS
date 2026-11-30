@@ -509,7 +509,10 @@ function initializeSlugGenerator() {
     return;
   }
 
+  let manual = Boolean(slug.value) || document.querySelector(".product-editor")?.dataset.editMode === "true";
+  slug.addEventListener("input", () => { manual = true; });
   productName.addEventListener("input", function () {
+    if (manual) return;
     slug.value = this.value
       .toLowerCase()
       .trim()

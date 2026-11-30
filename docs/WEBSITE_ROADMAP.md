@@ -32,6 +32,7 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [ ] Restore functional navigation links as pages become available; no dead CTAs.
 
 ## Phase 4 — Admin CMS
+- [x] Direct private PDF attachments, duplicate slug handling and full-description editor (code committed; verify locally).
 - [ ] Dashboard, company settings, message inbox, customer records, quotations.
 - [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
 

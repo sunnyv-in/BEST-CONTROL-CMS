@@ -1,4 +1,18 @@
 from app.extensions import db
+from app.services.product_document_service import save_pdf
+from app.models import ProductDocument
+from pathlib import Path
+
+
+def attach_editor_pdfs(product, form):
+    for upload in form.product_pdfs.data or []:
+        if not upload or not upload.filename:
+            continue
+        original, filename, size = save_pdf(upload)
+        db.session.add(ProductDocument(product_id=product.id, custom_type="Product document",
+            display_name=Path(original).stem[:200], file_name=original, file_path=filename,
+            file_size=size, mime_type="application/pdf", is_public=False))
+
 
 from app.models import (
     Product,
@@ -83,17 +97,15 @@ def create_product(form, request):
 
     product.industries = Industry.query.filter(Industry.id.in_(form.industry_ids.data or [])).all()
     db.session.add(product)
-    db.session.commit()
+    db.session.flush()
 
     save_product_specifications(
         product,
         request,
     )
 
-    save_product_images(
-    product,
-    request,
-)
+    save_product_images(product, request, commit=False)
+    attach_editor_pdfs(product, form)
 
 
     db.session.commit()
@@ -158,7 +170,7 @@ def update_product(product, form, request):
             "products",
         )
 
-    db.session.commit()
+    db.session.flush()
 
     # -------------------------
     # Update Specifications
@@ -177,10 +189,8 @@ def update_product(product, form, request):
     # Update Documents
     # -------------------------
 
-    save_product_images(
-    product,
-    request,
-)
+    save_product_images(product, request, commit=False)
+    attach_editor_pdfs(product, form)
 
     db.session.commit()
 

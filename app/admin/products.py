@@ -7,6 +7,7 @@ from flask import (
 )
 
 from flask_login import login_required
+from sqlalchemy.exc import IntegrityError
 
 from app.admin import admin_bp
 from app.extensions import db
@@ -113,10 +114,13 @@ def create_product():
             documents=documents,
         )
 
-    create_product_service(
-        form,
-        request,
-    )
+    try:
+        product = create_product_service(form, request)
+    except (IntegrityError, ValueError, OSError):
+        db.session.rollback()
+        flash("Could not save the product. Check its URL and uploads, then reselect any files.", "danger")
+        return render_template("admin/products/editor.html", form=form,
+                               specifications=specifications, documents=documents), 400
 
     flash(
         "Product created successfully.",
@@ -124,7 +128,7 @@ def create_product():
     )
 
     return redirect(
-        url_for("admin.product_list")
+        url_for("admin.edit_product", id=product.id)
     )
 
 # ==========================================
@@ -170,6 +174,7 @@ def update_product_route(id):
     product = Product.query.get_or_404(id)
 
     form = ProductForm()
+    form.existing_product_id = product.id
 
     form.category_id.choices = [
         (c.id, c.name)
@@ -198,11 +203,13 @@ def update_product_route(id):
             edit_mode=True,
         )
 
-    update_product(
-        product,
-        form,
-        request,
-    )
+    try:
+        update_product(product, form, request)
+    except (IntegrityError, ValueError, OSError):
+        db.session.rollback()
+        flash("Could not save changes. Check the URL and uploaded files, then reselect any uploads.", "danger")
+        return render_template("admin/products/editor.html", form=form, product=product,
+            specifications=get_active_specifications(), documents=DocumentLibrary.query.all(), edit_mode=True), 400
 
     flash(
         "Product updated successfully.",
