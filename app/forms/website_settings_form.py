@@ -1,8 +1,7 @@
-from datetime import date
 from flask_wtf import FlaskForm
 from wtforms import StringField, TextAreaField, BooleanField, SelectField, DateField
 from wtforms.validators import DataRequired, Optional, Length, ValidationError
-from app.services.website_settings import DEFAULTS, PALETTES, contrast_with_white
+from app.services.website_settings import contrast_with_white
 
 def trim(value):
     return value.strip() if isinstance(value,str) else value
@@ -33,10 +32,10 @@ class WebsiteSettingsForm(FlaskForm):
     show_gallery=BooleanField("Company gallery")
     show_testimonials=BooleanField("Testimonials")
     show_process=BooleanField("How to request a quotation")
-    clients=TextAreaField("Approved client names (one per line)",filters=[trim],validators=[Optional(),Length(max=2400)])
+    clients=TextAreaField("Approved client names (one per line)",filters=[trim],validators=[Length(max=2400)])
     clients_reviewed=BooleanField("I have permission to publish these client names.")
     banner_enabled=BooleanField("Show festival / announcement banner on homepage")
-    banner_title=text("Banner title",100)
+    banner_title=StringField("Banner title",filters=[trim],validators=[Length(max=100)])
     banner_message=TextAreaField("Banner message",filters=[trim],validators=[Optional(),Length(max=300)])
     banner_style=SelectField("Banner design",choices=[("celebration","Festive gold"),("brand","Brand accent"),("notice","Neutral announcement")])
     banner_start=DateField("Start date (IST)",validators=[Optional()])

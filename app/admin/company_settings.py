@@ -1,5 +1,5 @@
 from flask import render_template, redirect, url_for, flash, request, abort
-from flask_login import login_required
+from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
 from sqlalchemy.exc import SQLAlchemyError
 from app.admin import admin_bp
@@ -64,6 +64,8 @@ def update_contact_message(id):
 @admin_bp.route("/settings/website", methods=["GET","POST"])
 @login_required
 def website_settings():
+    if not current_user.is_active:
+        abort(403)
     from datetime import date
     from app.models.website_settings import WebsiteSettings
     from app.forms.website_settings_form import WebsiteSettingsForm
