@@ -2,8 +2,8 @@
 
 Drafts are stored in PRIVACY_NOTICE_DRAFT.md and WEBSITE_TERMS_DRAFT.md. They are intentionally not seeded or published. The owner and legal adviser must resolve every bracketed item and approve the resulting text before using CMS Settings → Privacy & terms.
 
-- Confirm the legal name and constitution of BEST CONTROL and its monitored privacy/grievance contact.
-- Approve actual data retention and deletion procedures (including backups and legal holds); the CMS does not automatically enforce a retention schedule.
+- Owner confirmed sole proprietorship, Monday–Saturday 9 AM–7 PM IST, and bestcontrol82017@gmail.com for privacy requests. Verify proprietor legal name, responsible contact and mailbox monitoring before publication.
+- Review and approve the proposed schedule in DATA_RETENTION_PROPOSAL.md, confirm applicable minimum retention with legal/accounting advisers, and implement operational deletion and backup procedures. The CMS does not automatically enforce a retention schedule.
 - Confirm hosting, SMTP, messaging, backups, security providers, data locations, cookies and log practices.
 - Confirm confidentiality, warranties, liability and dispute terms against actual supply contracts.
 - Review Indian applicable law, including the phased commencement of the Digital Personal Data Protection Act, 2023 and Rules, 2025, and other currently applicable obligations.
