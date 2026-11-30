@@ -81,3 +81,45 @@ def register_commands(app):
         admin.set_password(password)
         db.session.commit()
         click.echo("Password reset successfully.")
+
+
+    @app.cli.command("cleanup-test-quotations")
+    @click.option("--quote", "references", multiple=True, required=True,
+                  help="Exact BCQ reference; repeat for each selected quotation.")
+    @click.option("--apply", is_flag=True, help="Delete after preview, typed confirmation and verified backup.")
+    def cleanup_test_quotations(references, apply):
+        """Offline development cleanup; defaults to read-only preview."""
+        import os
+        import sqlite3
+        from pathlib import Path
+        from app.services.local_backup import create_backup
+        from app.services.test_quote_cleanup import cleanup_quotes
+        if os.getenv("APP_ENV", "").strip().lower() != "development":
+            raise click.ClickException("Explicit APP_ENV=development is required. Never use on production.")
+        if db.engine.url.get_backend_name() != "sqlite":
+            raise click.ClickException("Only the local development SQLite database is supported.")
+        try:
+            database = Path(db.engine.url.database or "").resolve(strict=True)
+            if database != (Path(app.instance_path) / "bestcontrol.db").resolve():
+                raise ValueError("Only the instance/bestcontrol.db development database is supported.")
+            # Release any idle ORM connection before the offline SQLite transaction.
+            db.session.remove()
+            records = cleanup_quotes(database, references)
+            click.echo(f"Database: {database}")
+            click.echo("Selected archived test quotations:")
+            for row in records:
+                click.echo(f"  {row['reference']}  {row['status']}")
+            click.echo(f"Total: {len(records)}. Original enquiries, messages, communications and catalogue are retained.")
+            if not apply:
+                click.echo("Preview only. No records deleted. Add --apply to proceed.")
+                return
+            phrase = f"DELETE {len(records)} TEST QUOTATIONS"
+            click.echo("Stop the Flask server before proceeding. This permanently deletes the selected test quotations.")
+            if click.prompt(f"Type {phrase} to confirm", type=str) != phrase:
+                raise click.ClickException("Confirmation did not match. Nothing deleted.")
+            backup = create_backup(app, "backups")
+            click.echo(f"Verified backup created: {backup}")
+            cleanup_quotes(database, references, apply=True, expected=records)
+            click.echo(f"Deleted {len(records)} test quotations. Commercial quotation numbers will not be reused.")
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            raise click.ClickException(str(exc)) from exc
