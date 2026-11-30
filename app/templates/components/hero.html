@@ -1,17 +1,23 @@
-<section class="hero container">
-  <div class="hero-content">
-    <p class="eyebrow"><span></span> TRANSFORMER MANUFACTURING</p>
-    <h1>{{ site_design.hero_title }} <span>{{ site_design.hero_highlight }}</span></h1>
-    <p class="hero-description">{{ company.hero_intro if company and company.hero_intro else "Industrial and custom transformers for control panels, automation and OEM equipment." }}</p>
-    <div class="hero-buttons">
-      <a class="btn btn-primary" href="{{ url_for(hero_endpoint) }}">{{ site_design.hero_cta_text }} <span aria-hidden="true">↗</span></a>
-      <a class="btn btn-outline" href="{{ url_for('website.request_quote' if hero_endpoint != 'website.request_quote' else 'website.products') }}">{{ 'Request quotation' if hero_endpoint != 'website.request_quote' else 'Explore products' }}</a>
+{% from "components/industrial_icons.html" import icon %}
+<section class="industrial-hero">
+  <div class="container industrial-hero-inner">
+    <div class="industrial-hero-copy">
+      <p class="eyebrow">TRANSFORMER MANUFACTURING</p>
+      <h1>{{ site_design.hero_title }} <span>{{ site_design.hero_highlight }}</span></h1>
+      <p class="industrial-lead">{{ company.hero_intro if company and company.hero_intro else "Industrial and custom transformers for control panels, automation, OEM and special applications." }}</p>
+      <div class="hero-buttons"><a class="btn btn-primary" href="{{ url_for(hero_endpoint) }}">{{ icon('box',18) }} {{ site_design.hero_cta_text }} →</a><a class="btn btn-outline" href="{{ url_for('website.request_quote' if hero_endpoint!='website.request_quote' else 'website.products') }}">{{ icon('clipboard',18) }} {{ 'Request a quotation' if hero_endpoint!='website.request_quote' else 'Explore products' }}</a></div>
+      <div class="industrial-benefits">
+        {% for glyph,title,desc in [('bolt','Custom & standard','As per your application'),('shield','Application focused','Built for industrial use'),('gear','Technical support','Discuss your requirements')] %}<div>{{ icon(glyph,26) }}<span><strong>{{ title }}</strong><small>{{ desc }}</small></span></div>{% endfor %}
+      </div>
     </div>
-    <p class="hero-note">WE KNIT THE POWER.</p>
+    <div class="industrial-showcase" data-showcase data-interval="{{ site_design.rotation_seconds|default(5) }}">
+      {% if hero_media %}<img class="industrial-hero-backdrop" src="{{ url_for('website.resource_file',kind='gallery',id=hero_media.id) }}" alt="" aria-hidden="true">{% endif %}
+      <div class="industrial-stage">
+        {% if showcase %}{% for slide in showcase %}<a class="industrial-slide" data-slide href="{{ slide.href }}" {% if not loop.first %}hidden{% endif %}><img src="{{ slide.url }}" alt="{{ slide.alt }}" {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}><span>{{ slide.name }}</span></a>{% endfor %}
+        {% else %}<a class="industrial-slide" href="{{ url_for('website.products') }}"><img src="{{ url_for('static',filename='images/transformer.png') }}" alt="BEST CONTROL transformer" fetchpriority="high"><span>Transformer solutions</span></a>{% endif %}
+        {% if showcase|default([])|length>1 %}<div class="industrial-arrows" data-carousel-controls hidden><button type="button" data-prev aria-label="Previous product">‹</button><button type="button" data-next aria-label="Next product">›</button></div>{% endif %}
+      </div>
+      {% if showcase|default([])|length>1 %}<div class="industrial-thumbnails" data-carousel-controls hidden>{% for slide in showcase %}<button type="button" data-thumb="{{ loop.index0 }}" aria-label="Show {{ slide.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="{{ slide.url }}" alt="" loading="lazy"></button>{% endfor %}<button type="button" class="industrial-pause" data-pause aria-label="Pause rotation">Ⅱ</button></div>{% endif %}
+    </div>
   </div>
-  <figure class="hero-visual">
-    <div class="visual-label"><span></span> PRODUCT SHOWCASE</div>
-    {% if hero_media %}<img src="{{ url_for('website.resource_file',kind='gallery',id=hero_media.id) }}" alt="{{ hero_media.alt_text or hero_media.title }}" fetchpriority="high">{% else %}<img src="{{ url_for('static', filename='images/transformer.png') }}" alt="BEST CONTROL transformer" fetchpriority="high">{% endif %}
-    <figcaption><strong>Transformer solutions</strong><span>Industrial · OEM · Custom</span></figcaption>
-  </figure>
 </section>

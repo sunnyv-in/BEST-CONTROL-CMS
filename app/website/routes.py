@@ -5,7 +5,7 @@ from app.services.communications import acknowledge
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from app.services.company_settings import company_settings, whatsapp_number
-from app.services.website_settings import get_website_settings, palette, client_names, banner_visible, CTA_ENDPOINTS
+from app.services.website_settings import get_website_settings, palette, design_colors, client_names, banner_visible, CTA_ENDPOINTS
 from app.models.company_settings import ContactMessage
 from app.forms.company_settings_form import ContactForm
 from app.models import CompanyCatalogue
@@ -46,17 +46,43 @@ def home():
         Product.featured.is_(True)
     ).order_by(Product.name, Product.id).limit(4).all()
     design=get_website_settings()
-    gallery=public_items("gallery") if (design["show_gallery"] or design["hero_media_id"] or design["banner_media_id"]) else []
+    # Choose published products only, preferring featured items and real gallery photos.
+    from werkzeug.utils import secure_filename
+    from pathlib import Path
+    query=public_products().options(selectinload(Product.gallery)).filter(Product.gallery.any())
+    chosen=design.get("showcase_ids") or []
+    if chosen:
+        candidates=query.filter(Product.id.in_(chosen)).order_by(Product.name,Product.id).limit(6).all()
+    else:
+        candidates=[]
+    if not candidates:
+        candidates=query.order_by(Product.featured.desc(),Product.name,Product.id).limit(6).all()
+    slides=[]
+    root=(Path(current_app.static_folder)/"uploads"/"products").resolve()
+    for product in candidates:
+        images=sorted(product.gallery,key=lambda image:not image.is_primary)
+        image=next((image for image in images if image.image and image.image==secure_filename(image.image)
+                    and (root/image.image).is_file() and not (root/image.image).is_symlink()),None)
+        if image:
+            slides.append(dict(name=product.name,alt=image.alt_text or product.name,
+                url=url_for("static",filename="uploads/products/"+image.image),
+                href=url_for("website.product_detail",slug=product.slug)))
+    if not featured:
+        featured=public_products().options(selectinload(Product.gallery)).order_by(Product.name,Product.id).limit(4).all()
+    gallery=public_items("gallery") if (design["show_gallery"] or design["hero_media_id"] or design["cta_media_id"] or design["banner_media_id"] or design["show_clients"]) else []
     approved_media={item.id:item for item in gallery}
     certificates=public_items("certificate") if design["show_certificates"] else []
     certificates=[item for item in certificates if not item.expiry_date or item.expiry_date>=datetime.now(timezone.utc).date()]
-    return render_template("website/index.html", featured_products=featured,
+    approved_clients=client_names(design)
+    logos={item.title:item for item in gallery if (item.category or "").strip().lower()=="client-logo" and item.title in approved_clients}
+    return render_template("website/index.html", featured_products=featured, showcase=slides, client_logos=logos,
+                           cta_media=approved_media.get(design["cta_media_id"]) if design["show_gallery"] else None,
                            home_industries=active_industries()[:6],
                            home_gallery=gallery[:3] if design["show_gallery"] else [],
                            home_certificates=certificates[:6],
                            home_testimonials=public_items("testimonial")[:3] if design["show_testimonials"] else [],
                            home_clients=client_names(design), show_banner=banner_visible(design),
-                           hero_media=approved_media.get(design["hero_media_id"]),
+                           hero_media=approved_media.get(design["hero_media_id"]) if design["show_gallery"] else None,
                            banner_media=approved_media.get(design["banner_media_id"]),
                            hero_endpoint=CTA_ENDPOINTS.get(design["hero_cta"],"website.products"),
                            banner_endpoint=CTA_ENDPOINTS.get(design["banner_link"]))
@@ -223,7 +249,7 @@ def request_too_large(error):
 @website_bp.context_processor
 def public_company_context():
     design=get_website_settings()
-    return {"company": company_settings(),"site_design":design,"site_palette":palette(design)}
+    return {"company": company_settings(),"site_design":design,"site_palette":palette(design),"site_colors":design_colors(design)}
 
 
 @website_bp.route("/contact", methods=["GET", "POST"])

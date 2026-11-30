@@ -12,10 +12,14 @@ from app.services.website_settings import DEFAULTS, PALETTES, palette, client_na
 class WebsiteStudioTests(unittest.TestCase):
     def form(self,**overrides):
         data=dict(DEFAULTS,**overrides)
-        fields=MultiDict((key, "y" if value is True else str(value)) for key,value in data.items() if value is not False)
+        fields=MultiDict((key, "y" if value is True else str(value)) for key,value in data.items() if value is not False and key!="showcase_ids")
+        for value in data["showcase_ids"]:
+            fields.add("showcase_ids",str(value))
         f=WebsiteSettingsForm(formdata=fields,meta={"csrf":False})
         f.hero_media_id.choices=[(0,"Default"),(1,"Approved image")]
         f.banner_media_id.choices=f.hero_media_id.choices
+        f.cta_media_id.choices=f.hero_media_id.choices
+        f.showcase_ids.choices=[(1,"Product one"),(2,"Product two")]
         return f
 
     def test_defaults_and_valid_custom_palette(self):
@@ -74,3 +78,17 @@ class WebsiteStudioTests(unittest.TestCase):
         self.assertIn("Approved &lt;client&gt;",html)
         self.assertIn("Greetings &lt;test&gt;",html)
         self.assertNotIn("Approved <client>",html)
+
+    def test_industrial_theme_and_carousel(self):
+        from app.services.website_settings import design_colors
+        self.assertEqual(palette(DEFAULTS)[1],"#ffffff")
+        data=dict(DEFAULTS,theme="custom",navbar_color="#ffffff",secondary_color="#ffa500",footer_color="#16283b")
+        self.assertEqual(palette(data)[1],"#ffffff")
+        self.assertEqual(design_colors(data)["nav_ink"],"#111111")
+        self.assertEqual(design_colors(data)["secondary"],"#ffa500")
+        self.assertEqual(design_colors(data)["footer"],"#16283b")
+        app=Flask(__name__); app.config["SECRET_KEY"]="test-only"
+        with app.test_request_context():
+            self.assertTrue(self.form(theme="custom",navbar_color="#ffffff",showcase_ids=[1,2]).validate())
+            self.assertFalse(self.form(showcase_ids=[999]).validate())
+            self.assertFalse(self.form(rotation_seconds=1).validate())

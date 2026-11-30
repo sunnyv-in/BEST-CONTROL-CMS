@@ -11,10 +11,10 @@
       <span class="brand"><strong>BEST CONTROL</strong><small>WE KNIT THE POWER</small></span>
     </a>
     <div class="navbar-menu">{{ navlinks() }}</div>
-    <a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request quote <span aria-hidden="true">↗</span></a>
+    <div class="industrial-nav-actions"><a class="nav-catalogue" href="{{ url_for('website.resources') }}">Catalogue</a><a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request a quotation <span aria-hidden="true">→</span></a></div>
     <details class="nav-mobile">
       <summary aria-label="Toggle navigation"><span></span><span></span><span></span></summary>
-      <div class="mobile-menu">{{ navlinks() }}<a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request quote ↗</a></div>
+      <div class="mobile-menu">{{ navlinks() }}<a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request a quotation →</a></div>
     </details>
   </nav>
 </header>

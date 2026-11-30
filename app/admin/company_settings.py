@@ -81,8 +81,13 @@ def website_settings():
     choices=[(0,"Default / no image")]+[(item.id,item.title) for item in public_items("gallery")]
     form.hero_media_id.choices=choices
     form.banner_media_id.choices=choices
+    form.cta_media_id.choices=choices
+    from app.models import Product, Category
+    products=Product.query.join(Category).filter(Product.published.is_(True),Category.is_active.is_(True),Product.gallery.any()).order_by(Product.name,Product.id).all()
+    form.showcase_ids.choices=[(p.id,p.name+(" · "+p.model_number if p.model_number else "")) for p in products]
     if request.method=="GET":
-        for field in (form.hero_media_id,form.banner_media_id):
+        form.showcase_ids.data=[i for i in (form.showcase_ids.data or []) if i in dict(form.showcase_ids.choices)]
+        for field in (form.hero_media_id,form.banner_media_id,form.cta_media_id):
             if field.data not in dict(choices):
                 field.data=0
     if form.validate_on_submit():

@@ -6,21 +6,21 @@ from app.extensions import db
 from app.models.website_settings import WebsiteSettings
 
 PALETTES = {
-    "forest": ("#285c46", "#1b1e23", "#f6f8f6"),
+    "forest": ("#164b3a", "#ffffff", "#f9faf9"),
     "navy": ("#244c79", "#16283b", "#f4f7fb"),
     "purple": ("#563187", "#251c35", "#f8f5fa"),
     "graphite": ("#3e4b50", "#202629", "#f6f7f7"),
 }
-DEFAULTS = dict(theme="forest", accent_color="#285c46", navbar_color="#1b1e23",
-    hero_title="Engineered to", hero_highlight="power your industry.",
-    hero_media_id=0, hero_cta="products", hero_cta_text="Explore products",
+DEFAULTS = dict(theme="forest", accent_color="#164b3a", navbar_color="#ffffff", secondary_color="#f28b22", background_color="#f9faf9", footer_color="#12382e",
+    hero_title="Powering industries.", hero_highlight="Engineering possibilities.",
+    hero_media_id=0, cta_media_id=0, showcase_ids=[], rotation_seconds=5, hero_cta="products", hero_cta_text="Explore products",
     show_about=True, show_products=True, show_industries=True, show_clients=False,
     show_certificates=True, show_gallery=True, show_testimonials=True, show_process=True,
     clients="", clients_reviewed=False, banner_enabled=False, banner_title="", banner_message="",
     banner_style="celebration", banner_start="", banner_end="", banner_media_id=0, banner_link="none",
-    about_heading="Engineering power.", products_heading="Featured transformers.",
+    about_heading="From design to delivery.", products_heading="Transformer solutions for diverse applications.",
     clients_heading="Our clients", certificates_heading="Our certificates",
-    cta_heading="Have a specific requirement?", cta_text="Tell us about your application or share your transformer specifications.")
+    cta_heading="Request a commercial quotation.", cta_text="Share your technical specifications, drawings or application details and get a detailed quotation from our team.")
 CTA_ENDPOINTS={"products":"website.products","quote":"website.request_quote","contact":"website.contact","about":"website.about"}
 BANNER_STYLES=("celebration","brand","notice")
 
@@ -31,15 +31,33 @@ def contrast_with_white(value):
     linear=[x/12.92 if x<=0.04045 else ((x+0.055)/1.055)**2.4 for x in rgb]
     return 1.05/(sum(a*b for a,b in zip(linear,(0.2126,0.7152,0.0722)))+0.05)
 
+def valid_hex(value):
+    return isinstance(value,str) and bool(re.fullmatch(r"#[0-9a-fA-F]{6}",value))
+
+def readable_ink(value):
+    return "#ffffff" if contrast_with_white(value)>=4.5 else "#111111"
+
 def palette(data):
     name=data.get("theme","forest")
     if name=="custom":
         accent=data.get("accent_color")
         navbar=data.get("navbar_color")
         # 5:1 provides headroom for dark accent text on the off-white background.
-        if contrast_with_white(accent)>=5 and contrast_with_white(navbar)>=5:
-            return accent.lower(),navbar.lower(),PALETTES["forest"][2]
+        paper=data.get("background_color",DEFAULTS["background_color"])
+        if contrast_with_white(accent)>=5 and valid_hex(navbar) and valid_hex(paper) and contrast_with_white(paper)<=1.35:
+            return accent.lower(),navbar.lower(),paper.lower()
     return PALETTES.get(name,PALETTES["forest"])
+
+def design_colors(data):
+    accent,nav,paper=palette(data)
+    custom=data.get("theme")=="custom"
+    secondary=data.get("secondary_color") if custom else "#f28b22"
+    footer=data.get("footer_color") if custom else ("#12382e" if data.get("theme")=="forest" else accent)
+    if not valid_hex(secondary):
+        secondary=DEFAULTS["secondary_color"]
+    if not valid_hex(footer) or contrast_with_white(footer)<5:
+        footer=DEFAULTS["footer_color"]
+    return dict(secondary=secondary,secondary_ink=readable_ink(secondary),nav_ink=readable_ink(nav),footer=footer)
 
 def client_names(data):
     if not data.get("show_clients") or not data.get("clients_reviewed"):
@@ -68,5 +86,9 @@ def get_website_settings():
         data=dict(DEFAULTS)
         if record and isinstance(record.payload,dict):
             data.update({k:v for k,v in record.payload.items() if k in DEFAULTS})
+            # Refresh only the exact previous stock copy; retain custom company wording.
+            for key,old in {"hero_title":"Engineered to","hero_highlight":"power your industry.","about_heading":"Engineering power.","products_heading":"Featured transformers.","cta_heading":"Have a specific requirement?","cta_text":"Tell us about your application or share your transformer specifications."}.items():
+                if data[key]==old:
+                    data[key]=DEFAULTS[key]
         g.website_design=data
     return g.website_design
