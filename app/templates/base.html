@@ -17,7 +17,7 @@
   <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
   <script defer src="{{ url_for('static', filename='js/home-showcase.js') }}"></script>
 </head>
-<body{% if site_palette is defined %} style="--site-accent:{{ site_palette[0] }};--site-nav:{{ site_palette[1] }};--site-paper:{{ site_palette[2] }};--site-secondary:{{ site_colors.secondary }};--site-secondary-ink:{{ site_colors.secondary_ink }};--site-nav-ink:{{ site_colors.nav_ink }};--site-footer:{{ site_colors.footer }}"{% endif %}>
+<body{% if site_palette is defined %} style="--site-accent:{{ site_palette[0] }};--site-nav:{{ site_palette[1] }};--site-paper:{{ site_palette[2] }}{% if site_colors is defined %};--site-secondary:{{ site_colors.secondary }};--site-secondary-ink:{{ site_colors.secondary_ink }};--site-nav-ink:{{ site_colors.nav_ink }};--site-footer:{{ site_colors.footer }}{% endif %}"{% endif %}>
   <a class="skip-link" href="#main-content">Skip to content</a>
   {% include 'components/navbar.html' %}
   <main id="main-content">{% block content %}{% endblock %}</main>

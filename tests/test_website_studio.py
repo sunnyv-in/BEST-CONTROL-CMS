@@ -92,3 +92,12 @@ class WebsiteStudioTests(unittest.TestCase):
             self.assertTrue(self.form(theme="custom",navbar_color="#ffffff",showcase_ids=[1,2]).validate())
             self.assertFalse(self.form(showcase_ids=[999]).validate())
             self.assertFalse(self.form(rotation_seconds=1).validate())
+
+    def test_theme_control_ids_and_nonsticky_navigation(self):
+        root=Path(__file__).resolve().parents[1]/"app"
+        settings=(root/"templates/admin/settings/website.html").read_text(encoding="utf-8")
+        css=(root/"static/css/industrial-home.css").read_text(encoding="utf-8")
+        self.assertIn('id="theme-settings"',settings)
+        self.assertNotIn('id="theme"',settings)
+        self.assertIn('.site-header{position:relative;top:auto',css)
+        self.assertIn('data-color-for',settings)

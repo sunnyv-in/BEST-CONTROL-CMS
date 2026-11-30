@@ -35,7 +35,11 @@ def valid_hex(value):
     return isinstance(value,str) and bool(re.fullmatch(r"#[0-9a-fA-F]{6}",value))
 
 def readable_ink(value):
-    return "#ffffff" if contrast_with_white(value)>=4.5 else "#111111"
+    white=contrast_with_white(value)
+    if white>=4.5:
+        return "#ffffff"
+    # Prefer near-black on light colors; use pure black at the narrow contrast crossover.
+    return "#111111" if 1.05/white/(0.00561+0.05)>=4.5 else "#000000"
 
 def palette(data):
     name=data.get("theme","forest")
@@ -44,7 +48,7 @@ def palette(data):
         navbar=data.get("navbar_color")
         # 5:1 provides headroom for dark accent text on the off-white background.
         paper=data.get("background_color",DEFAULTS["background_color"])
-        if contrast_with_white(accent)>=5 and valid_hex(navbar) and valid_hex(paper) and contrast_with_white(paper)<=1.35:
+        if contrast_with_white(accent)>=5 and valid_hex(navbar) and valid_hex(paper) and contrast_with_white(paper)<=1.35 and contrast_with_white(accent)>=4.5*contrast_with_white(paper):
             return accent.lower(),navbar.lower(),paper.lower()
     return PALETTES.get(name,PALETTES["forest"])
 
@@ -87,8 +91,9 @@ def get_website_settings():
         if record and isinstance(record.payload,dict):
             data.update({k:v for k,v in record.payload.items() if k in DEFAULTS})
             # Refresh only the exact previous stock copy; retain custom company wording.
-            for key,old in {"hero_title":"Engineered to","hero_highlight":"power your industry.","about_heading":"Engineering power.","products_heading":"Featured transformers.","cta_heading":"Have a specific requirement?","cta_text":"Tell us about your application or share your transformer specifications."}.items():
-                if data[key]==old:
-                    data[key]=DEFAULTS[key]
+            if "secondary_color" not in record.payload:
+                for key,old in {"hero_title":"Engineered to","hero_highlight":"power your industry.","about_heading":"Engineering power.","products_heading":"Featured transformers.","cta_heading":"Have a specific requirement?","cta_text":"Tell us about your application or share your transformer specifications."}.items():
+                    if data[key]==old:
+                        data[key]=DEFAULTS[key]
         g.website_design=data
     return g.website_design

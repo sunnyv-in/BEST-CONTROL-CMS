@@ -61,6 +61,8 @@ class WebsiteSettingsForm(FlaskForm):
     def validate_background_color(self,field):
         if not valid_hex(field.data) or contrast_with_white(field.data)>1.35:
             raise ValidationError("Choose a light background for readable dark text.")
+        if self.theme.data=="custom" and contrast_with_white(self.accent_color.data)<4.5*contrast_with_white(field.data):
+            raise ValidationError("Choose a lighter background or darker primary accent for readable text.")
     def validate_footer_color(self,field):
         if contrast_with_white(field.data)<5:
             raise ValidationError("Choose a dark footer for readable white text.")
