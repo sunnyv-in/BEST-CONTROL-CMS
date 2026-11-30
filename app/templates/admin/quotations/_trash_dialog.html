@@ -1,0 +1,18 @@
+<dialog class="quote-trash-dialog" id="quote-trash-dialog" aria-labelledby="quote-trash-title" aria-describedby="quote-trash-description">
+  <div class="quote-trash-dialog-body">
+    <button type="button" class="quote-dialog-close" data-quote-keep aria-label="Close confirmation"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="quote-dialog-icon"><i class="bi bi-trash3" aria-hidden="true"></i></div>
+    <h2 id="quote-trash-title">Delete quotation?</h2>
+    <p id="quote-trash-description">This quotation will move to Trash and can be restored later.</p>
+    <div class="quote-dialog-record">
+      <div><strong id="quote-trash-number"></strong><span id="quote-trash-customer"></span></div>
+      <div><strong id="quote-trash-total"></strong><span id="quote-trash-status"></span></div>
+    </div>
+    <div class="quote-dialog-warning" role="note"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span id="quote-trash-warning"></span></div>
+    <div class="quote-dialog-actions">
+      <button type="button" class="btn btn-outline-secondary" data-quote-keep autofocus>Keep quotation</button>
+      <button type="button" class="btn btn-danger" id="quote-trash-confirm"><i class="bi bi-trash" aria-hidden="true"></i> Move to Trash</button>
+    </div>
+  </div>
+</dialog>
+<noscript><p class="small text-muted">Enable JavaScript to use quotation deletion confirmation.</p></noscript>
