@@ -62,3 +62,18 @@ class QuotePdfTests(unittest.TestCase):
         from app.services.quotation_pdf import inr
         self.assertEqual(inr("1234567.89"),"12,34,567.89")
         self.assertEqual(inr("49265.00"),"49,265.00")
+
+    def test_pricing_headers_align_with_values(self):
+        from unittest.mock import patch
+        from reportlab.platypus import Table
+        from reportlab.lib.enums import TA_RIGHT, TA_CENTER
+        payload=calculate([dict(description="Test",hsn="8504",quantity=1,unit_price="100",discount="0",gst="18")],"intra")
+        payload.update(seller=dict(address="Test"),customer=dict(name="Test"),valid_until="2026-12-30")
+        quote=SimpleNamespace(number="BCQ-000001",enquiry_id=1,status="draft",issued_at=None,payload=payload)
+        with patch("app.services.quotation_pdf.Table", wraps=Table) as table:
+            quotation_pdf(quote)
+        rows=next(c.args[0] for c in table.call_args_list if len(c.args[0][0])==9)
+        for i in (0,2,3,4,5,6,7,8):
+            expected=TA_CENTER if i in (0,2) else TA_RIGHT
+            self.assertEqual(rows[0][i].style.alignment,expected)
+            self.assertEqual(rows[1][i].style.alignment,expected)

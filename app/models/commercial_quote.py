@@ -10,6 +10,8 @@ class CommercialQuote(TimestampMixin, BaseModel):
     status = db.Column(db.String(20), nullable=False, default="draft")
     payload = db.Column(db.JSON, nullable=False)
     issued_at = db.Column(db.DateTime)
+    archived_at = db.Column(db.DateTime, index=True)
+    archived_by = db.Column(db.Integer)
     enquiry = db.relationship("QuoteRequest")
     previous = db.relationship("CommercialQuote", remote_side="CommercialQuote.id")
     

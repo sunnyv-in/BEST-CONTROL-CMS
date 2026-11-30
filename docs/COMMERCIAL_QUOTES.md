@@ -14,3 +14,6 @@ Reduced excess vertical spacing and right-aligned the signature block. A two-lin
 
 ### Unified quotation review and HSN layout
 The editor uses one summary panel with a saved/unsaved status; live totals update there and PDF/issue actions are blocked while edits remain unsaved. The list has search/status filters, direct PDF links, revision references and formatted INR amounts. PDF tables now have a dedicated HSN code column; missing codes display a dash, never a guessed classification. Updated brand hierarchy uses the existing logo and purple/green accents. No migration needed; previously issued payloads remain unchanged. Regenerated PDFs use the new styling.
+
+### Quotation Trash and customer email design
+Delete moves a quotation to recoverable Trash, preserving the original status, number, enquiry, revisions and communication history. Restore before editing or sending. This does not cancel an issued offer; there is no permanent deletion. The migration bc2026113007 adds archive metadata. PDF headings and figures now use matching alignment. All transactional email uses branded HTML with a plain-text alternative, inline logo and existing PDF attachments. Existing messages are unchanged. Test delivery with controlled addresses only.

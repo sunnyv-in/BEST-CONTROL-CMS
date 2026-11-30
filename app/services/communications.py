@@ -3,8 +3,7 @@ import os
 import ssl
 import smtplib
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
-from email.utils import formataddr
+from app.services.email_design import build_email
 from email_validator import validate_email, EmailNotValidError
 from flask import current_app
 from sqlalchemy import func
@@ -43,20 +42,13 @@ def record_communication(kind, record, channel, purpose, recipient, subject, bod
     db.session.commit()
     return entry
 
-def smtp_send(recipient, subject, body, attachment=None):
+def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', request_ref=''):
     c = mail_configuration()
     sender = email_address(c["from"])
     recipient = email_address(recipient)
-    message = EmailMessage()
-    message["From"] = formataddr(("BEST CONTROL", sender))
-    message["To"] = recipient
-    message["Subject"] = subject
-    if c["reply_to"]:
-        message["Reply-To"] = email_address(c["reply_to"])
-    message.set_content(body)
-    if attachment:
-        filename, content = attachment
-        message.add_attachment(content, maintype='application', subtype='pdf', filename=filename)
+    message = build_email(sender, recipient, subject, body,
+                          reply_to=email_address(c["reply_to"]) if c["reply_to"] else None,
+                          attachment=attachment, purpose=purpose, reference=request_ref)
     port = int(c["port"] or "587")
     context = ssl.create_default_context()
     if port == 465:
@@ -82,10 +74,8 @@ def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None
         state = "not_configured"
     else:
         try:
-            if attachment:
-                smtp_send(record.email, subject, body, attachment=attachment)
-            else:
-                smtp_send(record.email, subject, body)
+            smtp_send(record.email, subject, body, attachment=attachment,
+                      purpose=purpose, request_ref=reference(kind, record))
         except (OSError, smtplib.SMTPException, ValueError, EmailNotValidError):
             current_app.logger.warning("SMTP submission unsuccessful for communication %s", entry.id)
             state = "failed"
@@ -102,7 +92,8 @@ def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None
 def acknowledge(kind, record):
     ref = reference(kind, record)
     subject = f"BEST CONTROL | Request received ({ref})"
-    body = ("Hello,\n\nThank you for contacting BEST CONTROL. We have received your "
+    name = (record.name if kind == "messages" else record.customer_name) or "there"
+    body = (f"Hello {name},\n\nThank you for contacting BEST CONTROL. We have received your "
             + ("message" if kind == "messages" else "quotation request")
             + f". Your reference number is {ref}. Our team will review your requirements and get back to you as soon as possible.\n\nRegards,\nBEST CONTROL\nWe Knit the Power")
     try:

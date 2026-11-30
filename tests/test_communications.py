@@ -52,7 +52,8 @@ class CommunicationTests(unittest.TestCase):
         self.assertEqual(self.contact.status, "responded")
         entry = history_query("messages", self.contact).one()
         self.assertIsNotNone(entry.sent_at)
-        send.assert_called_once_with("test@example.com", "Test reply", "Test message")
+        send.assert_called_once_with("test@example.com", "Test reply", "Test message",
+                                     attachment=None, purpose="follow_up", request_ref=f"MSG-{self.contact.id:06d}")
 
     @patch("app.services.communications.mail_ready", return_value=True)
     @patch("app.services.communications.smtp_send")

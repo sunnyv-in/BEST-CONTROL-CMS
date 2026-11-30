@@ -6,7 +6,7 @@ from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.enums import TA_RIGHT
+from reportlab.lib.enums import TA_RIGHT, TA_CENTER
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
 
@@ -38,11 +38,14 @@ def quotation_pdf(quote):
         ("body","Helvetica",9,12,INK,0),
         ("small","Helvetica",8,10.5,MUTED,0),
         ("label","Helvetica-Bold",8.5,11,GREEN,0),
-        ("hsn","Helvetica-Bold",8,10.5,INK,0),
+        ("hsn","Helvetica-Bold",8,10.5,INK,TA_CENTER),
+        ("serial","Helvetica",8,10.5,INK,TA_CENTER),
         ("bold","Helvetica-Bold",10,13,INK,0),
         ("cell","Helvetica",8,10.5,INK,0),
         ("number","Helvetica",8,10.5,INK,TA_RIGHT),
         ("head","Helvetica-Bold",7.5,10,colors.white,0),
+        ("head_number","Helvetica-Bold",7.5,10,colors.white,TA_RIGHT),
+        ("head_center","Helvetica-Bold",7.5,10,colors.white,TA_CENTER),
         ("total","Helvetica-Bold",11,14,colors.white,TA_RIGHT),
         ("total_label","Helvetica-Bold",10,14,colors.white,0),
         ("sign_label","Helvetica-Bold",8,11,GREEN,TA_RIGHT),
@@ -75,16 +78,16 @@ def quotation_pdf(quote):
                                   ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
     story=[meta,Spacer(1,8),parties,Spacer(1,10),para("PRODUCT & PRICING DETAILS","label"),Spacer(1,4)]
     header=["#","Description / Model","HSN code","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
-    data=[[para(h,"head") for h in header]]
+    data=[[para(h, "head_center" if i in (0,2) else "head" if i==1 else "head_number") for i,h in enumerate(header)]]
     for index,item in enumerate(p["items"],1):
         desc="\n".join(filter(None,[item["description"],"Model: "+item["model"] if item.get("model") else ""]))
-        data.append([para(index,"cell"),para(desc,"cell"),para(item.get("hsn") or "—","hsn"),para(item["quantity"],"number"),
-                     para(inr(item["unit_price"]),"number"),para(item["discount"],"number"),
+        data.append([para(index,"serial"),para(desc,"cell"),para(item.get("hsn") or "—","hsn"),para(item["quantity"],"number"),
+                     para(inr(item["unit_price"]),"number"),para(f"{Decimal(str(item['discount'])):.2f}","number"),
                      para(inr(item["taxable"]),"number"),para(item["gst"],"number"),para(inr(item["total"]),"number")])
     table=Table(data,colWidths=[18,137,44,31,64,34,65,34,84],repeatRows=1,hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),GREEN),("VALIGN",(0,0),(-1,-1),"TOP"),
                               ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
-                              ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("LEFTPADDING",(0,0),(-1,-1),4),
+                              ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("VALIGN",(0,0),(-1,0),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),4),
                               ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),5),
                               ("BOTTOMPADDING",(0,0),(-1,-1),5)]))
     story += [table,Spacer(1,8)]

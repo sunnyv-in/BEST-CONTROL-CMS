@@ -36,7 +36,10 @@ def commercial_quotes():
     statuses = ("draft", "issued", "sent", "accepted", "rejected", "expired")
     status = request.args.get("status", "")
     search = request.args.get("q", "").strip()[:150]
-    query = CommercialQuote.query
+    view = "trash" if request.args.get("view") == "trash" else "active"
+    active_count = CommercialQuote.query.filter(CommercialQuote.archived_at.is_(None)).count()
+    trash_count = CommercialQuote.query.filter(CommercialQuote.archived_at.is_not(None)).count()
+    query = CommercialQuote.query.filter(CommercialQuote.archived_at.is_not(None) if view == "trash" else CommercialQuote.archived_at.is_(None))
     if status in statuses:
         query = query.filter_by(status=status)
     if search:
@@ -50,7 +53,8 @@ def commercial_quotes():
     pagination = query.order_by(CommercialQuote.id.desc()).paginate(
         page=max(1, request.args.get("page", 1, type=int)), per_page=25)
     return render_template("admin/quotations/index.html", pagination=pagination,
-                           statuses=statuses, status=status, q=search, format_inr=inr)
+                           statuses=statuses, status=status, q=search, format_inr=inr,
+                           view=view, active_count=active_count, trash_count=trash_count, form=FlaskForm())
 
 @admin_bp.route("/enquiries/<int:id>/quotation", methods=["POST"])
 @login_required
@@ -78,6 +82,8 @@ def commercial_quote_detail(id):
     quote = CommercialQuote.query.get_or_404(id)
     if request.method == "POST":
         csrf()
+        if quote.archived_at is not None:
+            abort(409)
         action = request.form.get("action")
         if action == "save":
             if quote.status != "draft":
@@ -139,7 +145,7 @@ def commercial_quote_detail(id):
             else:
                 try:
                     state = deliver("enquiries",quote.enquiry,"quotation",f"BEST CONTROL | Quotation {quote.number}",
-                                    f"Hello,\n\nPlease find attached our commercial quotation {quote.number}.\n\nRegards,\nBEST CONTROL",
+                                    f"Hello {quote.payload['customer']['name']},\n\nPlease find attached our commercial quotation {quote.number}.\n\nQuotation total: INR {inr(quote.payload['total'])}\nValid until: {quote.payload['valid_until']}\n\nPlease reply to this email if you have questions or would like to discuss your requirements.\n\nRegards,\nBEST CONTROL\nWe Knit the Power",
                                     current_user.id, attachment=(quote.number+".pdf",quotation_pdf(quote)))
                     if state == "accepted":
                         quote.status = "sent"
@@ -164,6 +170,30 @@ def commercial_quote_detail(id):
         return redirect(detail_url(quote))
     return render_template("admin/quotations/detail.html",quote=quote,form=FlaskForm(),mail_ready=mail_ready(),
                            successor=CommercialQuote.query.filter_by(previous_id=id).first(), format_inr=inr)
+
+@admin_bp.route("/quotations/<int:id>/trash", methods=["POST"])
+@login_required
+def commercial_quote_trash(id):
+    csrf()
+    quote = CommercialQuote.query.get_or_404(id)
+    if quote.archived_at is None:
+        quote.archived_at = now()
+        quote.archived_by = current_user.id
+        if save():
+            flash(f"{quote.number} moved to Trash. Original enquiry and revisions retained.", "success")
+    return redirect(url_for("admin.commercial_quotes"))
+
+@admin_bp.route("/quotations/<int:id>/restore", methods=["POST"])
+@login_required
+def commercial_quote_restore(id):
+    csrf()
+    quote = CommercialQuote.query.get_or_404(id)
+    if quote.archived_at is not None:
+        quote.archived_at = None
+        quote.archived_by = None
+        if save():
+            flash(f"{quote.number} restored with its original status.", "success")
+    return redirect(url_for("admin.commercial_quotes", view="trash"))
 
 @admin_bp.route("/quotations/<int:id>/pdf")
 @login_required
