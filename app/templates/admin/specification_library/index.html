@@ -168,6 +168,7 @@ action="{{ url_for('admin.delete_specification_library', id=specification.id) }}
 class="d-inline"
 onsubmit="return confirm('Delete this specification?');"
 >
+<input type="hidden" name="csrf_token" value="{{ logout_csrf() }}">
 
 <button
 class="btn btn-sm btn-outline-danger"

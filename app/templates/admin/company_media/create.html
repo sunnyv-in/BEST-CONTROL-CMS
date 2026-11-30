@@ -49,6 +49,7 @@ Add Company Media | BEST CONTROL CMS
         method="POST"
         enctype="multipart/form-data"
       >
+<input type="hidden" name="csrf_token" value="{{ logout_csrf() }}">
 
         <!-- ================================================= -->
         <!-- Image Upload -->

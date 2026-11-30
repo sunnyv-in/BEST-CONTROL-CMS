@@ -65,6 +65,10 @@ def create_app():
             )) and not (current_user.is_authenticated and current_user.role in ("owner","catalogue")):
                 abort(404)
 
+    # Enforce CSRF on every state-changing request, including legacy raw forms.
+    from flask_wtf.csrf import CSRFProtect
+    CSRFProtect(app)
+
     # Initialize Extensions
     db.init_app(app)
 

@@ -46,3 +46,7 @@ Customer CRM, private drawing uploads, official WhatsApp API and product compari
 
 ## Mandatory MFA
 - Apply bc2026113013 only after stopping server and backing up. Install requirements, configure independent private SECRET_KEY and ADMIN_MFA_KEY, then enroll an active owner at the trusted console. All pre-MFA sessions are invalid and password-only login is disabled in all environments. Read docs/ADMIN_MFA.md. Test full login, code reuse, expiration, staff creation, password change and disabled account behavior. SMS is not implemented; mobile authenticator OTP is mandatory. Email verification is enrollment-only, not an authentication factor. Phishing-resistant WebAuthn/passkeys or managed identity gateway and edge rate limiting remain recommended before production.
+
+## Final automated security checks
+- All state-changing requests use application-wide Flask-WTF CSRF protection; legacy forms now include tokens. Verify legacy create/edit/delete forms in a browser and never disable CSRF for production.
+- GitHub Actions runs the full suite on Linux/Python 3.12 and Windows/Python 3.14 and a separate dependency vulnerability audit. A passing audit is not a security certification; resolve findings and audit service errors before release.
