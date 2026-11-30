@@ -3,6 +3,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
+from contextlib import closing
 import sqlite3
 import json
 from app.extensions import db
@@ -18,12 +19,15 @@ def create_backup(app, output):
     static = Path(app.static_folder).resolve()
     if output == static or static in output.parents:
         raise ValueError("Never store backups in the public static folder.")
+    for root in (private_directory().resolve(), (Path(app.instance_path)/"enquiry_drawings").resolve()):
+        if output == root or root in output.parents:
+            raise ValueError("Backup destination must be outside upload directories.")
     output.mkdir(parents=True,exist_ok=True)
     name = "bestcontrol-" + datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f") + ".zip"
     archive = output / name
     with TemporaryDirectory() as tmp:
         snapshot = Path(tmp) / "bestcontrol.db"
-        with sqlite3.connect(source.as_uri()+"?mode=ro",uri=True) as src, sqlite3.connect(snapshot) as dest:
+        with closing(sqlite3.connect(source.as_uri()+"?mode=ro",uri=True)) as src, closing(sqlite3.connect(snapshot)) as dest:
             src.backup(dest)
             if dest.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
                 raise ValueError("SQLite integrity check failed.")

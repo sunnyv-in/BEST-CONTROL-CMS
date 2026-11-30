@@ -19,7 +19,8 @@ def public_origin(app):
     return None
 
 def configure_release(app):
-    app.config.setdefault("MAX_CONTENT_LENGTH", 100 * 1024 * 1024)
+    if app.config.get("MAX_CONTENT_LENGTH") is None:
+        app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024
     if not production_mode():
         return
     key = app.config.get("SECRET_KEY")
