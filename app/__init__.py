@@ -50,7 +50,7 @@ def create_app():
             # Public resource assets use gated routes, not direct static links.
             if any(normalized == folder or normalized.startswith(folder + "/") for folder in (
                 "uploads/company_media", "uploads/certificates", "uploads/testimonials"
-            )) and not current_user.is_authenticated:
+            )) and not (current_user.is_authenticated and current_user.role in ("owner","catalogue")):
                 abort(404)
 
     # Initialize Extensions

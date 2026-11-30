@@ -1,0 +1,74 @@
+"""Explicit least-privilege route policy and persistent login throttling."""
+import hashlib
+import hmac
+import time
+from flask import current_app, request, abort, redirect, url_for, g
+from flask_login import current_user
+from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy.exc import SQLAlchemyError
+from app.extensions import db, login_manager
+from app.models.admin_security import LoginBucket, AdminActivity
+
+SALES=frozenset("""enquiry_list update_enquiry contact_messages update_contact_message communication_detail enquiry_attachment_download communication_reply confirm_whatsapp commercial_quotes new_commercial_quote commercial_quote_detail commercial_quote_trash commercial_quote_restore commercial_quote_pdf""".split())
+CATALOGUE=frozenset("""product_list new_product create_product edit_product update_product_route delete_product gallery category_list create_category edit_category delete_category industry_list create_industry edit_industry delete_industry company_media_list create_company_media edit_company_media delete_company_media certificate_list create_certificate edit_certificate delete_certificate testimonial_list create_testimonial edit_testimonial delete_testimonial manage_product_documents download_product_document create_specification delete_specification specification_list create_specification_library edit_specification_library delete_specification_library""".split())
+COMMON=frozenset(("dashboard","logout","account_security"))
+ROLES={"owner":"Owner / full access","sales":"Sales & quotations","catalogue":"Catalogue & content"}
+
+def allowed(role,endpoint):
+    name=(endpoint or "").removeprefix("admin.")
+    return role=="owner" or name in COMMON or (role=="sales" and name in SALES) or (role=="catalogue" and name in CATALOGUE)
+
+def landing(role):
+    return {"sales":"admin.enquiry_list","catalogue":"admin.product_list"}.get(role,"admin.dashboard")
+
+def guard():
+    if current_app.testing and current_app.config.get("LOGIN_DISABLED"):
+        return None
+    if request.endpoint=="admin.login" or request.endpoint is None:
+        return None
+    if not current_user.is_authenticated or not current_user.is_active:
+        return login_manager.unauthorized()
+    if not allowed(current_user.role,request.endpoint):
+        abort(403)
+    if request.endpoint=="admin.dashboard" and current_user.role!="owner":
+        return redirect(url_for(landing(current_user.role)))
+    g.security_actor=current_user.id
+
+def log_event(event,actor=None,target="",status=None):
+    db.session.add(AdminActivity(actor_id=actor,event=event,target=str(target)[:200],status=status))
+    db.session.commit()
+
+def audit_response(response):
+    # Request-level trace, not a claim that a business transaction succeeded.
+    actor=getattr(g,"security_actor",None)
+    if actor and request.method=="POST" and request.endpoint not in ("admin.logout","admin.account_security","admin.manage_accounts"):
+        try:
+            # IDs only; no request bodies, passwords, customer data or query strings.
+            ids=" ".join(f"{k}={v}" for k,v in (request.view_args or {}).items() if isinstance(v,int))
+            log_event("admin_post",actor,(request.endpoint or "")+" "+ids,response.status_code)
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception("Unable to persist admin request trace")
+    return response
+
+def login_budget(username,now=None):
+    """Reserve attempts atomically in fixed 15-minute windows (SQLite)."""
+    window=int((time.time() if now is None else now)//900)
+    ip=request.remote_addr or "unknown"
+    secret=str(current_app.secret_key).encode()
+    keys=[(ip,20),(ip+"|"+username.strip().casefold()[:80],5)]
+    allowed_attempt=True
+    try:
+        for raw,limit in keys:
+            key=hmac.new(secret,raw.encode(),hashlib.sha256).hexdigest()
+            stmt=insert(LoginBucket).values(key=key,window=window,count=1)
+            stmt=stmt.on_conflict_do_update(index_elements=["key","window"],set_={"count":LoginBucket.count+1},where=LoginBucket.count<limit).returning(LoginBucket.count)
+            if db.session.execute(stmt).scalar_one_or_none() is None:
+                allowed_attempt=False
+        db.session.query(LoginBucket).filter(LoginBucket.window<window-1).delete()
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Login rate limiter unavailable")
+        return False
+    return allowed_attempt

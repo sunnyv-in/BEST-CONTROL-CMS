@@ -70,7 +70,7 @@ class EnquiryAttachmentTests(unittest.TestCase):
         # The test holds an outer app context; discard its cached anonymous user.
         g.pop("_login_user", None)
         with self.client.session_transaction() as session:
-            session["_user_id"]=str(self.admin_id)
+            session["_user_id"]=db.session.get(Admin,self.admin_id).get_id()
             session["_fresh"]=True
 
     def url(self,record):

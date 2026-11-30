@@ -30,6 +30,7 @@
 
                     </h3>
 
+                    {% include "admin/partials/flash_messages.html" %}
                     <form method="POST">
 
                         {{ form.hidden_tag() }}
@@ -46,7 +47,7 @@
 
                             {{ form.password.label(class="form-label") }}
 
-                            {{ form.password(class="form-control") }}
+                            {{ form.password(class="form-control",autocomplete="current-password") }}
 
                         </div>
 

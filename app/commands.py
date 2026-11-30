@@ -23,6 +23,8 @@ def register_commands(app):
 
         from app.models import Admin
 
+        if not 12 <= len(password) <= 128:
+            raise click.ClickException("Use a password of 12–128 characters.")
         existing = Admin.query.filter_by(username=username).first()
 
         if existing:

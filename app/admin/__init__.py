@@ -34,3 +34,14 @@ from app.admin import commercial_quotes
 def management_theme():
     from app.services.website_settings import get_website_settings, admin_palette
     return {"management_palette":admin_palette(get_website_settings())}
+
+from app.admin import account_security
+from app.services.admin_security import guard, audit_response, allowed
+admin_bp.before_request(guard)
+admin_bp.after_request(audit_response)
+
+@admin_bp.context_processor
+def permission_context():
+    from flask_login import current_user
+    from flask_wtf.csrf import generate_csrf
+    return {"can_admin":lambda endpoint:allowed(getattr(current_user,"role",""),endpoint), "logout_csrf":generate_csrf}

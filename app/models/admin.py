@@ -36,8 +36,15 @@ class Admin(UserMixin, TimestampMixin, BaseModel):
         nullable=False
     )
 
+    role = db.Column(db.String(20), nullable=False, default="owner", server_default="owner")
+    auth_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
+    def get_id(self):
+        return f"{self.id}:{self.auth_version or 0}"
+
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
+        self.auth_version = (self.auth_version or 0) + 1
 
     def check_password(self, password):
         return check_password_hash(

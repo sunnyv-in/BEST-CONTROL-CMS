@@ -34,3 +34,6 @@ Customer CRM, private drawing uploads, official WhatsApp API and product compari
 ## Technical attachments launch gate
 - [ ] Apply migration bc2026113009; verify optional upload and admin-only download, invalid files and size limits, scanner failure handling and backup/restore of instance/enquiry_drawings.
 - [ ] Configure and validate ClamAV scanner, fresh signatures, private volume permissions, disk quotas, request limits/rate limits and retention. Production uploads remain disabled without a scanner. See docs/ENQUIRY_ATTACHMENTS.md.
+
+## Account security acceptance
+- [ ] Back up before applying bc2026113011. Existing accounts become owners; old sessions expire. Create separate sales and catalogue accounts and verify direct URL access is denied across roles. Test password changes, disabled accounts, logout POST/CSRF, and login throttling. Review activity traces; they are not a tamper-proof business audit. Owner creation/reset remains offline CLI. Configure edge rate limiting and trusted proxy/IP handling before deployment (the app limiter uses REMOTE_ADDR; do not blindly trust forwarded headers).

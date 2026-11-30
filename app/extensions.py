@@ -18,4 +18,11 @@ def load_user(user_id):
     # Import here to avoid circular imports
     from app.models import Admin
 
-    return Admin.query.get(int(user_id))
+    try:
+        ident,version=user_id.split(":",1)
+        admin=db.session.get(Admin,int(ident))
+        if admin and admin.is_active and admin.auth_version==int(version):
+            return admin
+    except (ValueError,AttributeError):
+        pass
+    return None
