@@ -28,3 +28,17 @@ class QuoteTemplateTests(unittest.TestCase):
             self.assertIn('Keep quotation',html)
             self.assertIn('Move to Trash',html)
             self.assertNotIn("return confirm('Move this quotation",html)
+
+            self.assertNotIn("return confirm(",html)
+            self.assertIn("Back to quotations",html)
+            self.assertIn("Original enquiry",html)
+            self.assertIn('data-quote-action-form',html)
+            if status=="draft":
+                self.assertIn('data-quote-action="issue"',html)
+                self.assertNotIn('data-quote-action="send"',html)
+            else:
+                self.assertIn('data-quote-action="send"',html)
+                self.assertIn('data-quote-action="accepted"',html)
+                self.assertIn('data-quote-action="revision"',html)
+                self.assertIn("Supplier and customer",html)
+                self.assertIn("Commercial terms",html)
