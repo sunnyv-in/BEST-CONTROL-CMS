@@ -25,7 +25,7 @@ def guard():
     g.security_actor=None
     if current_app.testing and current_app.config.get("LOGIN_DISABLED"):
         return None
-    if request.endpoint=="admin.login" or request.endpoint is None:
+    if request.endpoint in ("admin.login","admin.staff_enroll") or request.endpoint is None:
         return None
     if not current_user.is_authenticated or not current_user.is_active:
         return login_manager.unauthorized()

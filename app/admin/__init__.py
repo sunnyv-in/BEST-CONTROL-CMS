@@ -47,3 +47,5 @@ def permission_context():
     return {"can_admin":lambda endpoint:allowed(getattr(current_user,"role",""),endpoint), "logout_csrf":generate_csrf}
 
 from app.admin import policies
+
+from app.admin import staff_enrollment

@@ -10,19 +10,53 @@ from app.models import Admin
 from app.models.admin_security import AdminActivity
 from app.services.admin_security import ROLES, login_budget, log_event
 from app.services.admin_mfa import consume_code, start_session
+from app.services.staff_invites import issue, eligible, digest
+from app.models.staff_invitation import StaffInvitation
+from app.services.communications import mail_ready, smtp_send, email_address
+from app.services.release_checks import production_mode, public_origin
+from app.admin.staff_enrollment import private_page, enrollment_transport
+from flask import current_app
+import secrets
+import smtplib
+from sqlalchemy import delete
 
 class NewAccount(FlaskForm):
     username=StringField("Username",validators=[DataRequired(),Length(3,80),Regexp(r"^[A-Za-z0-9_.-]+$")])
     email=StringField("Email",validators=[DataRequired(),Email(),Length(max=120)])
     full_name=StringField("Full name",validators=[DataRequired(),Length(max=120)])
     role=SelectField("Role",choices=[("sales",ROLES["sales"]),("catalogue",ROLES["catalogue"])],validators=[DataRequired()])
-    password=PasswordField("Initial password",validators=[DataRequired(),Length(12,128)])
+
 
 class PasswordChange(FlaskForm):
     current=PasswordField("Current password",validators=[DataRequired(),Length(max=256)])
     password=PasswordField("New password",validators=[DataRequired(),Length(12,128)])
     confirm=PasswordField("Confirm new password",validators=[DataRequired(),EqualTo("password")])
     otp=PasswordField("Fresh authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
+
+def send_invitation(admin):
+    if not enrollment_transport() or not mail_ready():
+        flash("Invitation delivery requires a trusted local connection or HTTPS and configured SMTP.","danger")
+        return redirect(url_for("admin.manage_accounts"))
+    origin=public_origin(current_app) if production_mode() else "http://127.0.0.1:5000"
+    if not origin:
+        abort(503)
+    try:
+        token,otp=issue(admin)
+    except ValueError as exc:
+        flash(str(exc),"danger")
+        return redirect(url_for("admin.manage_accounts"))
+    activity("staff_invitation_issued",f"admin_id={admin.id}")
+    db.session.commit()
+    try:
+        smtp_send(admin.email,"BEST CONTROL CMS | Staff enrollment code",
+            "Your staff enrollment code is "+otp+". It expires in 30 minutes. Your owner will provide a separate invitation link. Never share this code.",purpose="security")
+    except (OSError,smtplib.SMTPException,ValueError):
+        db.session.execute(delete(StaffInvitation).where(StaffInvitation.token_hash==digest(token)))
+        activity("staff_invitation_delivery_failed",f"admin_id={admin.id}")
+        db.session.commit()
+        flash("Email delivery failed. The invitation was revoked. Retry after checking SMTP.","danger")
+        return redirect(url_for("admin.manage_accounts"))
+    return private_page("admin/security/invitation.html",link=origin+url_for("admin.staff_enroll")+"#"+token,employee=admin.full_name)
 
 def activity(event,target=""):
     db.session.add(AdminActivity(actor_id=current_user.id,event=event,target=target))
@@ -46,25 +80,33 @@ def manage_accounts():
             flash("Owner password or fresh authenticator code is incorrect.","danger")
             return redirect(url_for("admin.manage_accounts"))
         if action=="create" and form.validate_on_submit():
-            admin=Admin(username=form.username.data,email=form.email.data,full_name=form.full_name.data,role=form.role.data)
-            admin.set_password(form.password.data)
+            admin=Admin(username=form.username.data,email=email_address(form.email.data),full_name=form.full_name.data,role=form.role.data)
+            admin.set_password(secrets.token_urlsafe(48))
             try:
                 db.session.add(admin)
                 db.session.flush()
                 activity("account_created",f"admin_id={admin.id};role={admin.role}")
                 db.session.commit()
-                flash("Staff account created. Complete email and authenticator enrollment from the trusted server terminal before the first login.","success")
+                return send_invitation(admin)
             except IntegrityError:
                 db.session.rollback()
                 flash("Username or email already exists.","danger")
             return redirect(url_for("admin.manage_accounts"))
-        if action in ("disable","enable","role"):
+        if action in ("disable","enable","role","invite","revoke_invite"):
             if not FlaskForm().validate_on_submit():
                 abort(400)
             admin=db.get_or_404(Admin,request.form.get("id",type=int) or 0)
             # Existing owner accounts are never modified by another account in this UI.
             if admin.id==current_user.id or admin.role=="owner":
                 abort(403)
+            if action=="invite":
+                return send_invitation(admin)
+            if action=="revoke_invite":
+                db.session.execute(delete(StaffInvitation).where(StaffInvitation.admin_id==admin.id))
+                activity("staff_invitation_revoked",f"admin_id={admin.id}")
+                db.session.commit()
+                flash("Invitation revoked.","success")
+                return redirect(url_for("admin.manage_accounts"))
             if action=="role":
                 role=request.form.get("role")
                 if role not in ("sales","catalogue"):
@@ -73,6 +115,7 @@ def manage_accounts():
             else:
                 admin.is_active=action=="enable"
             admin.auth_version+=1
+            db.session.execute(delete(StaffInvitation).where(StaffInvitation.admin_id==admin.id))
             activity("account_"+action,f"admin_id={admin.id};role={admin.role}")
             db.session.commit()
             flash("Account updated. Existing sessions revoked.","success")
