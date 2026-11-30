@@ -178,7 +178,7 @@ class EnquiryAttachmentTests(unittest.TestCase):
                     scan(scanner, diagnostic=True)
 
     def test_request_limit_and_csrf(self):
-        with patch("app.website.routes.QUOTE_REQUEST_MAX_BYTES",1024):
+        with patch.dict("app.services.public_form_security.PUBLIC_FORMS", {"website.request_quote":1024}):
             response=self.post([(io.BytesIO(b"x"*2048),"too-large.pdf")])
             self.assertEqual(response.status_code,413)
         self.app.config["WTF_CSRF_ENABLED"]=True

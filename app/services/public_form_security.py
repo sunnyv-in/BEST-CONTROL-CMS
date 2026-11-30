@@ -7,11 +7,12 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
 from app.models.admin_security import LoginBucket
+from app.services.enquiry_attachments import QUOTE_REQUEST_MAX_BYTES
 
 WINDOW_SECONDS = 900
 PUBLIC_LIMIT = 12
 CONTACT_MAX_BYTES = 256 * 1024
-QUOTE_MAX_BYTES = 21 * 1024 * 1024
+QUOTE_MAX_BYTES = QUOTE_REQUEST_MAX_BYTES
 PUBLIC_FORMS = {"website.contact": CONTACT_MAX_BYTES, "website.request_quote": QUOTE_MAX_BYTES}
 
 def bound_public_form():

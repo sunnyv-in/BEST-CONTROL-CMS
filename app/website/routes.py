@@ -15,7 +15,7 @@ from app.extensions import db
 from app.models.quote_request import QuoteRequest
 from app.models.enquiry_attachment import EnquiryAttachment
 from app.services.enquiry_attachments import (AttachmentError, attachments_enabled, store_attachments,
-                                              discard_saved, QUOTE_REQUEST_MAX_BYTES)
+                                              discard_saved)
 from app.forms.quote_request_form import QuoteRequestForm
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import or_, case
