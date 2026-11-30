@@ -1,17 +1,17 @@
 <section class="hero container">
   <div class="hero-content">
     <p class="eyebrow"><span></span> TRANSFORMER MANUFACTURING</p>
-    <h1>Engineered to <span>power your industry.</span></h1>
+    <h1>{{ site_design.hero_title }} <span>{{ site_design.hero_highlight }}</span></h1>
     <p class="hero-description">{{ company.hero_intro if company and company.hero_intro else "Industrial and custom transformers for control panels, automation and OEM equipment." }}</p>
     <div class="hero-buttons">
-      <a class="btn btn-primary" href="{{ url_for('website.products') }}">Explore products <span aria-hidden="true">↗</span></a>
-      <a class="btn btn-outline" href="{{ url_for('website.about') }}">About us</a>
+      <a class="btn btn-primary" href="{{ url_for(hero_endpoint) }}">{{ site_design.hero_cta_text }} <span aria-hidden="true">↗</span></a>
+      <a class="btn btn-outline" href="{{ url_for('website.request_quote' if hero_endpoint != 'website.request_quote' else 'website.products') }}">{{ 'Request quotation' if hero_endpoint != 'website.request_quote' else 'Explore products' }}</a>
     </div>
     <p class="hero-note">WE KNIT THE POWER.</p>
   </div>
   <figure class="hero-visual">
     <div class="visual-label"><span></span> PRODUCT SHOWCASE</div>
-    <img src="{{ url_for('static', filename='images/transformer.png') }}" alt="BEST CONTROL transformer" fetchpriority="high">
+    {% if hero_media %}<img src="{{ url_for('website.resource_file',kind='gallery',id=hero_media.id) }}" alt="{{ hero_media.alt_text or hero_media.title }}" fetchpriority="high">{% else %}<img src="{{ url_for('static', filename='images/transformer.png') }}" alt="BEST CONTROL transformer" fetchpriority="high">{% endif %}
     <figcaption><strong>Transformer solutions</strong><span>Industrial · OEM · Custom</span></figcaption>
   </figure>
 </section>

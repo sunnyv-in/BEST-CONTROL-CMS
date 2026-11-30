@@ -5,6 +5,7 @@ from app.services.communications import acknowledge
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from app.services.company_settings import company_settings, whatsapp_number
+from app.services.website_settings import get_website_settings, palette, client_names, banner_visible, CTA_ENDPOINTS
 from app.models.company_settings import ContactMessage
 from app.forms.company_settings_form import ContactForm
 from app.models import CompanyCatalogue
@@ -44,8 +45,21 @@ def home():
     featured = public_products().options(selectinload(Product.gallery)).filter(
         Product.featured.is_(True)
     ).order_by(Product.name, Product.id).limit(4).all()
+    design=get_website_settings()
+    gallery=public_items("gallery") if (design["show_gallery"] or design["hero_media_id"] or design["banner_media_id"]) else []
+    approved_media={item.id:item for item in gallery}
+    certificates=public_items("certificate") if design["show_certificates"] else []
+    certificates=[item for item in certificates if not item.expiry_date or item.expiry_date>=datetime.now(timezone.utc).date()]
     return render_template("website/index.html", featured_products=featured,
-                           home_industries=active_industries()[:6])
+                           home_industries=active_industries()[:6],
+                           home_gallery=gallery[:3] if design["show_gallery"] else [],
+                           home_certificates=certificates[:6],
+                           home_testimonials=public_items("testimonial")[:3] if design["show_testimonials"] else [],
+                           home_clients=client_names(design), show_banner=banner_visible(design),
+                           hero_media=approved_media.get(design["hero_media_id"]),
+                           banner_media=approved_media.get(design["banner_media_id"]),
+                           hero_endpoint=CTA_ENDPOINTS.get(design["hero_cta"],"website.products"),
+                           banner_endpoint=CTA_ENDPOINTS.get(design["banner_link"]))
 
 
 # ==========================================
@@ -196,8 +210,10 @@ def request_quote():
                 acknowledge("enquiries", enquiry)
                 flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
                 return redirect(url_for("website.request_quote"))
+    number=whatsapp_number()
+    quote_whatsapp="https://wa.me/"+number+"?"+urlencode({"text":"Hello BEST CONTROL, I need help with a transformer quotation."}) if number else None
     return render_template("website/request_quote.html", form=form, attachment_error=attachment_error,
-                           attachments_available=attachments_enabled())
+                           attachments_available=attachments_enabled(),quote_whatsapp=quote_whatsapp)
 
 @website_bp.errorhandler(413)
 def request_too_large(error):
@@ -206,7 +222,8 @@ def request_too_large(error):
 
 @website_bp.context_processor
 def public_company_context():
-    return {"company": company_settings()}
+    design=get_website_settings()
+    return {"company": company_settings(),"site_design":design,"site_palette":palette(design)}
 
 
 @website_bp.route("/contact", methods=["GET", "POST"])

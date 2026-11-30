@@ -19,3 +19,5 @@ from .communication import Communication
 from .commercial_quote import CommercialQuote
 
 from .enquiry_attachment import EnquiryAttachment
+
+from .website_settings import WebsiteSettings

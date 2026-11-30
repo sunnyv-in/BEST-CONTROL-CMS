@@ -3,6 +3,7 @@
 {% block content %}
 <p class="workspace-kicker">SETTINGS / PUBLIC WEBSITE</p><h1>Company settings</h1>
 <p class="text-muted">Manage public contact information and company introductions without editing code.</p>
+<div class="workspace-actions mb-3"><a class="workspace-action" href="{{ url_for('admin.website_settings') }}"><i class="bi bi-palette"></i><span><strong>Website design &amp; homepage</strong><small>Colors, festival banners, clients, certificates and section controls</small></span></a><a class="workspace-action" href="{{ url_for('admin.publication') }}"><i class="bi bi-cloud-check"></i><span><strong>Publication controls</strong><small>Approve website assets</small></span></a></div>
 <div class="card mb-3"><div class="card-body"><h4>Email communication</h4><p class="text-muted mb-0">Automatic acknowledgements and customer replies use server-side SMTP configuration. See docs/EMAIL_SETUP.md. Never enter email passwords in public company settings.</p></div></div>
 <form method="post">
 {{ form.hidden_tag() }}

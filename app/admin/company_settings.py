@@ -59,3 +59,45 @@ def update_contact_message(id):
     else:
         flash("Message updated.", "success")
     return redirect(url_for("admin.communication_detail", kind="messages", id=id))
+
+
+@admin_bp.route("/settings/website", methods=["GET","POST"])
+@login_required
+def website_settings():
+    from datetime import date
+    from app.models.website_settings import WebsiteSettings
+    from app.forms.website_settings_form import WebsiteSettingsForm
+    from app.services.website_settings import get_website_settings, DEFAULTS, PALETTES
+    from app.services.public_resources import public_items
+    data=dict(get_website_settings())
+    for key in ("banner_start","banner_end"):
+        try:
+            data[key]=date.fromisoformat(data[key]) if data[key] else None
+        except (TypeError,ValueError):
+            data[key]=None
+    form=WebsiteSettingsForm(data=data)
+    choices=[(0,"Default / no image")]+[(item.id,item.title) for item in public_items("gallery")]
+    form.hero_media_id.choices=choices
+    form.banner_media_id.choices=choices
+    if request.method=="GET":
+        for field in (form.hero_media_id,form.banner_media_id):
+            if field.data not in dict(choices):
+                field.data=0
+    if form.validate_on_submit():
+        payload={key:getattr(form,key).data for key in DEFAULTS}
+        for key in ("banner_start","banner_end"):
+            payload[key]=payload[key].isoformat() if payload[key] else ""
+        try:
+            settings=db.session.get(WebsiteSettings,1)
+            if settings is None:
+                settings=WebsiteSettings(id=1)
+                db.session.add(settings)
+            settings.payload=payload
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            flash("Unable to save website settings. Please try again.","danger")
+        else:
+            flash("Website design and homepage settings saved.","success")
+            return redirect(url_for("admin.website_settings"))
+    return render_template("admin/settings/website.html",form=form,palettes=PALETTES)

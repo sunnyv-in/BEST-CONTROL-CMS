@@ -12,9 +12,10 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/catalogue.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/public-pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/website-studio.css') }}">
   <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
 </head>
-<body>
+<body{% if site_palette is defined %} style="--site-accent:{{ site_palette[0] }};--site-nav:{{ site_palette[1] }};--site-paper:{{ site_palette[2] }}"{% endif %}>
   <a class="skip-link" href="#main-content">Skip to content</a>
   {% include 'components/navbar.html' %}
   <main id="main-content">{% block content %}{% endblock %}</main>
