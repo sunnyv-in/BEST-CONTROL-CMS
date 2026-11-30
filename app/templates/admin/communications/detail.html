@@ -5,36 +5,108 @@
 {% set subject = (record.product.name if record.product else 'Custom transformer') if is_quote else record.subject %}
 {% block title %}{{ reference }} | BEST CONTROL{% endblock %}
 {% block content %}
-<a class="inbox-back" href="{{ url_for('admin.enquiry_list' if is_quote else 'admin.contact_messages') }}"><i class="bi bi-arrow-left"></i> Back to {{ 'quotation enquiries' if is_quote else 'contact messages' }}</a>
-<div class="inbox-heading mt-3"><div><p class="workspace-kicker">{{ reference }} / {{ 'QUOTATION REQUEST' if is_quote else 'CONTACT MESSAGE' }}</p><h1>{{ subject }}</h1><p class="text-muted">{{ record.created_at.strftime('%d %b %Y, %H:%M') }} UTC</p></div><span class="inbox-status status-{{ record.status }}">{{ record.status|replace('_',' ')|title }}</span></div>
-{% if is_quote %}<form method="post" action="{{ url_for('admin.new_commercial_quote',id=record.id) }}" class="mb-3">{{ form.hidden_tag() }}<button class="btn btn-primary">+ Create commercial quotation</button> <a class="btn btn-outline-secondary" href="{{ url_for('admin.commercial_quotes') }}">View quotations</a></form>{% endif %}
-<div class="communication-layout"><div class="communication-main">
-<section class="card mb-3"><div class="card-body"><h4><i class="bi bi-chat-left-text me-2"></i>{{ 'Customer requirements' if is_quote else 'Customer message' }}</h4>{% if is_quote %}<dl class="request-facts"><dt>Request type</dt><dd>{{ record.enquiry_type|title }}</dd><dt>Model</dt><dd>{{ record.product.model_number if record.product else '—' }}</dd><dt>Quantity</dt><dd>{{ record.quantity }}</dd><dt>Application</dt><dd>{{ record.application or '—' }}</dd></dl><h6>Technical specifications</h6><p class="enquiry-text">{{ record.specifications or 'Not provided' }}</p><h6>Additional message</h6><p class="enquiry-text">{{ record.additional_requirements or 'Not provided' }}</p>{% else %}<p class="customer-message enquiry-text">{{ record.message }}</p>{% endif %}</div></section>
-{% if is_quote %}
-<section class="card mb-3"><div class="card-body">
-  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-    <div><h4><i class="bi bi-paperclip me-2"></i>Technical attachments</h4><p class="text-muted small">Private customer files · {{ attachments|length }} attached</p></div>
-    <span class="badge text-bg-light border"><i class="bi bi-lock"></i> Admin only</span>
-  </div>
-  {% for file in attachments %}
-  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 border rounded-3 p-3 mb-2">
-    <div class="d-flex align-items-center gap-3" style="min-width:0">
-      <i class="bi {{ 'bi-file-earmark-pdf' if file.mime_type=='application/pdf' else 'bi-file-earmark-image' }} fs-3 text-secondary" aria-hidden="true"></i>
-      <div style="min-width:0;overflow-wrap:anywhere"><strong>{{ file.original_name }}</strong><div class="small text-muted">{{ 'PDF' if file.mime_type=='application/pdf' else 'Image' }} · {{ '%.1f'|format(file.file_size/1024) }} KB · {{ 'Scan passed' if file.scan_state=='scanned_clean' else 'Development — not scanned' }}</div></div>
+<div class="comm-detail">
+  <nav class="comm-navigation" aria-label="Request navigation">
+    <a class="btn btn-outline-primary" href="{{ url_for('admin.enquiry_list' if is_quote else 'admin.contact_messages') }}"><i class="bi bi-arrow-left"></i> Back to {{ 'quotation enquiries' if is_quote else 'contact messages' }}</a>
+    {% if is_quote %}<a class="btn btn-outline-primary" href="{{ url_for('admin.commercial_quotes') }}"><i class="bi bi-file-earmark-text"></i> View quotations <i class="bi bi-arrow-right"></i></a>{% endif %}
+  </nav>
+  <header class="comm-header">
+    <div class="comm-header-top">
+      <div class="comm-header-main"><span class="comm-header-icon"><i class="bi {{ 'bi-inbox' if is_quote else 'bi-envelope' }}"></i></span><div>
+        <p class="workspace-kicker mb-1">{{ reference }} / {{ 'QUOTATION REQUEST' if is_quote else 'CONTACT MESSAGE' }}</p>
+        <h1>{{ subject }}</h1><p class="comm-muted mb-0">{{ name }}{% if company %} · {{ company }}{% endif %}</p>
+      </div></div>
+      <div class="comm-header-meta"><span class="inbox-status status-{{ record.status }}">{{ record.status|replace('_',' ')|title }}</span><span class="comm-muted"><i class="bi bi-calendar3"></i> {{ record.created_at.strftime('%d %b %Y, %H:%M') }} UTC</span></div>
     </div>
-    {% if production_uploads and file.scan_state != 'scanned_clean' %}<span class="badge text-bg-warning">Blocked · scan required</span>{% else %}<a class="btn btn-outline-primary" href="{{ url_for('admin.enquiry_attachment_download',id=record.id,attachment_id=file.id) }}"><i class="bi bi-download"></i> Download</a>{% endif %}
+    <div class="comm-header-bottom">
+      <div class="comm-jumps" aria-label="Request sections">
+        <a href="#request-requirements"><i class="bi bi-card-text"></i> {{ 'Requirements' if is_quote else 'Message' }}</a>
+        {% if is_quote %}<a href="#request-attachments"><i class="bi bi-paperclip"></i> Attachments ({{ attachments|length }})</a>{% endif %}
+        <a href="#request-reply"><i class="bi bi-reply"></i> Reply</a>
+        <a href="#request-history"><i class="bi bi-clock-history"></i> History ({{ history|length }})</a>
+      </div>
+      {% if is_quote %}<form method="post" action="{{ url_for('admin.new_commercial_quote',id=record.id) }}">{{ form.hidden_tag() }}<button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Create commercial quotation</button></form>{% endif %}
+    </div>
+  </header>
+
+  <div class="comm-overview">
+    <div class="comm-stack">
+      <section class="card" id="request-requirements"><div class="card-body">
+        <div class="comm-section-heading"><span class="comm-section-icon"><i class="bi bi-chat-left-text"></i></span><div><p class="workspace-kicker mb-1">01 / REQUEST</p><h4>{{ 'Customer requirements' if is_quote else 'Customer message' }}</h4></div></div>
+        {% if is_quote %}
+        <dl class="comm-fact-grid">
+          {% for label,value in [('Request type',record.enquiry_type|title),('Model',record.product.model_number if record.product and record.product.model_number else 'Not specified'),('Quantity',record.quantity),('Application',record.application or 'Not provided')] %}
+          <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+        </dl>
+        <div class="comm-text-panel"><h6>Technical specifications</h6><p class="enquiry-text {{ '' if record.specifications else 'comm-muted' }}">{{ record.specifications or 'Not provided' }}</p></div>
+        <div class="comm-text-panel"><h6>Additional message</h6><p class="enquiry-text {{ '' if record.additional_requirements else 'comm-muted' }}">{{ record.additional_requirements or 'Not provided' }}</p></div>
+        {% else %}<div class="comm-text-panel"><p class="enquiry-text">{{ record.message }}</p></div>{% endif %}
+      </div></section>
+      {% if is_quote %}
+      <section class="card" id="request-attachments"><div class="card-body">
+        <div class="comm-section-heading"><span class="comm-section-icon"><i class="bi bi-paperclip"></i></span><div><p class="workspace-kicker mb-1">02 / DOCUMENTS</p><h4>Technical attachments</h4><p class="comm-muted small mb-0">{{ attachments|length }} private customer file{{ '' if attachments|length==1 else 's' }}</p></div><span class="comm-lock"><i class="bi bi-lock"></i> Admin only</span></div>
+        <div class="comm-files">
+        {% for file in attachments %}
+          <article class="comm-file">
+            <span class="comm-file-icon {{ 'is-pdf' if file.mime_type=='application/pdf' else '' }}"><i class="bi {{ 'bi-file-earmark-pdf' if file.mime_type=='application/pdf' else 'bi-file-earmark-image' }}" aria-hidden="true"></i></span>
+            <div class="comm-file-info"><strong>{{ file.original_name }}</strong><span class="comm-muted small">{{ 'PDF' if file.mime_type=='application/pdf' else 'Image' }} · {% if file.file_size>=1048576 %}{{ '%.2f'|format(file.file_size/1048576) }} MB{% else %}{{ '%.1f'|format(file.file_size/1024) }} KB{% endif %}</span><span class="comm-scan {{ 'clean' if file.scan_state=='scanned_clean' else 'unscanned' }}"><i class="bi {{ 'bi-shield-check' if file.scan_state=='scanned_clean' else 'bi-shield-exclamation' }}"></i> {{ 'Scan passed' if file.scan_state=='scanned_clean' else 'Development — not scanned' }}</span></div>
+            {% if production_uploads and file.scan_state != 'scanned_clean' %}<span class="comm-scan unscanned">Blocked · scan required</span>{% else %}<a class="btn btn-outline-primary" href="{{ url_for('admin.enquiry_attachment_download',id=record.id,attachment_id=file.id) }}"><i class="bi bi-download"></i> Download</a>{% endif %}
+          </article>
+        {% else %}<div class="comm-empty"><i class="bi bi-folder2-open"></i> No technical files were submitted with this enquiry.</div>{% endfor %}
+        </div>
+        {% if attachments %}<div class="comm-file-warning"><i class="bi bi-shield-exclamation"></i><span>Treat customer files as untrusted, even after scanning. Open only in updated software; do not enable embedded scripts or external links.</span></div>{% endif %}
+      </div></section>
+      {% endif %}
+    </div>
+    <aside class="comm-stack" aria-label="Customer and request management">
+      <section class="card"><div class="card-body">
+        <div class="comm-section-heading"><span class="comm-section-icon"><i class="bi bi-person-vcard"></i></span><div><p class="workspace-kicker mb-1">CUSTOMER</p><h4>Customer details</h4></div></div>
+        <div class="comm-customer"><span class="inbox-avatar">{{ name[:1]|upper }}</span><div><strong>{{ name }}</strong><p class="comm-muted mb-0">{{ company or 'Company not provided' }}</p></div></div>
+        <dl class="comm-contact-list">
+          <div><dt><i class="bi bi-envelope"></i> Email</dt><dd>{{ record.email }}</dd></div>
+          <div><dt><i class="bi bi-telephone"></i> Phone</dt><dd>{{ record.phone or 'Not provided' }}</dd></div>
+          {% if is_quote %}<div><dt><i class="bi bi-chat-dots"></i> Preferred contact</dt><dd>{{ record.contact_preference|title }}</dd></div>{% endif %}
+          <div><dt><i class="bi bi-shield-check"></i> Consent</dt><dd>{{ 'Recorded' if record.consent_at else 'Legacy record / not timestamped' }}</dd></div>
+        </dl>
+      </div></section>
+      <section class="card"><div class="card-body">
+        <div class="comm-section-heading"><span class="comm-section-icon"><i class="bi bi-sliders"></i></span><div><p class="workspace-kicker mb-1">INTERNAL</p><h4>Manage request</h4></div></div>
+        <form method="post" action="{{ url_for('admin.update_enquiry' if is_quote else 'admin.update_contact_message',id=record.id) }}">{{ form.hidden_tag() }}
+          <label class="form-label d-block">Status<select class="form-select" name="status">{% for s in statuses %}<option value="{{ s }}" {% if s==record.status %}selected{% endif %}>{{ s|replace('_',' ')|title }}</option>{% endfor %}</select></label>
+          <label class="form-label d-block">Private notes<textarea class="form-control" name="notes" rows="5" maxlength="4000">{{ record.admin_notes or '' }}</textarea></label>
+          <p class="comm-muted small"><i class="bi bi-lock"></i> Notes are not sent to the customer.</p>
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2"></i> Save status &amp; notes</button>
+        </form>
+      </div></section>
+    </aside>
   </div>
-  {% else %}<div class="border rounded-3 p-3 text-muted">No technical files were submitted with this enquiry.</div>{% endfor %}
-  {% if attachments %}<p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-exclamation"></i> Treat customer files as untrusted, even after scanning. Open only in updated software; do not enable embedded scripts or external links.</p>{% endif %}
-</div></section>
-{% endif %}
-<section class="card mb-3"><div class="card-body"><h4>Reply to customer</h4><p class="text-muted">Your reply will be sent to the customer associated with this request.</p><form method="post" action="{{ url_for('admin.communication_reply',kind=kind,id=record.id) }}">{{ form.hidden_tag() }}<label class="form-label d-block">Subject<input class="form-control" name="subject" maxlength="180" value="BEST CONTROL | Follow-up ({{ reference }})"></label><label class="form-label d-block">Message<textarea class="form-control" name="body" rows="6" maxlength="8000" required>Hello {{ name }},
+
+  <div class="comm-followup">
+    <section class="card" id="request-reply"><div class="card-body">
+      <div class="comm-section-heading"><span class="comm-section-icon"><i class="bi bi-send"></i></span><div><p class="workspace-kicker mb-1">FOLLOW-UP</p><h4>Reply to customer</h4></div><span class="mail-state {{ 'ready' if mail_ready else '' }}">{{ 'Email configured' if mail_ready else 'Email setup required' }}</span></div>
+      <div class="comm-recipient"><span class="comm-muted small">Sending to</span><strong>{{ record.email }}</strong></div>
+      <form method="post" action="{{ url_for('admin.communication_reply',kind=kind,id=record.id) }}">{{ form.hidden_tag() }}
+        <label class="form-label d-block">Subject<input class="form-control" name="subject" maxlength="180" value="BEST CONTROL | Follow-up ({{ reference }})"></label>
+        <label class="form-label d-block">Message<textarea class="form-control" name="body" rows="6" maxlength="8000" required>Hello {{ name }},
 
 Thank you for contacting BEST CONTROL.
 
 Regards,
-BEST CONTROL</textarea></label><div class="d-flex flex-wrap align-items-center gap-2"><button class="btn btn-primary" name="action" value="email" {% if not mail_ready %}disabled{% endif %}><i class="bi bi-send"></i> Send email</button>{% if not mail_ready %}<span class="text-muted small">Email setup required.</span>{% endif %}</div>
-{% if record.phone %}<details class="mt-3"><summary class="fw-semibold">Reply using WhatsApp</summary><p class="small text-muted mt-2">Confirm the customer's number including country code. Opens WhatsApp with your message; you must press Send there.</p><label class="form-label d-block">International number<input class="form-control" name="number" value="{{ record.phone }}" maxlength="40"></label><button class="btn btn-outline-primary" name="action" value="whatsapp" formtarget="_blank"><i class="bi bi-whatsapp"></i> Open WhatsApp</button></details>{% endif %}</form></div></section>
-<section class="card"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-2"><h4>Communication history</h4><form method="post" action="{{ url_for('admin.communication_reply',kind=kind,id=record.id) }}">{{ form.hidden_tag() }}<button class="btn btn-outline-secondary btn-sm" name="action" value="acknowledge" {% if not mail_ready %}disabled{% endif %}>Send acknowledgement</button></form></div><p class="text-muted small">Email acceptance is not proof of inbox delivery. WhatsApp is manually confirmed.</p>{% for entry in history %}<article class="history-entry"><div class="d-flex flex-wrap justify-content-between gap-2"><strong><i class="bi {{ 'bi-envelope' if entry.channel=='email' else 'bi-whatsapp' }} me-2"></i>{{ entry.channel|title }} · {{ entry.purpose|replace('_',' ')|title }}</strong><span class="inbox-status status-{{ entry.state }}">{{ {'accepted':'Accepted by mail server','failed':'Not confirmed','not_configured':'Email not configured','pending':'Pending / check before retry','prepared':'Chat prepared','manual_sent':'Marked sent by admin','rate_limited':'Rate limited'}.get(entry.state,entry.state) }}</span></div><small class="text-muted">{{ entry.created_at.strftime('%d %b %Y, %H:%M') }} UTC · {{ entry.recipient }}</small><p class="mt-2 mb-1 fw-semibold">{{ entry.subject }}</p><p class="enquiry-text mb-2">{{ entry.body }}</p>{% if entry.state=='prepared' %}<form method="post" action="{{ url_for('admin.confirm_whatsapp',kind=kind,id=record.id,entry_id=entry.id) }}">{{ form.hidden_tag() }}<button class="btn btn-outline-secondary btn-sm">I sent this in WhatsApp</button></form>{% endif %}</article>{% else %}<p class="text-muted">No outgoing communications recorded yet.</p>{% endfor %}</div></section>
-</div><aside><section class="card mb-3"><div class="card-body"><h4>Customer details</h4><div class="customer-heading"><span class="inbox-avatar">{{ name[:1]|upper }}</span><div><strong>{{ name }}</strong><p class="text-muted mb-0">{{ company or 'Company not provided' }}</p></div></div><dl class="customer-facts"><dt>Email</dt><dd>{{ record.email }}</dd><dt>Phone</dt><dd>{{ record.phone or 'Not provided' }}</dd>{% if is_quote %}<dt>Preferred contact</dt><dd>{{ record.contact_preference|title }}</dd>{% endif %}<dt>Consent</dt><dd>{{ 'Recorded' if record.consent_at else 'Legacy record / not timestamped' }}</dd></dl></div></section><section class="card"><div class="card-body"><h4>Manage request</h4><form method="post" action="{{ url_for('admin.update_enquiry' if is_quote else 'admin.update_contact_message',id=record.id) }}">{{ form.hidden_tag() }}<label class="form-label d-block">Status<select class="form-select" name="status">{% for s in statuses %}<option value="{{ s }}" {% if s==record.status %}selected{% endif %}>{{ s|replace('_',' ')|title }}</option>{% endfor %}</select></label><label class="form-label d-block">Private notes<textarea class="form-control" name="notes" rows="5" maxlength="4000">{{ record.admin_notes or '' }}</textarea></label><button class="btn btn-primary">Save status &amp; notes</button></form></div></section></aside></div>
+BEST CONTROL</textarea></label>
+        <div class="d-flex flex-wrap align-items-center gap-2"><button class="btn btn-primary" name="action" value="email" {% if not mail_ready %}disabled{% endif %}><i class="bi bi-send"></i> Send email</button>{% if not mail_ready %}<span class="text-muted small">Email setup required.</span>{% endif %}</div>
+        {% if record.phone %}<details class="comm-whatsapp mt-3"><summary><i class="bi bi-whatsapp"></i> Reply using WhatsApp</summary><p class="small text-muted mt-2">Confirm the customer's number including country code. Opens WhatsApp with your message; you must press Send there.</p><label class="form-label d-block">International number<input class="form-control" name="number" value="{{ record.phone }}" maxlength="40"></label><button class="btn btn-outline-primary" name="action" value="whatsapp" formtarget="_blank"><i class="bi bi-whatsapp"></i> Open WhatsApp</button></details>{% endif %}
+      </form>
+    </div></section>
+    <section class="card" id="request-history"><div class="card-body">
+      <div class="comm-section-heading"><span class="comm-section-icon"><i class="bi bi-clock-history"></i></span><div><p class="workspace-kicker mb-1">ACTIVITY / {{ history|length }} ENTRIES</p><h4>Communication history</h4></div></div>
+      <form method="post" action="{{ url_for('admin.communication_reply',kind=kind,id=record.id) }}" class="mb-3">{{ form.hidden_tag() }}<button class="btn btn-outline-primary" name="action" value="acknowledge" {% if not mail_ready %}disabled{% endif %}><i class="bi bi-envelope-check"></i> Send acknowledgement</button></form>
+      <p class="comm-muted small">Email acceptance is not proof of inbox delivery. WhatsApp is manually confirmed.</p>
+      <div class="comm-timeline">{% for entry in history %}<article class="comm-history-entry">
+        <div class="comm-history-head"><strong><i class="bi {{ 'bi-envelope' if entry.channel=='email' else 'bi-whatsapp' }}"></i> {{ entry.channel|title }} · {{ entry.purpose|replace('_',' ')|title }}</strong><span class="inbox-status status-{{ entry.state }}">{{ {'accepted':'Accepted by mail server','failed':'Not confirmed','not_configured':'Email not configured','pending':'Pending / check before retry','prepared':'Chat prepared','manual_sent':'Marked sent by admin','rate_limited':'Rate limited'}.get(entry.state,entry.state) }}</span></div>
+        <p class="comm-muted small mb-2">{{ entry.created_at.strftime('%d %b %Y, %H:%M') }} UTC · {{ entry.recipient }}</p><p class="fw-semibold mb-2">{{ entry.subject }}</p><p class="enquiry-text comm-history-body">{{ entry.body }}</p>
+        {% if entry.state=='prepared' %}<form method="post" action="{{ url_for('admin.confirm_whatsapp',kind=kind,id=record.id,entry_id=entry.id) }}">{{ form.hidden_tag() }}<button class="btn btn-outline-secondary btn-sm"><i class="bi bi-check2"></i> I sent this in WhatsApp</button></form>{% endif %}
+      </article>{% else %}<div class="comm-empty"><i class="bi bi-chat-square-text"></i> No outgoing communications recorded yet.</div>{% endfor %}</div>
+    </div></section>
+  </div>
+</div>
 {% endblock %}
