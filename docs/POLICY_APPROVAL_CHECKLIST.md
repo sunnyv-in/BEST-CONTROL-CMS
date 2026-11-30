@@ -1,6 +1,6 @@
 # Policy publication approval
 
-Drafts are stored in PRIVACY_NOTICE_DRAFT.md and WEBSITE_TERMS_DRAFT.md. They are intentionally not seeded or published. The owner and legal adviser must resolve every bracketed item and approve the resulting text before using CMS Settings → Privacy & terms.
+Working notes are stored in PRIVACY_NOTICE_DRAFT.md and WEBSITE_TERMS_DRAFT.md. Prepared plain-text drafts in app/services/policy_drafts.py prefill the editor when no saved policy record exists; they are not seeded into the database or published automatically. Review the prepared texts against the working notes and actual practices. The owner and legal adviser must resolve every bracketed item and approve the resulting text before using CMS Settings → Privacy & terms.
 
 - Owner confirmed sole proprietorship, Monday–Saturday 9 AM–7 PM IST, and bestcontrol82017@gmail.com for privacy requests. The supplied GST REG-06 certificate identifies Rigan Verma as legal proprietor and BEST CONTROL as trade name. Confirm current registration status, expanded website address, responsible contact and mailbox monitoring before publication. The source certificate and GSTIN are not stored in this repository.
 - Review and approve the proposed schedule in DATA_RETENTION_PROPOSAL.md, confirm applicable minimum retention with legal/accounting advisers, and implement operational deletion and backup procedures. The CMS does not automatically enforce a retention schedule.

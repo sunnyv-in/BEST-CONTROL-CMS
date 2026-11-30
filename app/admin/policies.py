@@ -20,7 +20,9 @@ def public_policies():
     if current_user.role!="owner":
         abort(403)
     record=db.session.get(PublicPolicy,1)
-    form=PolicyForm(obj=record)
+    from app.services.policy_drafts import PRIVACY_DRAFT, TERMS_DRAFT
+    initial = {"privacy": PRIVACY_DRAFT, "terms": TERMS_DRAFT} if record is None else {}
+    form=PolicyForm(obj=record, data=initial)
     if form.validate_on_submit():
         if not record:
             record=PublicPolicy(id=1)
