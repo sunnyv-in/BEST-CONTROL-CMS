@@ -1,0 +1,29 @@
+name: CMS verification
+on:
+  push:
+    branches: [development/website, main]
+  pull_request:
+    branches: [main, development/website]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: development
+      SECRET_KEY: ci-only-not-a-production-key
+      SMTP_HOST: ""
+      ENQUIRY_ATTACHMENT_SCANNER: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m compileall -q app tests migrations
+      - run: python -m flask --app app.py db upgrade
+      - run: python -m flask --app app.py db current
+      - run: python -m unittest discover -s tests -v
