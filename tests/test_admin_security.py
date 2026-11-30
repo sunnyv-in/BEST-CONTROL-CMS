@@ -1,7 +1,7 @@
 import unittest
 from flask import Flask
 from app.extensions import db
-from app.services.admin_security import allowed, login_budget
+from app.services.admin_security import allowed, login_budget, reserve_attempt, refund_verified_attempt, retry_seconds
 from app.models import Admin
 from app.extensions import load_user
 
@@ -45,3 +45,32 @@ class AdminSecurityTests(unittest.TestCase):
                 self.assertTrue(login_budget("tester",now=1800))
             self.assertFalse(login_budget("TESTER",now=1800))
             self.assertTrue(login_budget("tester",now=2700))
+
+    def test_verified_owner_actions_do_not_exhaust_failure_budget(self):
+        with self.app.test_request_context("/",environ_base={"REMOTE_ADDR":"192.0.2.1"}):
+            for _ in range(25):
+                ticket=reserve_attempt("tester",1800,scope="owner")
+                self.assertIsNotNone(ticket)
+                refund_verified_attempt(ticket)
+                self.assertEqual(ticket,[])
+            for _ in range(4):
+                self.assertIsNotNone(reserve_attempt("tester",1800,scope="owner"))
+            success=reserve_attempt("tester",1800,scope="owner")
+            self.assertIsNotNone(success)
+            refund_verified_attempt(success)
+            refund_verified_attempt(success)
+            self.assertIsNotNone(reserve_attempt("tester",1800,scope="owner"))
+            self.assertIsNone(reserve_attempt("tester",1800,scope="owner"))
+            self.assertIsNotNone(reserve_attempt("tester",1800,scope="login"))
+            self.assertIsNotNone(reserve_attempt("tester",2700,scope="owner"))
+            self.assertEqual(retry_seconds(2699),1)
+    def test_ip_and_account_budgets(self):
+        for i in range(3):
+            with self.app.test_request_context("/",environ_base={"REMOTE_ADDR":f"192.0.2.{i+1}"}):
+                for _ in range(5):
+                    self.assertIsNotNone(reserve_attempt("same-account",1800))
+        with self.app.test_request_context("/",environ_base={"REMOTE_ADDR":"192.0.2.4"}):
+            self.assertIsNone(reserve_attempt("same-account",1800))
+            for i in range(20):
+                self.assertIsNotNone(reserve_attempt(f"user-{i}",1800))
+            self.assertIsNone(reserve_attempt("different-user",1800))

@@ -5,7 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from app.admin import admin_bp
 from app.forms import LoginForm
 from app.models import Admin
-from app.services.admin_security import login_budget, log_event, landing
+from app.services.admin_security import reserve_attempt, refund_verified_attempt, retry_seconds, log_event, landing
 from app.services.admin_mfa import consume_code, start_session, security_ready
 
 # Equal-cost password verification when the username does not exist.
@@ -20,13 +20,16 @@ def login():
         if not security_ready():
             flash("Administrator authentication is not configured. Contact the system owner.","danger")
             return render_template("admin/auth/login.html",form=form),503
-        if not login_budget(form.username.data):
-            flash("Too many attempts. Try again after the 15-minute limit resets.","warning")
-            return render_template("admin/auth/login.html",form=form),429,{"Retry-After":"900"}
+        ticket=reserve_attempt(form.username.data)
+        if ticket is None:
+            seconds=retry_seconds()
+            flash(f"Too many attempts or verification temporarily unavailable. Try again in {seconds} seconds.","warning")
+            return render_template("admin/auth/login.html",form=form),429,{"Retry-After":str(seconds)}
         admin=Admin.query.filter_by(username=form.username.data).first()
         valid=check_password_hash(admin.password_hash if admin else DUMMY_HASH,form.password.data)
         authenticated_version=admin.get_id() if admin else None
         if admin and valid and admin.is_active and consume_code(admin,form.otp.data):
+            refund_verified_attempt(ticket)
             log_event("login_success",admin.id)
             start_session(admin,expected_id=authenticated_version)
             return redirect(url_for(landing(admin.role)))

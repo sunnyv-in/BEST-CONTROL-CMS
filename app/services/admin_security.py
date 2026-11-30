@@ -55,25 +55,59 @@ def audit_response(response):
             current_app.logger.exception("Unable to persist admin request trace")
     return response
 
-def login_budget(username,now=None):
-    """Reserve attempts atomically in fixed 15-minute windows (SQLite)."""
-    window=int((time.time() if now is None else now)//900)
+WINDOW_SECONDS=900
+
+def retry_seconds(now=None):
+    """Seconds until the fixed window resets, without disclosing account state."""
+    return WINDOW_SECONDS-int(time.time() if now is None else now)%WINDOW_SECONDS
+
+def reserve_attempt(username,now=None,scope="login"):
+    """Atomically reserve one attempt across IP, account and pair buckets.
+    A returned ticket can be refunded once by the caller after full MFA succeeds.
+    Failed or interrupted verification keeps the reservation.
+    """
+    if scope not in ("login","owner","password","enrollment"):
+        raise ValueError("Unknown authentication scope")
+    window=int((time.time() if now is None else now)//WINDOW_SECONDS)
     ip=request.remote_addr or "unknown"
     secret=str(current_app.secret_key).encode()
     name=username.strip().casefold()[:80]
     keys=[("ip:"+ip,20),("pair:"+ip+"|"+name,5),("account:"+name,15)]
-    allowed_attempt=True
+    ticket=[]
     try:
         for raw,limit in keys:
-            key=hmac.new(secret,raw.encode(),hashlib.sha256).hexdigest()
+            key=hmac.new(secret,(scope+":"+raw).encode(),hashlib.sha256).hexdigest()
             stmt=insert(LoginBucket).values(key=key,window=window,count=1)
             stmt=stmt.on_conflict_do_update(index_elements=["key","window"],set_={"count":LoginBucket.count+1},where=LoginBucket.count<limit).returning(LoginBucket.count)
             if db.session.execute(stmt).scalar_one_or_none() is None:
-                allowed_attempt=False
+                db.session.rollback()
+                return None
+            ticket.append((key,window))
         db.session.query(LoginBucket).filter(LoginBucket.window<window-1).delete()
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()
-        current_app.logger.exception("Login rate limiter unavailable")
-        return False
-    return allowed_attempt
+        current_app.logger.exception("Authentication rate limiter unavailable")
+        return None
+    return ticket
+
+def refund_verified_attempt(ticket):
+    """Release only this successful reservation, not other concurrent failures."""
+    from sqlalchemy import update
+    if not ticket:
+        return
+    try:
+        for key,window in ticket:
+            db.session.execute(update(LoginBucket).where(LoginBucket.key==key,
+                LoginBucket.window==window,LoginBucket.count>0)
+                .values(count=LoginBucket.count-1).execution_options(synchronize_session=False))
+        db.session.commit()
+        ticket.clear()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Unable to refund verified authentication attempt")
+
+def login_budget(username,now=None):
+    """Strict non-refundable budget for invitation proof attempts and legacy tests."""
+    scope="enrollment" if username.startswith(("staff-invite:","staff-setup:")) else "login"
+    return reserve_attempt(username,now,scope) is not None

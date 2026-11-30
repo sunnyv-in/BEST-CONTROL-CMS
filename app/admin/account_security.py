@@ -9,7 +9,7 @@ from app.admin import admin_bp
 from app.extensions import db
 from app.models import Admin
 from app.models.admin_security import AdminActivity
-from app.services.admin_security import ROLES, login_budget, log_event
+from app.services.admin_security import ROLES, reserve_attempt, refund_verified_attempt, retry_seconds, log_event
 from app.services.admin_mfa import consume_code, start_session
 from app.services.staff_invites import issue, eligible, digest
 from app.models.staff_invitation import StaffInvitation
@@ -83,13 +83,15 @@ def manage_accounts():
         if not FlaskForm().validate_on_submit():
             abort(400)
         password=request.form.get("owner_password","")
-        if not login_budget("owner-action:"+current_user.username):
-            flash("Too many verification attempts. Try again later.","warning")
+        ticket=reserve_attempt(current_user.username,scope="owner")
+        if ticket is None:
+            flash(f"Too many verification attempts or verification temporarily unavailable. Try again in {retry_seconds()} seconds.","warning")
             return redirect(retry)
         if len(password)>256 or not current_user.check_password(password) or not consume_code(current_user,request.form.get("owner_otp","")):
             log_event("step_up_failed",current_user.id,"account management")
             flash("Use your own owner password and a new code from your authenticator app. A code already used for login or another action cannot be reused.","danger")
             return redirect(retry)
+        refund_verified_attempt(ticket)
         if action=="create" and form.validate_on_submit():
             if form.username.data.lower().startswith("removed-"):
                 flash("This username prefix is reserved.","danger")
@@ -205,12 +207,14 @@ def manage_accounts():
 def account_security():
     form=PasswordChange()
     if form.validate_on_submit():
-        if not login_budget(current_user.username):
-            flash("Too many verification attempts. Try again later.","warning")
+        ticket=reserve_attempt(current_user.username,scope="password")
+        if ticket is None:
+            flash(f"Too many verification attempts or verification temporarily unavailable. Try again in {retry_seconds()} seconds.","warning")
         elif not current_user.check_password(form.current.data) or not consume_code(current_user,form.otp.data):
             log_event("step_up_failed",current_user.id,"password change")
             flash("Current password or fresh authenticator code is incorrect.","danger")
         else:
+            refund_verified_attempt(ticket)
             current_user.set_password(form.password.data)
             activity("password_changed")
             db.session.commit()
