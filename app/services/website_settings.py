@@ -66,7 +66,8 @@ def design_colors(data):
 def admin_palette(data):
     accent,nav,paper=palette(data)
     colors=design_colors(data)
-    return dict(accent=accent,nav=nav,paper=paper,nav_ink=colors["nav_ink"],
+    rgb=",".join(str(int(accent[i:i+2],16)) for i in (1,3,5))
+    return dict(accent=accent,accent_rgb=rgb,nav=nav,paper=paper,nav_ink=colors["nav_ink"],
                 secondary=colors["secondary"],footer=colors["footer"])
 
 def client_names(data):

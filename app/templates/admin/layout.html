@@ -36,7 +36,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/admin/theme.css') }}">
   </head>
 
-  <body class="admin-body"{% if management_palette is defined %} style="--admin-accent:{{ management_palette.accent }};--admin-nav:{{ management_palette.nav }};--admin-nav-ink:{{ management_palette.nav_ink }};--admin-paper:{{ management_palette.paper }};--admin-secondary:{{ management_palette.secondary }};--admin-footer:{{ management_palette.footer }}"{% endif %}>
+  <body class="admin-body"{% if management_palette is defined %} style="--admin-accent:{{ management_palette.accent }};--admin-accent-rgb:{{ management_palette.accent_rgb }};--admin-nav:{{ management_palette.nav }};--admin-nav-ink:{{ management_palette.nav_ink }};--admin-paper:{{ management_palette.paper }};--admin-secondary:{{ management_palette.secondary }};--admin-footer:{{ management_palette.footer }}"{% endif %}>
     <div class="admin-shell">
       {% include "admin/partials/sidebar.html" %}
 

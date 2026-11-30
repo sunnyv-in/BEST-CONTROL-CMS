@@ -25,3 +25,6 @@
 /* Keep semantic statuses independent of branding. */
 .admin-body .status-new,.admin-body .status-accepted,.admin-body .status-responded,.admin-body .status-manual_sent,.admin-body .quote-state.saved,.admin-body .quote-status-accepted,.admin-body .quote-status-sent,.admin-body .mail-state.ready,.admin-body .comm-scan.clean,.admin-body .category-status:not(.inactive){background:#e2f0e6;color:#285c46}
 .admin-body .client-settings-panel{background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:12px;padding:16px;margin:15px 0}
+
+.admin-body{--admin-accent-rgb:40,92,70;--bs-primary-rgb:var(--admin-accent-rgb);--bs-link-color-rgb:var(--admin-accent-rgb);--bs-link-hover-color-rgb:var(--admin-accent-rgb);--bs-focus-ring-color:rgba(var(--admin-accent-rgb),.22)}
+.admin-body .btn-primary,.admin-body .btn-success,.admin-body .btn-outline-primary{--bs-btn-focus-shadow-rgb:var(--admin-accent-rgb)}

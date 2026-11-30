@@ -11,9 +11,9 @@
       </div>
     </div>
     <div class="industrial-showcase" data-showcase data-interval="{{ site_design.rotation_seconds|default(5) }}">
-      {% if hero_media %}<img class="industrial-hero-backdrop" src="{{ url_for('website.resource_file',kind='gallery',id=hero_media.id) }}" alt="" aria-hidden="true">{% endif %}
       <div class="industrial-showcase-label"><span>PRODUCT SHOWCASE</span><span>BEST CONTROL</span></div>
       <div class="industrial-stage">
+        {% if hero_media %}<img class="industrial-hero-backdrop" src="{{ url_for('website.resource_file',kind='gallery',id=hero_media.id) }}" alt="" aria-hidden="true">{% endif %}
         {% if showcase %}{% for slide in showcase %}<a class="industrial-slide" data-slide href="{{ slide.href }}" {% if not loop.first %}hidden{% endif %}><img src="{{ slide.url }}" alt="{{ slide.alt }}" {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}><span class="industrial-slide-caption"><strong>{{ slide.name }}</strong><small>View product details →</small></span></a>{% endfor %}
         {% elif fallback_showcase %}<a class="industrial-slide" href="{{ url_for('website.products') }}"><img src="{{ url_for('static',filename='images/transformer.png') }}" alt="BEST CONTROL transformer" fetchpriority="high"><span class="industrial-slide-caption"><strong>Transformer solutions</strong><small>Explore products →</small></span></a>{% else %}<a class="industrial-slide industrial-empty-showcase" href="{{ url_for('website.products') }}">{{ icon('box',90) }}<span>Explore transformer solutions →</span></a>{% endif %}
         {% if showcase|default([])|length>1 %}<div class="industrial-arrows" data-carousel-controls hidden><button type="button" data-prev aria-label="Previous product">‹</button><button type="button" data-next aria-label="Next product">›</button></div>{% endif %}
