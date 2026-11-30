@@ -1,0 +1,14 @@
+{% extends "admin/layout.html" %}
+{% block title %}Company settings | BEST CONTROL{% endblock %}
+{% block content %}
+<p class="workspace-kicker">SETTINGS / PUBLIC WEBSITE</p><h1>Company settings</h1>
+<p class="text-muted">Manage public contact information and company introductions without editing code.</p>
+<form method="post">
+{{ form.hidden_tag() }}
+{% macro field(f) %}<div class="mb-3">{{ f.label(class="form-label fw-semibold") }}{{ f(class="form-control") }}{% for error in f.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endmacro %}
+{% if form.csrf_token.errors %}<div class="alert alert-danger">Session expired. Refresh the page and try again.</div>{% endif %}
+<div class="card mb-3"><div class="card-body"><h4>Sales and contact channels</h4><p class="text-muted small">Only enter information that you intend to publish. Leave unused fields blank.</p><div class="row"><div class="col-md-6">{{ field(form.sales_email) }}</div><div class="col-md-6">{{ field(form.sales_phone) }}</div><div class="col-md-6">{{ field(form.whatsapp_number) }}<p class="small text-muted">After saving, a blank WhatsApp number disables the public button. Saved settings override the temporary environment number.</p></div><div class="col-md-6">{{ field(form.business_hours) }}</div></div><div class="row"><div class="col-md-6">{{ field(form.office_address) }}</div><div class="col-md-6">{{ field(form.factory_address) }}</div></div></div></div>
+<div class="card mb-3"><div class="card-body"><h4>Website content</h4>{{ field(form.hero_intro) }}{{ field(form.about_text) }}<p class="text-muted small">Blank content uses the existing introductory copy. Do not enter unverified certifications or technical claims.</p></div></div>
+<button class="btn btn-primary" type="submit">Save public settings</button> <a class="btn btn-outline-secondary" href="{{ url_for('website.contact') }}" target="_blank" rel="noopener">Preview contact page ↗</a>
+</form>
+{% endblock %}

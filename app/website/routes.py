@@ -1,6 +1,11 @@
 from flask import Blueprint, render_template, request, current_app, redirect, url_for, flash, session
 from app.services.product_sharing import product_share_data, whatsapp_enquiry
 import time
+from datetime import datetime, timezone
+from urllib.parse import urlencode
+from app.services.company_settings import company_settings, whatsapp_number
+from app.models.company_settings import ContactMessage
+from app.forms.company_settings_form import ContactForm
 from app.extensions import db
 from app.models.quote_request import QuoteRequest
 from app.forms.quote_request_form import QuoteRequestForm
@@ -29,9 +34,11 @@ website_bp = Blueprint(
 def home():
     """Homepage"""
 
-    return render_template(
-        "website/index.html"
-    )
+    featured = public_products().options(selectinload(Product.gallery)).filter(
+        Product.featured.is_(True)
+    ).order_by(Product.name, Product.id).limit(4).all()
+    return render_template("website/index.html", featured_products=featured,
+                           home_industries=active_industries()[:6])
 
 
 # ==========================================
@@ -170,3 +177,38 @@ def request_quote():
                 flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
                 return redirect(url_for("website.request_quote"))
     return render_template("website/request_quote.html", form=form)
+
+
+@website_bp.context_processor
+def public_company_context():
+    return {"company": company_settings()}
+
+
+@website_bp.route("/contact", methods=["GET", "POST"])
+def contact():
+    form = ContactForm()
+    if form.validate_on_submit():
+        if time.time() - session.get("last_contact_at", 0) < 20:
+            flash("Please wait before sending another message.", "error")
+        else:
+            message = ContactMessage(
+                name=form.name.data, email=form.email.data, company=form.company.data or None,
+                phone=form.phone.data or None, subject=form.subject.data, message=form.message.data,
+                consent_at=datetime.now(timezone.utc).replace(tzinfo=None), status="new"
+            )
+            try:
+                db.session.add(message)
+                db.session.flush()
+                reference = f"MSG-{message.id:06d}"
+                db.session.commit()
+            except SQLAlchemyError:
+                db.session.rollback()
+                current_app.logger.exception("Unable to save contact message")
+                flash("Unable to save your message. Please try again.", "error")
+            else:
+                session["last_contact_at"] = time.time()
+                flash(f"Your message has been received. Reference: {reference}.", "success")
+                return redirect(url_for("website.contact"))
+    number = whatsapp_number()
+    chat = "https://wa.me/" + number + "?" + urlencode({"text": "Hello BEST CONTROL, I have a general enquiry."}) if number else None
+    return render_template("website/contact.html", form=form, contact_whatsapp=chat)

@@ -2,6 +2,7 @@
 import re
 from urllib.parse import urlencode, urlsplit
 from flask import current_app, request, url_for
+from app.services.company_settings import whatsapp_number
 
 LEGACY_FIELDS = (
     ("Voltage", "voltage"), ("Current", "current"),
@@ -89,8 +90,8 @@ def enquiry_message(product, share):
     return "\n".join(lines)
 
 def whatsapp_enquiry(product, share):
-    number = re.sub(r"[+ ()-]", "", str(current_app.config.get("BUSINESS_WHATSAPP_NUMBER") or "").strip())
-    if not re.fullmatch(r"[1-9][0-9]{7,14}", number):
+    number = whatsapp_number()
+    if not number:
         return None
     message = enquiry_message(product, share)
     prefix = "https://wa.me/" + number + "?"

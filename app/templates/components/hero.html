@@ -2,7 +2,7 @@
   <div class="hero-content">
     <p class="eyebrow"><span></span> TRANSFORMER MANUFACTURING</p>
     <h1>Engineered to <span>power your industry.</span></h1>
-    <p class="hero-description">Industrial and custom transformers for control panels, automation and OEM equipment.</p>
+    <p class="hero-description">{{ company.hero_intro if company and company.hero_intro else "Industrial and custom transformers for control panels, automation and OEM equipment." }}</p>
     <div class="hero-buttons">
       <a class="btn btn-primary" href="{{ url_for('website.products') }}">Explore products <span aria-hidden="true">↗</span></a>
       <a class="btn btn-outline" href="{{ url_for('website.about') }}">About us</a>

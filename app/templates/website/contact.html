@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Contact BEST CONTROL | Transformer enquiries{% endblock %}
+{% block content %}
+<section class="catalogue container contact-page">
+<p class="eyebrow">CONNECT WITH BEST CONTROL</p><h1>How can we help?</h1><p class="quote-intro">Contact us about transformer applications, technical documents or general business enquiries.</p>
+{% for category,message in get_flashed_messages(with_categories=true) %}<div class="quote-notice {{ 'quote-error' if category == 'error' else '' }}" role="status">{{ message }}</div>{% endfor %}
+<div class="contact-layout"><aside class="contact-channels">
+<h2>Talk to our team</h2>
+{% if company and company.sales_email %}<div class="contact-channel"><small>Email</small><a href="mailto:{{ company.sales_email }}">{{ company.sales_email }}</a></div>{% endif %}
+{% if company and company.sales_phone %}<div class="contact-channel"><small>Phone</small><a href="tel:{{ company.sales_phone }}">{{ company.sales_phone }}</a></div>{% endif %}
+{% if contact_whatsapp %}<a class="btn btn-outline whatsapp-action" href="{{ contact_whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp enquiry ↗</a>{% endif %}
+{% if company and company.office_address %}<div class="contact-channel"><small>Office</small><p>{{ company.office_address }}</p></div>{% endif %}
+{% if company and company.factory_address %}<div class="contact-channel"><small>Factory</small><p>{{ company.factory_address }}</p></div>{% endif %}
+{% if company and company.business_hours %}<div class="contact-channel"><small>Business hours</small><p>{{ company.business_hours }}</p></div>{% endif %}
+<div class="contact-quote"><h3>Need a transformer quotation?</h3><p>Use our dedicated enquiry form for pricing and specifications.</p><a class="btn btn-primary" href="{{ url_for('website.request_quote') }}">Request quotation ↗</a></div>
+</aside><form method="post" class="quote-form">
+{{ form.hidden_tag() }}<h2>Send a message</h2>
+{% if form.csrf_token.errors %}<p class="field-error">Your session expired. Refresh and try again.</p>{% endif %}
+{% macro field(f) %}<div class="quote-field">{{ f.label }}{{ f() }}{% for e in f.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>{% endmacro %}
+<div class="quote-fields">{{ field(form.name) }}{{ field(form.company) }}{{ field(form.email) }}{{ field(form.phone) }}</div>{{ field(form.subject) }}{{ field(form.message) }}
+<div hidden>{{ form.website_check(tabindex="-1", autocomplete="off") }}</div>
+<label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }}</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+<button class="btn btn-primary" type="submit">Send message ↗</button>
+</form></div></section>
+{% endblock %}

@@ -14,7 +14,8 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [x] Implement compact detail overview, full description, specification section, image zoom, same-category related products (code committed; browser verification pending).
 - [x] Product document publishing controls and gated downloads (code implemented; migration, browser and security tests pending). All existing records default private. Legacy static URLs blocked by Flask; remove tracked legacy files from repository/history and deny direct static serving at reverse proxy before launch.
 - [x] Product-industry many-to-many mapping, admin selection, public industry pages and catalogue filter (implemented; migration and runtime acceptance pending).
-- [ ] Product comparison (up to three), voltage/VA filters, dynamic homepage products.
+- Deferred for post-launch: product comparison and advanced voltage/VA filters (owner prioritizes core launch).
+- [x] Dynamic featured homepage products and CMS industries (implemented; acceptance pending).
 - [ ] Functional tests and desktop/mobile acceptance.
 
 ## Phase 2 — Enquiries and quotations
@@ -28,19 +29,21 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 ## Phase 3 — Public pages and navigation
 - [ ] Home, Products, Industries, About, Resources (gallery/certificates/catalogue/documents), Contact, Request Quote.
 - [x] Footer admin login/dashboard link (code committed).
-- [ ] CMS-managed company contact and homepage content.
+- [x] CMS-managed company contact, WhatsApp number, homepage introduction and About overview (implemented; migration and testing pending).
 - [ ] Public industries, manufacturing, gallery, certificates, testimonials, contact.
 - [ ] Restore functional navigation links as pages become available; no dead CTAs.
 
 ## Phase 4 — Admin CMS
 - [x] First branded admin workspace redesign, persistent sidebar and save toolbar, overview quick actions (code committed; browser acceptance pending).
 - [x] Direct private PDF attachments, duplicate slug handling and full-description editor (code committed; verify locally).
-- [ ] Dashboard, company settings, message inbox, customer records, quotations.
+- [x] Company settings and separate general contact inbox, consent timestamp and status tracking (implemented; testing pending).
+- [ ] Customer records and issued quotations.
 - [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
 
 ## Phase 5 — Communication
 - [x] Product-specific WhatsApp click-to-chat with full description, specs, application tags and page URL; image Open Graph preview. Public product UI has no message-copy or photo-download controls. Configure BUSINESS_WHATSAPP_NUMBER and PUBLIC_SITE_URL in production. Test live preview after upload audit; very long messages use a compact product-link fallback.
-- [ ] Email notifications, issued quotation PDF delivery, CMS-managed business number.
+- [ ] Email notifications and issued quotation PDF delivery.
+- [x] CMS-managed business number; saved blank disables WhatsApp, environment fallback applies only before first save.
 - [ ] Customer enquiry history; optional official WhatsApp API integration.
 
 ## Phase 6 — Release readiness
@@ -55,3 +58,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Latest fixes: visible PDF links/empty states and searchable category directory, product-specific request quotation CTA and navbar CTA. No new migration.
 
 - Product customer actions refined: clean quotation and WhatsApp buttons, icon-based technical/PDF controls, request datasheet if no approved PDFs; removed public photo-download and message-preview tools. Browser acceptance pending.
+
+- Launch-first decision: defer product comparison and optional filters. Contact page, footer and navbar updated. Next: approved public media/resources and catalogue, then issued quotations and release QA. Do not publish unaudited legacy assets.

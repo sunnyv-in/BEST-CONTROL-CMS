@@ -20,3 +20,5 @@ from app.admin import testimonials
 from app.admin import product_documents
 
 from app.admin import quote_requests
+
+from app.admin import company_settings

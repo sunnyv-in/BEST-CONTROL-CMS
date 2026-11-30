@@ -20,4 +20,4 @@
 .nav-mobile summary span{height:2px;width:18px;border-radius:2px;background:white}
 .mobile-menu{display:grid;gap:5px;position:absolute;top:calc(100% + 9px);left:0;right:0;padding:10px;background:#1b1e23;border:1px solid #383d44;border-radius:18px;box-shadow:0 14px 32px #11182725}
 .mobile-menu .nav-cta{color:#1d2424;background:#fff;margin-top:4px}
-@media(max-width:980px){.navbar-menu,.navbar>.nav-cta{display:none}.nav-mobile{display:block}.site-header{padding:9px 12px} .navbar{padding:7px 8px 7px 10px}.brand strong{font-size:13px}.brand small{font-size:9px}.brand-mark{width:38px;height:38px}}
+@media(max-width:1100px){.navbar-menu,.navbar>.nav-cta{display:none}.nav-mobile{display:block}.site-header{padding:9px 12px} .navbar{padding:7px 8px 7px 10px}.brand strong{font-size:13px}.brand small{font-size:9px}.brand-mark{width:38px;height:38px}}
