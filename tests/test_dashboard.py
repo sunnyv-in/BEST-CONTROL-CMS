@@ -1,6 +1,6 @@
 """Dashboard offer amounts must not double-count revisions or represent draft revenue."""
 import unittest
-from datetime import date,timedelta,datetime
+from datetime import timezone, date,timedelta,datetime
 from decimal import Decimal
 from flask import Flask
 from app.extensions import db
@@ -28,7 +28,7 @@ class DashboardTests(unittest.TestCase):
     def add(self,status,amount,previous=None,archived=False,expired=False):
         valid=date.today()+timedelta(days=-1 if expired else 1)
         q=CommercialQuote(enquiry_id=self.enquiry_id,status=status,previous_id=previous,
-            archived_at=datetime.utcnow() if archived else None,payload={"total":amount,"valid_until":valid.isoformat()})
+            archived_at=datetime.now(timezone.utc).replace(tzinfo=None) if archived else None,payload={"total":amount,"valid_until":valid.isoformat()})
         db.session.add(q)
         db.session.commit()
         return q.id

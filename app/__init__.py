@@ -1,4 +1,4 @@
-from flask import Flask, request, abort
+from flask import Flask, request, abort, g
 from flask_login import current_user
 import os
 from app.commands import register_commands
@@ -38,6 +38,8 @@ def create_app():
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         if production_mode() and request.is_secure:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        if getattr(g, "gated_upload", False):
+            response.headers["Cache-Control"] = "private, no-store"
         if request.path.startswith("/admin"):
             response.headers["Cache-Control"] = "private, no-store"
             response.headers["Referrer-Policy"] = "no-referrer"
@@ -56,14 +58,23 @@ def create_app():
             filename = (request.view_args or {}).get("filename", "")
             # Block normalized legacy paths, including alternate separators.
             from posixpath import normpath
-            normalized = normpath(filename.replace(chr(92), "/")).lstrip("/").lower()
+            normalized_path = normpath(filename.replace(chr(92), "/")).lstrip("/")
+            normalized = normalized_path.lower()
             if normalized == "uploads/documents" or normalized.startswith("uploads/documents/"):
                 abort(404)
             # Public resource assets use gated routes, not direct static links.
-            if any(normalized == folder or normalized.startswith(folder + "/") for folder in (
-                "uploads/company_media", "uploads/certificates", "uploads/testimonials"
-            )) and not (current_user.is_authenticated and current_user.role in ("owner","catalogue")):
-                abort(404)
+            private_folders = ("uploads/company_media", "uploads/certificates", "uploads/testimonials")
+            if any(normalized == folder or normalized.startswith(folder + "/") for folder in private_folders):
+                g.gated_upload = True
+                if not (current_user.is_authenticated and current_user.role in ("owner","catalogue")):
+                    abort(404)
+            # Published records, not possession of a static URL, authorize catalogue images.
+            if any(normalized == folder or normalized.startswith(folder + "/") for folder in ("uploads/products", "uploads/industries")):
+                g.gated_upload = True
+                from app.services.catalogue_assets import catalogue_image_allowed
+                staff = current_user.is_authenticated and current_user.role in ("owner", "catalogue")
+                if not catalogue_image_allowed(normalized_path, staff=staff):
+                    abort(404)
 
     # Set endpoint-specific limits before CSRFProtect reads request.form.
     from app.services.public_form_security import bound_public_form, throttle_public_form

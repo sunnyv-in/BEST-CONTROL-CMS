@@ -1,6 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.extensions import db
+
+
+def utcnow():
+    # Preserve naive UTC values used by the existing SQLite schema.
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class TimestampMixin:
@@ -11,14 +16,14 @@ class TimestampMixin:
 
     created_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
+        default=utcnow,
         nullable=False
     )
 
     updated_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow,
+        default=utcnow,
+        onupdate=utcnow,
         nullable=False
     )
 
