@@ -1,52 +1,14 @@
 {% extends "admin/layout.html" %}
-
-{% block title %}Dashboard{% endblock %}
-
+{% block title %}Overview | BEST CONTROL{% endblock %}
 {% block content %}
-
-<div class="container-fluid">
-
-    {% set title = "Welcome back, " ~ current_user.full_name ~ " 👋" %}
-    {% set subtitle = "Powering Industries Efficiently" %}
-    {% set action_url = None %}
-    {% set action_text = None %}
-
-    {% include "admin/components/page_header.html" %}
-
-
-    <div class="row g-4">
-
-        {% set title = "Products" %}
-        {% set value = stats.products %}
-        {% set icon = "bi bi-box-seam" %}
-        {% include "admin/components/stat_card.html" %}
-
-
-        {% set title = "Categories" %}
-        {% set value = stats.categories %}
-        {% set icon = "bi bi-tags" %}
-        {% include "admin/components/stat_card.html" %}
-
-
-        {% set title = "Gallery" %}
-        {% set value = stats.gallery %}
-        {% set icon = "bi bi-images" %}
-        {% include "admin/components/stat_card.html" %}
-
-
-        {% set title = "Company Media" %}
-        {% set value = stats.company_media %}
-        {% set icon = "bi bi-building" %}
-        {% include "admin/components/stat_card.html" %}
-
-
-        {% set title = "Messages" %}
-        {% set value = stats.messages %}
-        {% set icon = "bi bi-envelope" %}
-        {% include "admin/components/stat_card.html" %}
-
-    </div>
-
+<section class="workspace-welcome"><div><p class="workspace-kicker">BEST CONTROL / MANAGEMENT STUDIO</p><h1>Catalogue overview</h1><p>Manage your products, industries and website content from one workspace.</p></div><a class="btn btn-light" href="{{ url_for('admin.new_product') }}"><i class="bi bi-plus-lg"></i> Create product</a></section>
+<div class="row g-3">
+{% for title,value,icon in [('Products',stats.products,'bi bi-box-seam'),('Categories',stats.categories,'bi bi-tags'),('Gallery images',stats.gallery,'bi bi-images'),('Company media',stats.company_media,'bi bi-building')] %}
+<div class="col-6 col-xl-3"><div class="card stat-card h-100"><div class="card-body"><div class="stat-icon mb-3"><i class="{{ icon }}"></i></div><h6 class="text-muted">{{ title }}</h6><h2 class="mb-0">{{ value }}</h2></div></div></div>
+{% endfor %}
 </div>
-
+<section class="mt-4"><h4>Quick actions</h4><div class="workspace-actions">
+{% for endpoint,label,desc,icon in [('admin.product_list','Manage products','Edit models, specifications and PDFs','bi-box-seam'),('admin.industry_list','Manage industries','Maintain applications','bi-buildings'),('admin.company_media_list','Company media','Manage facility imagery','bi-camera'),('website.home','Preview website','Review public content','bi-box-arrow-up-right')] %}
+<a class="workspace-action" href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i><span><strong>{{ label }}</strong><small>{{ desc }}</small></span></a>{% endfor %}
+</div></section>
 {% endblock %}

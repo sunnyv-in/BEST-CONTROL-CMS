@@ -31,14 +31,14 @@
     />
   </head>
 
-  <body>
-    <div class="d-flex">
+  <body class="admin-body">
+    <div class="admin-shell">
       {% include "admin/partials/sidebar.html" %}
 
       <div class="content flex-grow-1">
         {% include "admin/partials/navbar.html" %}
 
-        <main class="container-fluid py-4">
+        <main class="admin-main container-fluid">
           {% include "admin/partials/flash_messages.html" %} {% block content %}
           {% endblock %}
         </main>

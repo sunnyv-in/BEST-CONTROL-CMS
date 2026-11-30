@@ -1,63 +1,11 @@
-<div class="sidebar d-flex flex-column text-white">
-  <div class="p-4 border-bottom">
-    <h4 class="mb-1 fw-bold">BEST CONTROL</h4>
-
-    <small class="text-secondary"> CMS v1.0 </small>
-  </div>
-
-  <div class="list-group list-group-flush mt-3">
-    <a href="{{ url_for('admin.dashboard') }}"
-      class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-speedometer2 me-2"></i>
-      Dashboard
-    </a>
-
-    <a href="{{ url_for('admin.category_list') }}"
-      class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-grid me-2"></i>
-      Categories
-    </a>
-
-    <a href="{{ url_for('admin.product_list') }}"
-      class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-box-seam me-2"></i>
-      Products
-    </a>
-
-    <a href="{{ url_for('admin.gallery') }}"
-      class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-images me-2"></i>
-      Gallery
-    </a>
-
-    <a href="{{ url_for('admin.company_media_list') }}" class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-building me-2"></i>
-      Company Media
-    </a>
-
-    <a href="{{ url_for('admin.industry_list') }}" class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-building me-2"></i>
-      Industries
-    </a>
-
-    <a href="{{ url_for('admin.certificate_list') }}" class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-award me-2"></i>
-      Certificates
-    </a>
-
-    <a href="#" class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-chat-square-text me-2"></i>
-      Testimonials
-    </a>
-
-    <a href="#" class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-envelope me-2"></i>
-      Messages
-    </a>
-
-    <a href="#" class="list-group-item list-group-item-action bg-transparent text-white border-0">
-      <i class="bi bi-gear me-2"></i>
-      Settings
-    </a>
-  </div>
-</div>
+{% macro item(endpoint,label,icon,active=false) %}<a class="workspace-link {{ 'is-active' if active or request.endpoint == endpoint else '' }}" href="{{ url_for(endpoint) }}" {% if active or request.endpoint == endpoint %}aria-current="page"{% endif %}><i class="bi {{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></a>{% endmacro %}
+<aside id="admin-sidebar" class="sidebar workspace-sidebar">
+  <a class="workspace-brand" href="{{ url_for('admin.dashboard') }}"><span class="workspace-logo"><img src="{{ url_for('static', filename='images/logo-icon.png') }}" alt=""></span><span><strong>BEST CONTROL</strong><small>MANAGEMENT STUDIO</small></span></a>
+  <nav aria-label="Admin navigation" class="workspace-nav">
+    <p>WORKSPACE</p>{{ item('admin.dashboard','Overview','bi-grid-1x2') }}
+    <p>CATALOGUE</p>{{ item('admin.product_list','Products','bi-box-seam', request.path.startswith('/admin/products')) }}{{ item('admin.category_list','Categories','bi-tags') }}{{ item('admin.industry_list','Industries','bi-buildings') }}{{ item('admin.gallery','Product gallery','bi-images') }}
+    <p>WEBSITE CONTENT</p>{{ item('admin.company_media_list','Company media','bi-camera') }}{{ item('admin.certificate_list','Certificates','bi-award') }}{{ item('admin.testimonial_list','Testimonials','bi-chat-quote') }}
+    <p>COMING NEXT</p><span class="workspace-link is-disabled"><i class="bi bi-inbox"></i>Enquiries &amp; messages</span><span class="workspace-link is-disabled"><i class="bi bi-gear"></i>Settings</span>
+  </nav>
+  <a class="workspace-site" href="{{ url_for('website.home') }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> View public website</a>
+</aside>

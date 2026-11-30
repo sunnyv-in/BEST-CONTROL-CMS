@@ -1174,3 +1174,13 @@ function initializeProductImages() {
 
   updateEmptyState();
 }
+
+// Small-screen admin navigation.
+const adminMenuToggle = document.getElementById("admin-menu-toggle");
+const adminSidebar = document.getElementById("admin-sidebar");
+if (adminMenuToggle && adminSidebar) {
+  const close = () => { adminSidebar.classList.remove("mobile-open"); adminMenuToggle.setAttribute("aria-expanded", "false"); };
+  adminMenuToggle.addEventListener("click", () => { const open = adminSidebar.classList.toggle("mobile-open"); adminMenuToggle.setAttribute("aria-expanded", String(open)); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && adminSidebar.classList.contains("mobile-open")) { close(); adminMenuToggle.focus(); } });
+  adminSidebar.querySelectorAll("a").forEach(link => link.addEventListener("click", close));
+}
