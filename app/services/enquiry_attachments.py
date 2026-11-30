@@ -36,7 +36,9 @@ def scanner_path():
     return path if path and path.is_absolute() and path.is_file() else None
 
 def attachments_enabled():
-    return not production_mode() or scanner_path() is not None
+    if production_mode() or os.getenv("ENQUIRY_ATTACHMENT_SCANNER", "").strip():
+        return scanner_path() is not None
+    return True
 
 def validate_content(data, ext):
     if ext == ".pdf":
@@ -86,7 +88,7 @@ def scan(path):
     if not scanner:
         if production_mode() or os.getenv("ENQUIRY_ATTACHMENT_SCANNER", "").strip():
             raise AttachmentError("Attachment scanning is unavailable. Please try without files.")
-        return "development_unscanned"
+        return "dev_unscanned"
     try:
         result = subprocess.run([str(scanner), "--no-summary", "--", str(path)],
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
@@ -140,7 +142,7 @@ def download_attachment(attachment):
         abort(404)
     if production_mode() and attachment.scan_state != "scanned_clean":
         abort(403)
-    if attachment.scan_state not in ("scanned_clean", "development_unscanned"):
+    if attachment.scan_state not in ("scanned_clean", "dev_unscanned", "development_unscanned"):
         abort(403)
     try:
         root = private_root()

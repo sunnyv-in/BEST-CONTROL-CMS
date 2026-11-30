@@ -9,6 +9,7 @@ from app.admin import admin_bp
 from app.extensions import db
 from app.models import ContactMessage, QuoteRequest, Communication, EnquiryAttachment
 from app.services.enquiry_attachments import download_attachment
+from app.services.release_checks import production_mode
 from app.services.communications import deliver, acknowledge, history_query, reference, record_communication, mail_ready
 
 STATUSES = ("new", "read", "in_progress", "responded", "closed")
@@ -54,7 +55,7 @@ def communication_detail(kind, id):
                            history=history_query(kind, record).order_by(Communication.id.desc()).all(),
                            reference=reference(kind, record),
                            attachments=EnquiryAttachment.query.filter_by(enquiry_id=id).order_by(EnquiryAttachment.id).all()
-                           if kind == "enquiries" else [])
+                           if kind == "enquiries" else [], production_uploads=production_mode())
 
 
 @admin_bp.route("/enquiries/<int:id>/attachments/<int:attachment_id>/download")

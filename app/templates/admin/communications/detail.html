@@ -22,7 +22,7 @@
       <i class="bi {{ 'bi-file-earmark-pdf' if file.mime_type=='application/pdf' else 'bi-file-earmark-image' }} fs-3 text-secondary" aria-hidden="true"></i>
       <div style="min-width:0;overflow-wrap:anywhere"><strong>{{ file.original_name }}</strong><div class="small text-muted">{{ 'PDF' if file.mime_type=='application/pdf' else 'Image' }} · {{ '%.1f'|format(file.file_size/1024) }} KB · {{ 'Scan passed' if file.scan_state=='scanned_clean' else 'Development — not scanned' }}</div></div>
     </div>
-    <a class="btn btn-outline-primary" href="{{ url_for('admin.enquiry_attachment_download',id=record.id,attachment_id=file.id) }}"><i class="bi bi-download"></i> Download</a>
+    {% if production_uploads and file.scan_state != 'scanned_clean' %}<span class="badge text-bg-warning">Blocked · scan required</span>{% else %}<a class="btn btn-outline-primary" href="{{ url_for('admin.enquiry_attachment_download',id=record.id,attachment_id=file.id) }}"><i class="bi bi-download"></i> Download</a>{% endif %}
   </div>
   {% else %}<div class="border rounded-3 p-3 text-muted">No technical files were submitted with this enquiry.</div>{% endfor %}
   {% if attachments %}<p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-exclamation"></i> Treat customer files as untrusted, even after scanning. Open only in updated software; do not enable embedded scripts or external links.</p>{% endif %}

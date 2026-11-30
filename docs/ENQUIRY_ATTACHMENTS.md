@@ -10,3 +10,5 @@ Install and maintain a real ClamAV clamscan executable and current signatures. S
 
 ## Acceptance
 Run python -m unittest discover -s tests -p "test_enquiry_attachments.py". In a local browser, submit a custom request with an ordinary non-sensitive PDF and PNG. Verify acknowledgement, admin attachment list and download. Verify no-file submission, rejected types, oversize, login-required access, wrong enquiry ID, missing/corrupted files and backup restore. Test existing and modified requests too. Use a separate test database for scanner configuration and production-mode tests.
+
+The database scan state is dev_unscanned or scanned_clean; older SQLite development_unscanned values are accepted only outside production. An explicitly configured missing scanner disables uploads even in development. Admin pages indicate blocked downloads in production.

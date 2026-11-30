@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from flask import Flask
+from flask import Flask, g
 from PIL import Image
 from werkzeug.datastructures import FileStorage
 from app.extensions import db, login_manager
@@ -67,6 +67,8 @@ class EnquiryAttachmentTests(unittest.TestCase):
         return self.client.post("/request-quote",data=form_data(files),content_type="multipart/form-data")
 
     def login(self):
+        # The test holds an outer app context; discard its cached anonymous user.
+        g.pop("_login_user", None)
         with self.client.session_transaction() as session:
             session["_user_id"]=str(self.admin_id)
             session["_fresh"]=True
@@ -83,7 +85,8 @@ class EnquiryAttachmentTests(unittest.TestCase):
         self.assertEqual(QuoteRequest.query.count(),1)
         files=EnquiryAttachment.query.order_by(EnquiryAttachment.id).all()
         self.assertEqual(len(files),2)
-        self.assertEqual(files[0].scan_state,"development_unscanned")
+        self.assertEqual(files[0].scan_state,"dev_unscanned")
+        self.assertLessEqual(len(files[0].scan_state),20)
         self.assertNotEqual(files[0].stored_name,files[0].original_name)
         self.assertTrue((private_root()/files[0].stored_name).is_file())
         self.mail.assert_called_once()
@@ -168,3 +171,19 @@ class EnquiryAttachmentTests(unittest.TestCase):
         self.assertEqual(EnquiryAttachment.query.count(),0)
         self.assertEqual(list(private_root().iterdir()),[])
         self.mail.assert_not_called()
+
+    def test_inactive_admin_cannot_download(self):
+        self.assertEqual(self.post([(io.BytesIO(PDF),"drawing.pdf")]).status_code,302)
+        attachment=EnquiryAttachment.query.one()
+        self.login()
+        admin=db.session.get(Admin,self.admin_id)
+        admin.is_active=False
+        db.session.commit()
+        response=self.client.get(self.url(attachment))
+        self.assertIn(response.status_code,(302,403))
+
+    def test_configured_missing_scanner_disables_uploads_in_development(self):
+        with patch.dict(os.environ,{"ENQUIRY_ATTACHMENT_SCANNER":str(Path(self.tmp.name)/"missing")}):
+            self.assertFalse(attachments_enabled())
+            with self.assertRaises(AttachmentError):
+                store_attachments([upload()])
