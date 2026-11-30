@@ -10,15 +10,22 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
 
-GREEN = colors.HexColor("#285c46")
-INK = colors.HexColor("#202b27")
-MUTED = colors.HexColor("#53675c")
+GREEN = colors.HexColor("#20533f")
+PURPLE = colors.HexColor("#563187")
+INK = colors.HexColor("#14221e")
+MUTED = colors.HexColor("#35483f")
 LINE = colors.HexColor("#d9e3dc")
 PALE = colors.HexColor("#edf4ef")
 LOGO = Path(__file__).resolve().parents[1] / "static" / "images" / "logo-icon.png"
 
 def inr(value):
-    return f"{Decimal(str(value)):,.2f}"
+    whole, fraction = f"{Decimal(str(value)):.2f}".split(".")
+    tail, prefix = whole[-3:], whole[:-3]
+    groups = []
+    while prefix:
+        groups.insert(0, prefix[-2:])
+        prefix = prefix[:-2]
+    return ",".join(groups + [tail]) + "." + fraction
 
 def quotation_pdf(quote):
     p = quote.payload
@@ -30,7 +37,8 @@ def quotation_pdf(quote):
     for name, font, size, leading, color, align in [
         ("body","Helvetica",9,12,INK,0),
         ("small","Helvetica",8,10.5,MUTED,0),
-        ("label","Helvetica-Bold",8,11,GREEN,0),
+        ("label","Helvetica-Bold",8.5,11,GREEN,0),
+        ("hsn","Helvetica-Bold",8,10.5,INK,0),
         ("bold","Helvetica-Bold",10,13,INK,0),
         ("cell","Helvetica",8,10.5,INK,0),
         ("number","Helvetica",8,10.5,INK,TA_RIGHT),
@@ -66,14 +74,14 @@ def quotation_pdf(quote):
                                   ("LINEAFTER",(0,0),(0,0),0.5,LINE),("LEFTPADDING",(0,0),(-1,-1),10),
                                   ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
     story=[meta,Spacer(1,8),parties,Spacer(1,10),para("PRODUCT & PRICING DETAILS","label"),Spacer(1,4)]
-    header=["#","Description / Model / HSN","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
+    header=["#","Description / Model","HSN code","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
     data=[[para(h,"head") for h in header]]
     for index,item in enumerate(p["items"],1):
-        desc="\n".join(filter(None,[item["description"],item.get("model"),"HSN "+item["hsn"] if item.get("hsn") else ""]))
-        data.append([para(index,"cell"),para(desc,"cell"),para(item["quantity"],"number"),
+        desc="\n".join(filter(None,[item["description"],"Model: "+item["model"] if item.get("model") else ""]))
+        data.append([para(index,"cell"),para(desc,"cell"),para(item.get("hsn") or "—","hsn"),para(item["quantity"],"number"),
                      para(inr(item["unit_price"]),"number"),para(item["discount"],"number"),
                      para(inr(item["taxable"]),"number"),para(item["gst"],"number"),para(inr(item["total"]),"number")])
-    table=Table(data,colWidths=[23,167,32,64,38,65,39,83],repeatRows=1,hAlign="LEFT")
+    table=Table(data,colWidths=[18,137,44,31,64,34,65,34,84],repeatRows=1,hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),GREEN),("VALIGN",(0,0),(-1,-1),"TOP"),
                               ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
                               ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("LEFTPADDING",(0,0),(-1,-1),4),
@@ -98,26 +106,28 @@ def quotation_pdf(quote):
         canvas.saveState()
         canvas.setFillColor(GREEN)
         canvas.rect(36,h-83,w-72,2,fill=1,stroke=0)
+        canvas.setFillColor(PURPLE)
+        canvas.rect(36,h-83,72,2,fill=1,stroke=0)
         left=36
         if LOGO.is_file():
             try:
                 image=ImageReader(str(LOGO))
                 iw,ih=image.getSize()
-                scale=min(42/iw,42/ih)
+                scale=min(46/iw,46/ih)
                 canvas.drawImage(image,left,h-65,width=iw*scale,height=ih*scale,mask="auto")
-                left+=50
+                left+=54
             except (OSError,ValueError):
                 pass
-        canvas.setFillColor(INK)
-        canvas.setFont("Helvetica-Bold",18)
+        canvas.setFillColor(PURPLE)
+        canvas.setFont("Helvetica-Bold",23)
         canvas.drawString(left,h-42,"BEST CONTROL")
         canvas.setFillColor(MUTED)
-        canvas.setFont("Helvetica",8)
-        canvas.drawString(left,h-56,"WE KNIT THE POWER")
+        canvas.setFont("Helvetica-Bold",9)
+        canvas.drawString(left,h-58,"WE KNIT THE POWER")
         canvas.setFillColor(GREEN)
-        canvas.setFont("Helvetica-Bold",14)
+        canvas.setFont("Helvetica-Bold",17)
         canvas.drawRightString(w-36,h-39,"QUOTATION")
-        canvas.setFont("Helvetica",10)
+        canvas.setFont("Helvetica-Bold",11)
         canvas.drawRightString(w-36,h-54,quote.number)
         if quote.status=="draft":
             canvas.setFillColor(colors.HexColor("#9a3b30"))

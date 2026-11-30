@@ -11,3 +11,6 @@ Choose tax treatment above the items. No GST mode retains the entered rate in gs
 
 ### Compact signature layout
 Reduced excess vertical spacing and right-aligned the signature block. A two-line quotation with standard sample terms should fit one A4 page; longer quotes continue to paginate normally. Added a one-page regression case. This changes presentation only, not saved pricing or tax treatment.
+
+### Unified quotation review and HSN layout
+The editor uses one summary panel with a saved/unsaved status; live totals update there and PDF/issue actions are blocked while edits remain unsaved. The list has search/status filters, direct PDF links, revision references and formatted INR amounts. PDF tables now have a dedicated HSN code column; missing codes display a dash, never a guessed classification. Updated brand hierarchy uses the existing logo and purple/green accents. No migration needed; previously issued payloads remain unchanged. Regenerated PDFs use the new styling.

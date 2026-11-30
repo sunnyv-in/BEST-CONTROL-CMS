@@ -44,3 +44,21 @@ class QuotePdfTests(unittest.TestCase):
         data=quotation_pdf(quote)
         self.assertEqual(len(re.findall(rb"/Type\s*/Page\b",data)),1)
         self.assertEqual(payload["total"],"49265.00")
+
+    def test_hsn_has_dedicated_pdf_column(self):
+        from unittest.mock import patch
+        from reportlab.platypus import Table
+        payload=calculate([dict(description="Test transformer",model="TEST-001",hsn="85043100",quantity=1,unit_price="100",discount="0",gst="18")],"intra")
+        payload.update(seller=dict(address="Test"),customer=dict(name="Test"),valid_until="2026-12-30")
+        quote=SimpleNamespace(number="BCQ-000006",enquiry_id=1,status="draft",issued_at=None,payload=payload)
+        with patch("app.services.quotation_pdf.Table", wraps=Table) as table:
+            quotation_pdf(quote)
+        pricing = next(call.args[0] for call in table.call_args_list if len(call.args[0][0]) == 9)
+        self.assertEqual(pricing[0][2].getPlainText(),"HSN code")
+        self.assertEqual(pricing[1][2].getPlainText(),"85043100")
+        self.assertNotIn("85043100",pricing[1][1].getPlainText())
+
+    def test_indian_currency_formatting(self):
+        from app.services.quotation_pdf import inr
+        self.assertEqual(inr("1234567.89"),"12,34,567.89")
+        self.assertEqual(inr("49265.00"),"49,265.00")

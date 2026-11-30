@@ -5,12 +5,13 @@ from flask import render_template, request, redirect, url_for, flash, abort, sen
 from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import or_
 from app.admin import admin_bp
 from app.extensions import db
 from app.models import CommercialQuote, QuoteRequest
 from app.services.company_settings import company_settings
 from app.services.quotation_pricing import calculate, validate_validity
-from app.services.quotation_pdf import quotation_pdf
+from app.services.quotation_pdf import quotation_pdf, inr
 from app.services.communications import deliver, mail_ready, now
 
 def csrf():
@@ -32,9 +33,24 @@ def save():
 @admin_bp.route("/quotations")
 @login_required
 def commercial_quotes():
-    pagination = CommercialQuote.query.order_by(CommercialQuote.id.desc()).paginate(
+    statuses = ("draft", "issued", "sent", "accepted", "rejected", "expired")
+    status = request.args.get("status", "")
+    search = request.args.get("q", "").strip()[:150]
+    query = CommercialQuote.query
+    if status in statuses:
+        query = query.filter_by(status=status)
+    if search:
+        fields = [CommercialQuote.payload["customer"]["name"].as_string(),
+                  CommercialQuote.payload["customer"]["company"].as_string()]
+        conditions = [field.icontains(search, autoescape=True) for field in fields]
+        ref = search.upper().removeprefix("BCQ-")
+        if ref.isascii() and ref.isdigit() and len(ref) <= 9:
+            conditions.append(CommercialQuote.id == int(ref))
+        query = query.filter(or_(*conditions))
+    pagination = query.order_by(CommercialQuote.id.desc()).paginate(
         page=max(1, request.args.get("page", 1, type=int)), per_page=25)
-    return render_template("admin/quotations/index.html", pagination=pagination)
+    return render_template("admin/quotations/index.html", pagination=pagination,
+                           statuses=statuses, status=status, q=search, format_inr=inr)
 
 @admin_bp.route("/enquiries/<int:id>/quotation", methods=["POST"])
 @login_required
@@ -147,7 +163,7 @@ def commercial_quote_detail(id):
             abort(400)
         return redirect(detail_url(quote))
     return render_template("admin/quotations/detail.html",quote=quote,form=FlaskForm(),mail_ready=mail_ready(),
-                           successor=CommercialQuote.query.filter_by(previous_id=id).first())
+                           successor=CommercialQuote.query.filter_by(previous_id=id).first(), format_inr=inr)
 
 @admin_bp.route("/quotations/<int:id>/pdf")
 @login_required

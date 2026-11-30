@@ -6,6 +6,20 @@
   const add = document.getElementById("add-quote-row");
   const help = document.getElementById("quote-tax-help");
   const status = document.getElementById("quote-preview-status");
+  const summary = document.getElementById("quote-summary");
+  const state = document.getElementById("quote-save-state");
+  let dirty = false;
+  function markDirty() {
+    dirty = true;
+    state.classList.remove("saved");
+    state.classList.add("unsaved");
+    state.textContent = "Unsaved changes";
+    summary.querySelectorAll("[data-saved-action]").forEach(el => {
+      el.setAttribute("aria-disabled","true");
+      el.classList.add("quote-action-blocked");
+      if (el.tagName === "BUTTON") el.disabled = true;
+    });
+  }
   // Integer paise and basis points; half-up rounding matches server Decimal.
   const rounded = (n, d) => (n + d / 2n) / d;
   function scaled(value, max) {
@@ -23,6 +37,9 @@
     help.textContent = mode === "none"
       ? "No GST will be charged. Stored GST rates are retained but not applied. Select Intra-state or Inter-state to edit rates."
       : mode === "intra" ? "GST is split equally into CGST and SGST." : "The full GST rate is applied as IGST.";
+    document.getElementById("quote-review-mode").textContent = ({none:"No GST charged",intra:"Intra-state · CGST + SGST",inter:"Inter-state · IGST"})[mode] || "Not selected";
+    document.getElementById("quote-review-count").textContent = rows.children.length;
+    document.getElementById("quote-review-validity").textContent = form.elements.valid_until.value || "Not selected";
     const totals = {subtotal:0n,discount_total:0n,taxable_total:0n,cgst:0n,sgst:0n,igst:0n,total:0n};
     const items = Array.from(rows.children);
     items.forEach((row,index) => {
@@ -51,10 +68,11 @@
         totals.cgst+=c; totals.sgst+=c; totals.igst+=i; totals.total+=total;
         row.querySelector("[data-line-total]").textContent=money(total);
       }
-      for (const [key,value] of Object.entries(totals)) form.querySelector('[data-total="'+key+'"]').textContent=money(value);
-      status.textContent = "Preview only — save to confirm the official quotation totals.";
+      for (const [key,value] of Object.entries(totals)) summary.querySelector('[data-total="'+key+'"]').textContent=money(value);
+      status.textContent = dirty ? "Live preview — save to confirm the official totals." : "Showing saved totals. Edit any field to preview changes; save before issuing or downloading.";
     } catch (error) {
-      form.querySelectorAll("[data-total],[data-line-total]").forEach(el=>el.textContent="—");
+      summary.querySelectorAll("[data-total]").forEach(el=>el.textContent="—");
+      form.querySelectorAll("[data-line-total]").forEach(el=>el.textContent="—");
       status.textContent = error.message;
     }
   }
@@ -62,22 +80,15 @@
     if (rows.children.length>=30) return;
     const row=rows.firstElementChild.cloneNode(true);
     row.querySelectorAll("input,textarea").forEach(input=>input.value=input.name==="quantity"?"1":input.type==="number"?"0":"");
-    rows.append(row); refresh(); row.querySelector("textarea").focus();
+    rows.append(row); markDirty(); refresh(); row.querySelector("textarea").focus();
   });
   rows.addEventListener("click",event=>{
     const button=event.target.closest(".remove-quote-row");
-    if(button && rows.children.length>1){button.closest(".quote-item").remove();refresh();}
+    if(button && rows.children.length>1){button.closest(".quote-item").remove();markDirty();refresh();}
   });
-  form.addEventListener("input",refresh);
-  form.addEventListener("change",refresh);
-  let dirty=false;
-  form.addEventListener("input",()=>dirty=true);
-  form.addEventListener("change",()=>dirty=true);
-  rows.addEventListener("click",event=>{if(event.target.closest(".remove-quote-row"))dirty=true;});
-  add.addEventListener("click",()=>dirty=true);
-  form.addEventListener("submit",()=>dirty=false);
-  document.querySelectorAll('button[value="issue"],a[href$="/pdf"]').forEach(el=>{
-    el.addEventListener("click",event=>{if(dirty){event.preventDefault();event.stopImmediatePropagation();alert("Save your quotation draft before issuing or downloading the PDF.");}},true);
+  for (const event of ["input","change"]) form.addEventListener(event,()=>{markDirty();refresh();});
+  summary.querySelectorAll("[data-saved-action]").forEach(el=>{
+    el.addEventListener("click",event=>{if(dirty){event.preventDefault();event.stopImmediatePropagation();status.textContent="Save your draft before downloading or issuing.";}},true);
   });
   refresh();
 })();
