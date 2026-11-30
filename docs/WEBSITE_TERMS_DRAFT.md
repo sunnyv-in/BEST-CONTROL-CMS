@@ -5,7 +5,7 @@ Owner/legal review required. Resolve bracketed items before copying into CMS Set
 ## Website terms of use
 
 ### About BEST CONTROL
-This website is operated by BEST CONTROL, a sole proprietorship [insert verified legal proprietor name as required], J-432/B, Arpan Vihar Colony, Gali No. 22, Jaitpur Extension Part 1, Badarpur, New Delhi – 110044, Delhi, India. Business contact: bestcontrol82017@gmail.com. Business hours: Monday to Saturday, 9 AM–7 PM IST.
+This website is operated by Rigan Verma, trading as BEST CONTROL, a sole proprietorship, J-432/B, Arpan Vihar Colony, Gali No. 22, Jaitpur Extension Part 1, Badarpur, New Delhi – 110044, Delhi, India. Business contact: bestcontrol82017@gmail.com. Business hours: Monday to Saturday, 9 AM–7 PM IST.
 
 ### Website information
 The website provides information about industrial and custom transformer solutions. Product descriptions, images, dimensions and specifications are indicative unless expressly confirmed in an agreed technical specification or contract. Suitability depends on the application and operating conditions. Request confirmation of the required electrical ratings, insulation, installation and operating requirements before use.

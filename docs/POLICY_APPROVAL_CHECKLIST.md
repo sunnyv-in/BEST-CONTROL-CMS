@@ -2,7 +2,7 @@
 
 Drafts are stored in PRIVACY_NOTICE_DRAFT.md and WEBSITE_TERMS_DRAFT.md. They are intentionally not seeded or published. The owner and legal adviser must resolve every bracketed item and approve the resulting text before using CMS Settings → Privacy & terms.
 
-- Owner confirmed sole proprietorship, Monday–Saturday 9 AM–7 PM IST, and bestcontrol82017@gmail.com for privacy requests. Verify proprietor legal name, responsible contact and mailbox monitoring before publication.
+- Owner confirmed sole proprietorship, Monday–Saturday 9 AM–7 PM IST, and bestcontrol82017@gmail.com for privacy requests. The supplied GST REG-06 certificate identifies Rigan Verma as legal proprietor and BEST CONTROL as trade name. Confirm current registration status, expanded website address, responsible contact and mailbox monitoring before publication. The source certificate and GSTIN are not stored in this repository.
 - Review and approve the proposed schedule in DATA_RETENTION_PROPOSAL.md, confirm applicable minimum retention with legal/accounting advisers, and implement operational deletion and backup procedures. The CMS does not automatically enforce a retention schedule.
 - Confirm hosting, SMTP, messaging, backups, security providers, data locations, cookies and log practices.
 - Confirm confidentiality, warranties, liability and dispute terms against actual supply contracts.

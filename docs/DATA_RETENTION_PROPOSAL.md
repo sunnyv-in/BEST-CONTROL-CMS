@@ -2,7 +2,7 @@
 Status: recommendation only; not an adopted policy. No automatic deletions or backup expiry have been configured.
 
 ## Confirmed owner inputs
-- Sole proprietorship; verify the legal proprietor name before publication.
+- Sole proprietorship; legal proprietor Rigan Verma, as identified in the supplied GST REG-06 certificate. Current registration status remains to be confirmed.
 - Business and privacy contact: bestcontrol82017@gmail.com.
 - Monday–Saturday, 9 AM–7 PM IST.
 - Owner requested a recommended retention schedule; has not yet approved the proposed periods.

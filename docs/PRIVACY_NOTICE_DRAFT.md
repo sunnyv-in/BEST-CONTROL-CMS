@@ -7,7 +7,7 @@ Owner/legal review required. Resolve the bracketed items before copying the noti
 BEST CONTROL manufactures transformers and handles business and technical enquiries. This notice explains how we handle personal information in connection with our website and related communications.
 
 ### Who we are
-BEST CONTROL, a sole proprietorship in New Delhi, India [insert verified legal proprietor name as required].
+BEST CONTROL is the trade name under which Rigan Verma operates a sole proprietorship in New Delhi, India.
 J-432/B, Arpan Vihar Colony, Gali No. 22, Jaitpur Extension Part 1, Badarpur, New Delhi – 110044, Delhi, India.
 Privacy enquiries and grievances: bestcontrol82017@gmail.com. Business hours: Monday to Saturday, 9 AM–7 PM IST. [Confirm the responsible contact and mailbox monitoring procedure.]
 
