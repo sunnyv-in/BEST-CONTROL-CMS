@@ -2,6 +2,7 @@ import tempfile
 import unittest
 import sqlite3
 import json
+from contextlib import closing
 from pathlib import Path
 from zipfile import ZipFile
 from hashlib import sha256
@@ -10,7 +11,7 @@ from app.extensions import db
 from app.models.public_policy import PublicPolicy
 from app.services.policies import published_policy
 from app.services.local_backup import verify_backup
-from datetime import datetime
+from datetime import datetime, timezone
 
 class ReleaseSupportTests(unittest.TestCase):
     def test_policy_not_public_without_approval(self):
@@ -23,7 +24,7 @@ class ReleaseSupportTests(unittest.TestCase):
             db.session.add(item)
             db.session.commit()
             self.assertIsNone(published_policy())
-            item.published_at=datetime.utcnow()
+            item.published_at=datetime.now(timezone.utc).replace(tzinfo=None)
             db.session.commit()
             g.pop("public_policy",None)
             self.assertEqual(published_policy().id,1)
@@ -33,7 +34,7 @@ class ReleaseSupportTests(unittest.TestCase):
             root=Path(folder)
             snapshot=root/"db.sqlite"
             data=b"test drawing"
-            with sqlite3.connect(snapshot) as con:
+            with closing(sqlite3.connect(snapshot)) as con, con:
                 for table in ("admins","products","quote_requests"):
                     con.execute("CREATE TABLE "+table+" (id INTEGER PRIMARY KEY)")
                 con.execute("CREATE TABLE enquiry_attachments (id INTEGER PRIMARY KEY,stored_name TEXT,file_size INTEGER,sha256 TEXT)")
