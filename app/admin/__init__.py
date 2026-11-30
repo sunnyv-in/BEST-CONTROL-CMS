@@ -26,3 +26,5 @@ from app.admin import company_settings
 from app.admin import public_resources
 
 from app.admin import communications
+
+from app.admin import commercial_quotes

@@ -1,0 +1,159 @@
+import copy
+from datetime import date, timedelta
+from io import BytesIO
+from flask import render_template, request, redirect, url_for, flash, abort, send_file, current_app
+from flask_login import login_required, current_user
+from flask_wtf import FlaskForm
+from sqlalchemy.exc import SQLAlchemyError
+from app.admin import admin_bp
+from app.extensions import db
+from app.models import CommercialQuote, QuoteRequest
+from app.services.company_settings import company_settings
+from app.services.quotation_pricing import calculate, validate_validity
+from app.services.quotation_pdf import quotation_pdf
+from app.services.communications import deliver, mail_ready, now
+
+def csrf():
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+
+def detail_url(quote):
+    return url_for("admin.commercial_quote_detail", id=quote.id)
+
+def save():
+    try:
+        db.session.commit()
+        return True
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Unable to save quotation. Refresh and check its current state.", "danger")
+        return False
+
+@admin_bp.route("/quotations")
+@login_required
+def commercial_quotes():
+    pagination = CommercialQuote.query.order_by(CommercialQuote.id.desc()).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=25)
+    return render_template("admin/quotations/index.html", pagination=pagination)
+
+@admin_bp.route("/enquiries/<int:id>/quotation", methods=["POST"])
+@login_required
+def new_commercial_quote(id):
+    csrf()
+    enquiry = QuoteRequest.query.get_or_404(id)
+    seller = company_settings()
+    data = calculate([dict(description=enquiry.product.name if enquiry.product else "Custom transformer",
+                          model=enquiry.product.model_number or "" if enquiry.product else "",
+                          quantity=enquiry.quantity, unit_price="0", discount="0", gst="0", hsn="")], "none")
+    data.update(customer=dict(name=enquiry.customer_name, company=enquiry.company_name or "", email=enquiry.email,
+                              phone=enquiry.phone, address="", gstin=""),
+                seller=dict(address=(seller.office_address or seller.factory_address or "") if seller else "",
+                            email=seller.sales_email or "" if seller else "", phone=seller.sales_phone or "" if seller else "", gstin=""),
+                payment_terms="", delivery_terms="", notes="", valid_until=(date.today()+timedelta(days=30)).isoformat())
+    quote = CommercialQuote(enquiry_id=id, payload=data, status="draft")
+    db.session.add(quote)
+    if save():
+        return redirect(detail_url(quote))
+    return redirect(url_for("admin.communication_detail",kind="enquiries",id=id))
+
+@admin_bp.route("/quotations/<int:id>", methods=["GET","POST"])
+@login_required
+def commercial_quote_detail(id):
+    quote = CommercialQuote.query.get_or_404(id)
+    if request.method == "POST":
+        csrf()
+        action = request.form.get("action")
+        if action == "save":
+            if quote.status != "draft":
+                abort(409)
+            try:
+                names = ["description","model","hsn","quantity","unit_price","discount","gst"]
+                columns = [request.form.getlist(name) for name in names]
+                if len({len(c) for c in columns}) != 1:
+                    raise ValueError("Invalid line item data.")
+                payload = calculate([dict(zip(names,row)) for row in zip(*columns)],request.form.get("tax_mode"))
+                payload["valid_until"] = validate_validity(request.form.get("valid_until"))
+                def bounded(name, length):
+                    val = request.form.get(name,"").strip()
+                    if len(val)>length:
+                        raise ValueError(f"{name.replace('_',' ')} is too long.")
+                    return val
+                for name in ("payment_terms","delivery_terms","notes"):
+                    payload[name] = bounded(name,2000)
+                payload["customer"] = dict(quote.payload["customer"], address=bounded("customer_address",500), gstin=bounded("customer_gstin",15))
+                payload["seller"] = dict(quote.payload["seller"], address=bounded("seller_address",500), gstin=bounded("seller_gstin",15))
+                quote.payload = payload
+                if save():
+                    flash("Draft saved and totals recalculated.", "success")
+            except ValueError as exc:
+                flash(str(exc), "danger")
+                # Keep the last valid saved draft.
+        elif action == "issue":
+            if quote.status != "draft":
+                abort(409)
+            try:
+                validate_validity(quote.payload["valid_until"])
+                if any(float(row["unit_price"]) <= 0 for row in quote.payload["items"]):
+                    raise ValueError("Enter a positive price for every item before issuing.")
+                if not quote.payload["seller"]["address"] or not quote.payload["payment_terms"] or not quote.payload["delivery_terms"]:
+                    raise ValueError("Complete supplier address, payment terms and delivery terms before issuing.")
+                if quote.payload["tax_mode"] != "none" and not quote.payload["seller"]["gstin"]:
+                    raise ValueError("Enter supplier GSTIN when charging GST.")
+                quote.issued_at = now()
+                quote.status = "issued"
+                if save():
+                    flash("Quotation issued. Its commercial details are now locked.", "success")
+            except ValueError as exc:
+                flash(str(exc), "danger")
+        elif action == "revision":
+            if quote.status == "draft" or CommercialQuote.query.filter_by(previous_id=quote.id).first():
+                abort(409)
+            new = CommercialQuote(enquiry_id=quote.enquiry_id,previous_id=quote.id,
+                                  payload=copy.deepcopy(quote.payload),status="draft")
+            db.session.add(new)
+            if save():
+                return redirect(detail_url(new))
+        elif action == "send":
+            if quote.status not in ("issued","sent") or not mail_ready():
+                abort(409)
+            if quote.payload["customer"]["email"] != quote.enquiry.email:
+                flash("Customer email has changed. Create a reviewed replacement quotation.", "danger")
+            elif quote.payload["valid_until"] < date.today().isoformat():
+                flash("This quotation has expired. Create a revision.", "danger")
+            else:
+                try:
+                    state = deliver("enquiries",quote.enquiry,"quotation",f"BEST CONTROL | Quotation {quote.number}",
+                                    f"Hello,\n\nPlease find attached our commercial quotation {quote.number}.\n\nRegards,\nBEST CONTROL",
+                                    current_user.id, attachment=(quote.number+".pdf",quotation_pdf(quote)))
+                    if state == "accepted":
+                        quote.status = "sent"
+                        save()
+                        flash("Quotation accepted by the mail server.", "success")
+                    else:
+                        flash("Email not confirmed. Check enquiry history before retrying.", "danger")
+                except (SQLAlchemyError,ValueError,OSError):
+                    db.session.rollback()
+                    current_app.logger.warning("Quotation send failed for %s",id)
+                    flash("Could not confirm sending. Check history before retrying.", "danger")
+        elif action in ("accepted","rejected","expired"):
+            if quote.status not in ("issued","sent"):
+                abort(409)
+            if action == "expired" and quote.payload["valid_until"] >= date.today().isoformat():
+                flash("Quotation validity has not ended.", "warning")
+            else:
+                quote.status = action
+                save()
+        else:
+            abort(400)
+        return redirect(detail_url(quote))
+    return render_template("admin/quotations/detail.html",quote=quote,form=FlaskForm(),mail_ready=mail_ready(),
+                           successor=CommercialQuote.query.filter_by(previous_id=id).first())
+
+@admin_bp.route("/quotations/<int:id>/pdf")
+@login_required
+def commercial_quote_pdf(id):
+    quote = CommercialQuote.query.get_or_404(id)
+    response = send_file(BytesIO(quotation_pdf(quote)),mimetype="application/pdf",as_attachment=True,
+                         download_name=quote.number+".pdf",max_age=0)
+    response.headers["Cache-Control"]="private, no-store"
+    return response

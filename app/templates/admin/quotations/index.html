@@ -1,0 +1,7 @@
+{% extends "admin/layout.html" %}
+{% block title %}Commercial quotations | BEST CONTROL{% endblock %}
+{% block content %}
+<div class="inbox-heading"><div><p class="workspace-kicker">SALES / COMMERCIAL DOCUMENTS</p><h1>Commercial quotations</h1><p class="text-muted">Prepare, issue and revise customer quotations in INR.</p></div><a class="btn btn-primary" href="{{ url_for('admin.enquiry_list') }}">Open enquiries ↗</a></div>
+<div class="card"><div class="card-body"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Quotation</th><th>Customer</th><th>Total (INR)</th><th>Status</th><th>Valid until</th></tr></thead><tbody>{% for quote in pagination.items %}<tr><td><a href="{{ url_for('admin.commercial_quote_detail',id=quote.id) }}">{{ quote.number }}</a></td><td>{{ quote.payload.customer.company or quote.payload.customer.name }}</td><td>{{ quote.payload.total }}</td><td>{{ quote.status|title }}</td><td>{{ quote.payload.valid_until }}</td></tr>{% else %}<tr><td colspan="5" class="text-center py-4">Create your first quotation from a customer enquiry.</td></tr>{% endfor %}</tbody></table></div>
+{% if pagination.has_prev %}<a href="?page={{ pagination.prev_num }}">Previous</a>{% endif %} <span>Page {{ pagination.page }}</span> {% if pagination.has_next %}<a href="?page={{ pagination.next_num }}">Next</a>{% endif %}</div></div>
+{% endblock %}

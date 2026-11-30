@@ -23,7 +23,7 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [x] Existing, modification and custom website enquiry forms using current QuoteRequest table; basic CSRF, consent and session throttling; runtime acceptance pending.
 - [ ] Private drawing attachments, durable consent records and robust production spam protection.
 - [x] Initial admin enquiry inbox and status/notes editing (runtime acceptance pending).
-- [ ] Separate issued quotations, revisions, pricing, GST, delivery/payment terms, PDF.
+- [x] Commercial quotation drafts from enquiries, decimal INR pricing, owner-entered GST, terms, immutable issued snapshots, linked revisions, private PDF and SMTP delivery (code implemented; local acceptance pending).
 - [ ] Secure storage, CSRF, spam protection and tests.
 
 ## Phase 3 — Public pages and navigation
@@ -38,13 +38,14 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [x] First branded admin workspace redesign, persistent sidebar and save toolbar, overview quick actions (code committed; browser acceptance pending).
 - [x] Direct private PDF attachments, duplicate slug handling and full-description editor (code committed; verify locally).
 - [x] Company settings and separate general contact inbox, consent timestamp and status tracking (implemented; testing pending).
-- [ ] Customer records and issued quotations.
+- [x] Issued quotation workflow; [ ] standalone customer CRM (deferred if not needed for launch).
 - [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
 
 ## Phase 5 — Communication
 - [x] Product-specific WhatsApp click-to-chat with full description, specs, application tags and page URL; image Open Graph preview. Public product UI has no message-copy or photo-download controls. Configure BUSINESS_WHATSAPP_NUMBER and PUBLIC_SITE_URL in production. Test live preview after upload audit; very long messages use a compact product-link fallback.
 - [x] SMTP acknowledgements for saved website contact/quotation requests, admin reply composer and communication history (SMTP setup, delivery tests and production abuse prevention pending).
-- [ ] Issued quotation PDF delivery, inbound email synchronization and official WhatsApp automation.
+- [x] Issued quotation PDF email delivery with enquiry communication log (test pending).
+- [ ] Inbound email synchronization and official WhatsApp automation (post-launch).
 - [x] CMS-managed business number; saved blank disables WhatsApp, environment fallback applies only before first save.
 - [x] Per-request outgoing communication history, manual WhatsApp follow-up links and confirmation.
 - [ ] Optional official WhatsApp API integration, inbound conversations and robust delivery tracking.

@@ -43,7 +43,7 @@ def record_communication(kind, record, channel, purpose, recipient, subject, bod
     db.session.commit()
     return entry
 
-def smtp_send(recipient, subject, body):
+def smtp_send(recipient, subject, body, attachment=None):
     c = mail_configuration()
     sender = email_address(c["from"])
     recipient = email_address(recipient)
@@ -54,6 +54,9 @@ def smtp_send(recipient, subject, body):
     if c["reply_to"]:
         message["Reply-To"] = email_address(c["reply_to"])
     message.set_content(body)
+    if attachment:
+        filename, content = attachment
+        message.add_attachment(content, maintype='application', subtype='pdf', filename=filename)
     port = int(c["port"] or "587")
     context = ssl.create_default_context()
     if port == 465:
@@ -70,7 +73,7 @@ def smtp_send(recipient, subject, body):
                 client.login(c["username"], c["password"])
             client.send_message(message)
 
-def deliver(kind, record, purpose, subject, body, admin_id=None):
+def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None):
     # Store the attempt before external delivery. Never automatically retry an
     # ambiguous SMTP result: it could duplicate a message already accepted.
     entry = record_communication(kind, record, "email", purpose, record.email,
@@ -79,7 +82,10 @@ def deliver(kind, record, purpose, subject, body, admin_id=None):
         state = "not_configured"
     else:
         try:
-            smtp_send(record.email, subject, body)
+            if attachment:
+                smtp_send(record.email, subject, body, attachment=attachment)
+            else:
+                smtp_send(record.email, subject, body)
         except (OSError, smtplib.SMTPException, ValueError, EmailNotValidError):
             current_app.logger.warning("SMTP submission unsuccessful for communication %s", entry.id)
             state = "failed"
@@ -88,7 +94,7 @@ def deliver(kind, record, purpose, subject, body, admin_id=None):
     entry.state = state
     if state == "accepted":
         entry.sent_at = now()
-        if purpose == "follow_up" and record.status != "closed":
+        if purpose in ("follow_up", "quotation") and record.status != "closed":
             record.status = "responded"
     db.session.commit()
     return state

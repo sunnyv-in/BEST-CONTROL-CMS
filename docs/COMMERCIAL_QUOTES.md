@@ -1,0 +1,7 @@
+# Commercial quotations
+
+Install the new PDF dependency with python -m pip install -r requirements.txt, back up the database, and run python -m flask --app app.py db upgrade. Expected head bc2026113006.
+
+Open a quotation enquiry, click Create commercial quotation, set supplier address, customer address where required, line items, HSN, actual prices, discounts, applicable GST rates and tax mode, payment terms, delivery and expiry. Save the draft to calculate totals. Download and review the draft PDF before issuing the saved version. Issued commercial details are locked in the normal admin workflow; create a linked revision for changes. The new revision has a new unique number. Email is sent only after an explicit admin action and logged in the original enquiry history. Verify inbox delivery; SMTP acceptance alone is not delivery proof. Do not resend ambiguous results without checking history.
+
+GST rates and applicability are owner/accountant decisions, not automatically determined. This is not a GST invoice. The PDF uses text branding and built-in Latin fonts; review special characters, pagination and business details before issuing. The initial implementation does not support freight as a separate tax calculation, automatic expiration jobs, electronic signatures, customer acceptance links, or direct manual quotations without an enquiry. Review those only if needed. Run python -m unittest discover -s tests before launch. No live emails are sent by pricing tests.

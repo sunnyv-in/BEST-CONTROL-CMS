@@ -15,3 +15,5 @@ from app.models.quote_request import QuoteRequest
 from .company_settings import CompanySettings, ContactMessage, CompanyCatalogue
 
 from .communication import Communication
+
+from .commercial_quote import CommercialQuote
