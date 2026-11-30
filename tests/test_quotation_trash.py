@@ -44,6 +44,7 @@ class QuoteTrashTests(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.ctx.pop()
 
     def test_trash_preserves_number_status_and_revision_then_restore(self):

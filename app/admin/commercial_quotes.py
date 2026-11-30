@@ -73,7 +73,7 @@ def commercial_quotes():
 @login_required
 def new_commercial_quote(id):
     csrf()
-    enquiry = QuoteRequest.query.get_or_404(id)
+    enquiry = db.get_or_404(QuoteRequest, id)
     seller = company_settings()
     data = calculate([dict(description=enquiry.product.name if enquiry.product else "Custom transformer",
                           model=enquiry.product.model_number or "" if enquiry.product else "",
@@ -92,7 +92,7 @@ def new_commercial_quote(id):
 @admin_bp.route("/quotations/<int:id>", methods=["GET","POST"])
 @login_required
 def commercial_quote_detail(id):
-    quote = CommercialQuote.query.get_or_404(id)
+    quote = db.get_or_404(CommercialQuote, id)
     if request.method == "POST":
         csrf()
         if quote.archived_at is not None:
@@ -193,7 +193,7 @@ def commercial_quote_detail(id):
 @login_required
 def commercial_quote_trash(id):
     csrf()
-    quote = CommercialQuote.query.get_or_404(id)
+    quote = db.get_or_404(CommercialQuote, id)
     if quote.archived_at is None:
         quote.archived_at = now()
         quote.archived_by = current_user.id
@@ -205,7 +205,7 @@ def commercial_quote_trash(id):
 @login_required
 def commercial_quote_restore(id):
     csrf()
-    quote = CommercialQuote.query.get_or_404(id)
+    quote = db.get_or_404(CommercialQuote, id)
     if quote.archived_at is not None:
         quote.archived_at = None
         quote.archived_by = None
@@ -217,7 +217,7 @@ def commercial_quote_restore(id):
 @login_required
 def commercial_quote_purge(id):
     csrf()
-    quote = CommercialQuote.query.get_or_404(id)
+    quote = db.get_or_404(CommercialQuote, id)
     number = quote.number
     if request.form.get("confirmation") != number:
         abort(400)
@@ -235,7 +235,7 @@ def commercial_quote_purge(id):
 @admin_bp.route("/quotations/<int:id>/pdf")
 @login_required
 def commercial_quote_pdf(id):
-    quote = CommercialQuote.query.get_or_404(id)
+    quote = db.get_or_404(CommercialQuote, id)
     response = send_file(BytesIO(quotation_pdf(quote)),mimetype="application/pdf",as_attachment=True,
                          download_name=quote.number+".pdf",max_age=0)
     response.headers["Cache-Control"]="private, no-store"

@@ -23,6 +23,7 @@ class DashboardTests(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.ctx.pop()
 
     def add(self,status,amount,previous=None,archived=False,expired=False):

@@ -20,7 +20,14 @@ class PublicFormSecurityTests(unittest.TestCase):
         app.config.update(TESTING=True, SECRET_KEY="test-public-form-secret")
         with app.app_context():
             db.create_all()
+        self.addCleanup(self.dispose_app, app)
         return app
+
+    @staticmethod
+    def dispose_app(app):
+        with app.app_context():
+            db.session.remove()
+            db.engine.dispose()
 
     def test_size_limit_precedes_csrf(self):
         app = self.make_app()

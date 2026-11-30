@@ -26,6 +26,7 @@ class CommunicationTests(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.ctx.pop()
 
     @patch("app.services.communications.mail_ready", return_value=False)

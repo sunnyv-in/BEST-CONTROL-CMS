@@ -16,6 +16,7 @@ class AdminSecurityTests(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.ctx.pop()
     def test_permissions(self):
         self.assertTrue(allowed("sales","admin.commercial_quote_pdf"))

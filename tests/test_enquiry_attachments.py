@@ -66,6 +66,7 @@ class EnquiryAttachmentTests(unittest.TestCase):
     def tearDown(self):
         db.session.remove()
         db.drop_all()
+        db.engine.dispose()
         self.ctx.pop()
 
     def post(self,files=None):
