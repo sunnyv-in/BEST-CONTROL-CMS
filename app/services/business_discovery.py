@@ -61,7 +61,7 @@ def discovery_context(company):
         return result
     endpoint=request.endpoint or ""
     public={"website.home","website.about","website.products","website.product_detail",
-            "website.industries","website.industry_detail","website.resources","website.contact","website.request_quote"}
+            "website.industries","website.industry_detail","website.resources","website.contact","website.request_quote","website.privacy","website.terms"}
     if endpoint not in public:
         return result
     # Do not collapse filtered catalogue results onto an unrelated canonical URL.

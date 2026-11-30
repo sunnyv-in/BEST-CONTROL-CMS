@@ -41,3 +41,5 @@ Customer CRM, private drawing uploads, official WhatsApp API and product compari
 ## Policy and restore verification
 - [ ] Apply bc2026113012; review and publish privacy and terms via owner settings. Production contact/enquiry POST is blocked without both published policies. Confirm actual retention, vendors, and legal requirements; see docs/POLICY_REVIEW.md.
 - [ ] Run `python -m flask --app app.py verify-backup <archive>` on a private backup. It verifies archive CRC, an isolated SQLite integrity check and enquiry drawing hashes. It does not replace live data or prove a complete disaster recovery. Perform full restore drill separately.
+
+- [ ] Run `python -m flask --app app.py release-readiness` for configuration checks. Complete external verification and full browser acceptance separately. See docs/DEPLOYMENT_RUNBOOK.md.

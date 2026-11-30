@@ -19,7 +19,7 @@
 {% macro field(f) %}<div class="quote-field">{{ f.label }}{{ f() }}{% for e in f.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>{% endmacro %}
 <div class="quote-fields">{{ field(form.name) }}{{ field(form.company) }}{{ field(form.email) }}{{ field(form.phone) }}</div>{{ field(form.subject) }}{{ field(form.message) }}
 <div hidden>{{ form.website_check(tabindex="-1", autocomplete="off") }}</div>
-<label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }}{% if public_policy|default(None) %} <a href="/privacy">Privacy notice</a>.{% endif %}</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+<label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }}{% if public_policy|default(None) %} <a href="{{ url_for('website.privacy') }}">Privacy notice</a>.{% endif %}</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
 <button class="btn btn-primary" type="submit">Send message ↗</button>
 </form></div>{% if business_locations|default([]) %}<div class="bc-inner-page bc-contact-locations" id="our-location">{% include "components/business_locations.html" %}</div>{% endif %}</section>
 {% endblock %}

@@ -370,6 +370,9 @@ def sitemap():
     root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     paths = [url_for("website."+endpoint) for endpoint in
              ("home","products","industries","about","resources","contact","request_quote")]
+    from app.services.policies import published_policy
+    if published_policy():
+        paths.extend((url_for("website.privacy"),url_for("website.terms")))
     paths.extend(url_for("website.product_detail",slug=p.slug) for p in public_products().all())
     paths.extend(url_for("website.industry_detail",slug=i.slug) for i in active_industries())
     for path in dict.fromkeys(paths):
@@ -377,14 +380,14 @@ def sitemap():
     return Response(tostring(root,encoding="utf-8",xml_declaration=True),mimetype="application/xml")
 
 
-@website_bp.route("/privacy")
-@website_bp.route("/terms")
+@website_bp.route("/privacy",endpoint="privacy")
+@website_bp.route("/terms",endpoint="terms")
 def policy_page():
     from app.services.policies import published_policy
     policy=published_policy()
     if not policy:
         abort(404)
-    privacy=request.path.endswith("/privacy")
+    privacy=request.endpoint=="website.privacy"
     return render_template("website/policy.html",heading="Privacy notice" if privacy else "Website terms of use",body=policy.privacy if privacy else policy.terms,policy=policy)
 
 @website_bp.before_request

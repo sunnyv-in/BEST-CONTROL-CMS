@@ -139,3 +139,17 @@ def register_commands(app):
         except (OSError,ValueError,BadZipFile,sqlite3.Error) as exc:
             raise click.ClickException(str(exc)) from exc
         click.echo(f"Verified isolated database: {result['tables']} tables, {result['archive_files']} archive entries. Enquiry attachments checked. Live data unchanged.")
+
+
+    @app.cli.command("release-readiness")
+    def release_readiness():
+        """Read-only configuration checks; never prints credentials or customer data."""
+        from app.services.readiness import readiness
+        from sqlalchemy.exc import SQLAlchemyError
+        try:
+            checks=readiness(app)
+        except SQLAlchemyError as exc:
+            raise click.ClickException("Database schema unavailable. Apply migrations first.") from exc
+        for name,passed in checks:
+            click.echo(("OK" if passed else "PENDING")+"  "+name)
+        click.echo(f"{sum(passed for _,passed in checks)}/{len(checks)} configuration checks satisfied. External verification, browser tests and restore drills remain required.")
