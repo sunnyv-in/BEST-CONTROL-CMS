@@ -5,6 +5,8 @@ class CompanyMedia(db.Model):
 
     __tablename__ = "company_media"
 
+    is_public = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
     id = db.Column(
         db.Integer,
         primary_key=True,

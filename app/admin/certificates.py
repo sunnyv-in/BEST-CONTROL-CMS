@@ -104,6 +104,7 @@ def edit_certificate(id):
     form = CertificateForm()
 
     if form.validate_on_submit():
+        certificate.is_public = False
 
         certificate.name = form.name.data
         certificate.issuing_organization = form.issuing_organization.data

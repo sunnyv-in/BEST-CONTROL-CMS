@@ -262,6 +262,7 @@ def edit_company_media(id):
     media = CompanyMedia.query.get_or_404(id)
 
     if request.method == "POST":
+        media.is_public = False
 
         # --------------------------------------
         # Basic information

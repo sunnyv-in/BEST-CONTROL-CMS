@@ -11,4 +11,5 @@
   </div>
   <a class="btn btn-primary" href="{{ url_for('website.products') }}">Explore products ↗</a> <a class="btn btn-outline" href="{{ url_for('website.contact') }}">Contact us</a>
 </section>
+{% if testimonials %}<section class="container public-testimonials"><div class="section-heading"><div><p class="eyebrow">CUSTOMER FEEDBACK</p><h2>What our customers say.</h2></div></div><div class="resource-grid">{% for item in testimonials %}<article class="resource-card testimonial-card"><blockquote>{{ item.testimonial }}</blockquote><strong>{{ item.customer_name }}</strong>{% if item.company_name %}<p>{{ item.company_name }}{% if item.designation %} · {{ item.designation }}{% endif %}</p>{% endif %}</article>{% endfor %}</div></section>{% endif %}
 {% endblock %}

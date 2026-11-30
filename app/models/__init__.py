@@ -12,4 +12,4 @@ from .certificate import Certificate
 from app.models.testimonial import Testimonial
 from app.models.quote_request import QuoteRequest
 
-from .company_settings import CompanySettings, ContactMessage
+from .company_settings import CompanySettings, ContactMessage, CompanyCatalogue

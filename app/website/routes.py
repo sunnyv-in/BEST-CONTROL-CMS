@@ -6,6 +6,9 @@ from urllib.parse import urlencode
 from app.services.company_settings import company_settings, whatsapp_number
 from app.models.company_settings import ContactMessage
 from app.forms.company_settings_form import ContactForm
+from app.models import CompanyCatalogue
+from app.services.public_resources import MODELS, public_items, asset_file, eligible
+from flask import abort, send_file
 from app.extensions import db
 from app.models.quote_request import QuoteRequest
 from app.forms.quote_request_form import QuoteRequestForm
@@ -49,9 +52,7 @@ def home():
 def about():
     """About BEST CONTROL"""
 
-    return render_template(
-        "website/about.html"
-    )
+    return render_template("website/about.html", testimonials=public_items("testimonial"))
 
 def public_products():
     return Product.query.join(Category).filter(
@@ -212,3 +213,41 @@ def contact():
     number = whatsapp_number()
     chat = "https://wa.me/" + number + "?" + urlencode({"text": "Hello BEST CONTROL, I have a general enquiry."}) if number else None
     return render_template("website/contact.html", form=form, contact_whatsapp=chat)
+
+
+@website_bp.route("/resources")
+def resources():
+    catalogue = db.session.get(CompanyCatalogue, 1)
+    if not catalogue or not catalogue.is_public or not valid_pdf(document_path(catalogue)):
+        catalogue = None
+    docs = ProductDocument.query.join(Product, ProductDocument.product_id == Product.id).join(
+        Category, Product.category_id == Category.id
+    ).filter(ProductDocument.is_public.is_(True), Product.published.is_(True),
+             Category.is_active.is_(True)).options(selectinload(ProductDocument.product)).order_by(
+        Product.name, ProductDocument.display_order, ProductDocument.id).all()
+    docs = [doc for doc in docs if valid_pdf(document_path(doc))]
+    return render_template("website/resources.html", catalogue=catalogue, documents=docs,
+                           gallery=public_items("gallery"), certificates=public_items("certificate"))
+
+
+@website_bp.route("/resources/catalogue")
+def company_catalogue_download():
+    item = CompanyCatalogue.query.filter_by(id=1, is_public=True).first_or_404()
+    return download_document(item)
+
+
+@website_bp.route("/resources/<kind>/<int:id>/file")
+def resource_file(kind, id):
+    if kind not in ("gallery", "certificate"):
+        abort(404)
+    item = MODELS[kind].query.filter_by(id=id, is_public=True).first_or_404()
+    if not eligible(kind, item):
+        abort(404)
+    path, mime = asset_file(kind, item)
+    if not path:
+        abort(404)
+    response = send_file(path, mimetype=mime, as_attachment=mime == "application/pdf",
+                         conditional=False, max_age=0)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Cache-Control"] = "private, no-store"
+    return response

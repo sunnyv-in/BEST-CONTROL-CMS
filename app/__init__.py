@@ -1,4 +1,5 @@
 from flask import Flask, request, abort
+from flask_login import current_user
 import os
 from app.commands import register_commands
 from config import Config
@@ -31,6 +32,11 @@ def create_app():
             from posixpath import normpath
             normalized = normpath(filename.replace(chr(92), "/")).lstrip("/").lower()
             if normalized == "uploads/documents" or normalized.startswith("uploads/documents/"):
+                abort(404)
+            # Public resource assets use gated routes, not direct static links.
+            if any(normalized == folder or normalized.startswith(folder + "/") for folder in (
+                "uploads/company_media", "uploads/certificates", "uploads/testimonials"
+            )) and not current_user.is_authenticated:
                 abort(404)
 
     # Initialize Extensions

@@ -5,6 +5,8 @@ from app.models.base import BaseModel, TimestampMixin
 class Testimonial(TimestampMixin, BaseModel):
     __tablename__ = "testimonials"
 
+    is_public = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+
     customer_name = db.Column(
         db.String(150),
         nullable=False,

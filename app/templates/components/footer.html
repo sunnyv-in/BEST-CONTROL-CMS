@@ -1,5 +1,5 @@
 <footer class="site-footer public-footer"><div class="container footer-content">
 <div class="footer-brand"><strong>BEST CONTROL</strong><p>We knit the power.</p><p>Industrial and custom transformer solutions.</p></div>
-<div class="footer-links"><strong>Explore</strong><a href="{{ url_for('website.products') }}">Products</a><a href="{{ url_for('website.industries') }}">Industries</a><a href="{{ url_for('website.about') }}">About us</a></div>
+<div class="footer-links"><strong>Explore</strong><a href="{{ url_for('website.products') }}">Products</a><a href="{{ url_for('website.industries') }}">Industries</a><a href="{{ url_for('website.about') }}">About us</a><a href="{{ url_for('website.resources') }}">Resources &amp; catalogue</a></div>
 <div class="footer-links"><strong>Get in touch</strong><a href="{{ url_for('website.contact') }}">Contact</a><a href="{{ url_for('website.request_quote') }}">Request quotation</a>{% if company and company.sales_email %}<a href="mailto:{{ company.sales_email }}">{{ company.sales_email }}</a>{% endif %}</div>
 </div><div class="container footer-bottom"><span>© BEST CONTROL</span><a href="{{ url_for('admin.dashboard' if current_user.is_authenticated else 'admin.login') }}">{{ 'Admin dashboard' if current_user.is_authenticated else 'Admin login' }}</a></div></footer>

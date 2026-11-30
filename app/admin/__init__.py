@@ -22,3 +22,5 @@ from app.admin import product_documents
 from app.admin import quote_requests
 
 from app.admin import company_settings
+
+from app.admin import public_resources

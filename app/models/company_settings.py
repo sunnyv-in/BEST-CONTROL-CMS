@@ -27,3 +27,13 @@ class ContactMessage(TimestampMixin, BaseModel):
     consent_at = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(20), nullable=False, default="new")
     admin_notes = db.Column(db.Text)
+
+
+class CompanyCatalogue(TimestampMixin, BaseModel):
+    __tablename__ = "company_catalogue"
+
+    display_name = db.Column(db.String(200), nullable=False)
+    file_name = db.Column(db.String(255), nullable=False)
+    file_path = db.Column(db.String(255), nullable=False)
+    file_size = db.Column(db.Integer, nullable=False)
+    is_public = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())

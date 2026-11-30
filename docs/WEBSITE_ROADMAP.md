@@ -27,10 +27,11 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [ ] Secure storage, CSRF, spam protection and tests.
 
 ## Phase 3 — Public pages and navigation
-- [ ] Home, Products, Industries, About, Resources (gallery/certificates/catalogue/documents), Contact, Request Quote.
+- [x] Home, Products, Industries, About, Resources, Contact, Request Quote links and organized footer (implemented; runtime acceptance pending).
 - [x] Footer admin login/dashboard link (code committed).
 - [x] CMS-managed company contact, WhatsApp number, homepage introduction and About overview (implemented; migration and testing pending).
-- [ ] Public industries, manufacturing, gallery, certificates, testimonials, contact.
+- [x] Public Resources page, approved gallery/certificates, testimonial section on About, company catalogue upload and approval, approved product document library (code committed; acceptance pending).
+- [ ] Expand manufacturing content using owner-reviewed copy and photography.
 - [ ] Restore functional navigation links as pages become available; no dead CTAs.
 
 ## Phase 4 — Admin CMS
@@ -60,3 +61,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Product customer actions refined: clean quotation and WhatsApp buttons, icon-based technical/PDF controls, request datasheet if no approved PDFs; removed public photo-download and message-preview tools. Browser acceptance pending.
 
 - Launch-first decision: defer product comparison and optional filters. Contact page, footer and navbar updated. Next: approved public media/resources and catalogue, then issued quotations and release QA. Do not publish unaudited legacy assets.
+
+- All existing company media, certificates and testimonials default unpublished; use Admin > Publish resources. Editing resets approval. Direct anonymous static access to these folders is denied by Flask, but production static server restrictions and Git history cleanup remain mandatory. Company catalogue is private until separately approved. Next core milestone: issued quotation generation and release validation.

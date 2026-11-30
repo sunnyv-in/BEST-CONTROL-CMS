@@ -79,6 +79,7 @@ def edit_testimonial(id):
     form = TestimonialForm()
 
     if form.validate_on_submit():
+        testimonial.is_public = False
 
         testimonial.customer_name = form.customer_name.data
         testimonial.company_name = form.company_name.data
