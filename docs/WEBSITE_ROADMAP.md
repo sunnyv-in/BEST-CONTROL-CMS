@@ -39,7 +39,7 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
 
 ## Phase 5 — Communication
-- [x] Product-specific WhatsApp click-to-chat with full description, specs, application tags and page URL; image Open Graph preview and manual photo attachment fallback. Configure BUSINESS_WHATSAPP_NUMBER and PUBLIC_SITE_URL in production. Test live preview after upload audit; long messages have a copy fallback.
+- [x] Product-specific WhatsApp click-to-chat with full description, specs, application tags and page URL; image Open Graph preview. Public product UI has no message-copy or photo-download controls. Configure BUSINESS_WHATSAPP_NUMBER and PUBLIC_SITE_URL in production. Test live preview after upload audit; very long messages use a compact product-link fallback.
 - [ ] Email notifications, issued quotation PDF delivery, CMS-managed business number.
 - [ ] Customer enquiry history; optional official WhatsApp API integration.
 
@@ -53,3 +53,5 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 Complete each milestone on the development branch, verify actual browser behavior and test data, then obtain owner review before merging. No background work is implied. Do not expose documents solely because their product is published.
 
 - Latest fixes: visible PDF links/empty states and searchable category directory, product-specific request quotation CTA and navbar CTA. No new migration.
+
+- Product customer actions refined: clean quotation and WhatsApp buttons, icon-based technical/PDF controls, request datasheet if no approved PDFs; removed public photo-download and message-preview tools. Browser acceptance pending.

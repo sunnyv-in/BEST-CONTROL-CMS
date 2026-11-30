@@ -19,7 +19,7 @@
     <div class="catalogue-gallery">
       {% set images = product.gallery|sort(attribute='is_primary', reverse=true) %}
       {% if images %}
-        <a class="gallery-stage" id="product-gallery-zoom" href="{{ url_for('static', filename='uploads/products/' ~ images[0].image) }}" target="_blank" rel="noopener" aria-label="View full size product image"><img id="product-gallery-main" src="{{ url_for('static', filename='uploads/products/' ~ images[0].image) }}" alt="{{ images[0].alt_text or product.name }}"><span class="gallery-zoom-label">View full size ↗</span></a>
+        <div class="gallery-stage"><img id="product-gallery-main" src="{{ url_for('static', filename='uploads/products/' ~ images[0].image) }}" alt="{{ images[0].alt_text or product.name }}"></div>
         {% if images|length > 1 %}<div class="gallery-thumbs" aria-label="Product images">
           {% for image in images %}<button type="button" data-gallery-src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" data-gallery-alt="{{ image.alt_text or product.name }}" aria-label="Show image {{ loop.index }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="" loading="lazy"></button>{% endfor %}
         </div>{% endif %}
@@ -40,18 +40,15 @@
       </div>
       {% endif %}
       {% if product_industries %}<div class="product-industries"><span>Applications</span><div class="industry-tags">{% for item in product_industries %}<a href="{{ url_for('website.industry_detail', slug=item.slug) }}">{{ item.name }} ↗</a>{% endfor %}</div></div>{% endif %}
-      <div class="product-actions"><a class="btn btn-primary" href="{{ url_for('website.request_quote', product=product.slug) }}">Request quotation ↗</a>{% if whatsapp_url %}<a class="btn btn-outline whatsapp-action" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">WhatsApp enquiry ↗</a>{% endif %}</div>
-      {% if whatsapp %}
-      <details class="product-share-options"><summary>Share product details &amp; photo</summary>
-        <label for="whatsapp-message" class="share-label">Complete enquiry message</label>
-        <textarea id="whatsapp-message" readonly rows="6">{{ whatsapp.message }}</textarea>
-        {% if whatsapp.shortened %}<p>The complete message is too long for a reliable WhatsApp link. Copy it and paste it into the chat.</p>{% endif %}
-        <div class="share-actions"><button type="button" class="btn btn-outline" id="copy-whatsapp-message">Copy full message</button>{% if share.image_path %}<a class="btn btn-outline" href="{{ share.image_path }}" download>Download product photo ↓</a>{% endif %}</div>
-        <p id="share-copy-status" role="status"></p>
-        <p>WhatsApp may show the product photo as a link preview on the live website. To send it as an actual attachment, download the photo and attach it in WhatsApp.</p>
-      </details>{% endif %}
-      <div class="product-quick-links"><a href="#technical-details">Technical details ↓</a><a href="#product-documents">PDF documents ↓</a></div>
-      {% if public_documents %}<div class="quick-downloads">{% for doc in public_documents %}<a href="{{ url_for('website.product_document_download', slug=product.slug, document_id=doc.id) }}"><span class="document-icon">PDF</span>{{ doc.display_name }} <span aria-hidden="true">↓</span></a>{% endfor %}</div>{% else %}<p class="document-availability">No published PDFs yet. <a href="{{ url_for('website.request_quote', product=product.slug, purpose='documents') }}">Request a datasheet ↗</a></p>{% endif %}
+      <div class="product-actions"><a class="btn btn-primary" href="{{ url_for('website.request_quote', product=product.slug) }}">Request quotation ↗</a>{% if whatsapp_url %}<a class="btn btn-outline whatsapp-action" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11.5a8 8 0 0 1-8 8 8 8 0 0 1-3.6-.85L4 20l1.35-4.4A8 8 0 1 1 20 11.5Z"/><path d="M9 8.5c0 3 2.5 5.5 5.5 6l1-1.5-2-1-1 1a6 6 0 0 1-2.5-2.5l1-1-1-2z"/></svg>WhatsApp enquiry ↗</a>{% endif %}</div>
+      <nav class="product-support-links" aria-label="Product information and documents">
+        <a class="support-chip" href="#technical-details"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Technical details</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-5-5 5 5 5-5"/></svg></a>
+        {% if public_documents %}
+        <a class="support-chip" href="#product-documents"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M12 11v6m-3-3 3 3 3-3"/></svg><span>PDF documents</span><span class="support-count">{{ public_documents|length }}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14m-5-5 5 5 5-5"/></svg></a>
+        {% else %}
+        <a class="support-chip support-chip-soft" href="{{ url_for('website.request_quote', product=product.slug, purpose='documents') }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Request datasheet</span><span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </nav>
     </div>
   </div>
   <section class="product-information" aria-labelledby="overview-heading" id="technical-details">
@@ -73,13 +70,15 @@
       </article>
     </div>
   </section>
+  {% if public_documents %}
   <section class="product-information" id="product-documents" aria-labelledby="documents-heading">
     <div class="section-heading"><div><p class="eyebrow">DOWNLOADS</p><h2 id="documents-heading">Product documents</h2></div></div>
     <div class="document-grid">{% for doc in public_documents %}
       <a class="document-card" href="{{ url_for('website.product_document_download', slug=product.slug, document_id=doc.id) }}">
-        <span class="document-icon" aria-hidden="true">PDF</span><span><strong>{{ doc.display_name }}</strong><small>{{ doc.document.name if doc.document else doc.custom_type or 'PDF document' }}{% if doc.file_size %} · {{ (doc.file_size / 1024)|round|int }} KB{% endif %}</small></span><span class="document-arrow" aria-hidden="true">↓</span>
-      </a>{% else %}<div class="product-info-panel"><p>No approved documents are available for this product yet.</p><a class="text-link" href="{{ url_for('website.request_quote', product=product.slug, purpose='documents') }}">Request technical documents ↗</a></div>{% endfor %}</div>
+        <span class="document-icon" aria-hidden="true">PDF</span><span><strong>{{ doc.display_name }}</strong><small>{{ doc.document.name if doc.document else doc.custom_type or 'PDF document' }}{% if doc.file_size %} · {{ (doc.file_size / 1024)|round|int }} KB{% endif %}</small></span><span class="document-download-label">Download <span aria-hidden="true">↓</span></span>
+      </a>{% endfor %}</div>
   </section>
+  {% endif %}
   {% if related_products %}
   <section class="related-products" aria-labelledby="related-heading">
     <div class="section-heading"><div><p class="eyebrow">EXPLORE MORE</p><h2 id="related-heading">Related transformers</h2></div><a class="text-link" href="{{ url_for('website.products', category=product.category.slug) }}">View all in category ↗</a></div>

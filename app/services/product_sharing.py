@@ -95,8 +95,8 @@ def whatsapp_enquiry(product, share):
     message = enquiry_message(product, share)
     prefix = "https://wa.me/" + number + "?"
     link = prefix + urlencode({"text": message})
-    # Very large URLs can fail in browsers or app handoff. Preserve the complete
-    # message for copying; only shorten the prefilled text in this edge case.
+    # Very large URLs can fail in browsers or app handoff. Use the product
+    # page as the source of full details when a compact message is necessary.
     shortened = len(link) > 7500
     if shortened:
         compact = f"Hello BEST CONTROL, I would like a quotation for {share['title']}."
@@ -104,4 +104,4 @@ def whatsapp_enquiry(product, share):
             compact += "\n" + share["url"]
         compact += "\nPlease share pricing and availability."
         link = prefix + urlencode({"text": compact})
-    return {"url": link, "message": message, "shortened": shortened}
+    return {"url": link, "shortened": shortened}
