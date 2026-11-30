@@ -56,7 +56,9 @@ def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', re
         with smtplib.SMTP_SSL(c["host"], port, timeout=8, context=context) as client:
             if c["username"]:
                 client.login(c["username"], c["password"])
-            client.send_message(message)
+            refused=client.send_message(message,from_addr=sender,to_addrs=[recipient])
+            if refused:
+                raise smtplib.SMTPRecipientsRefused(refused)
     else:
         with smtplib.SMTP(c["host"], port, timeout=8) as client:
             client.ehlo()
@@ -64,7 +66,27 @@ def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', re
             client.ehlo()
             if c["username"]:
                 client.login(c["username"], c["password"])
-            client.send_message(message)
+            refused=client.send_message(message,from_addr=sender,to_addrs=[recipient])
+            if refused:
+                raise smtplib.SMTPRecipientsRefused(refused)
+
+def smtp_failure_reason(exc):
+    """Safe diagnostic categories; never expose raw SMTP replies or credentials."""
+    if isinstance(exc,smtplib.SMTPAuthenticationError):
+        return "SMTP authentication rejected. Check the configured username and app password."
+    if isinstance(exc,smtplib.SMTPRecipientsRefused):
+        return "SMTP rejected the recipient. Check the email address and provider restrictions."
+    if isinstance(exc,smtplib.SMTPSenderRefused):
+        return "SMTP rejected the configured sender."
+    if isinstance(exc,smtplib.SMTPDataError):
+        return "SMTP rejected the message content or submission."
+    if isinstance(exc,ssl.SSLError):
+        return "SMTP TLS verification failed."
+    if isinstance(exc,(TimeoutError,OSError)):
+        return "SMTP connection or transport failed. Check the network and provider settings."
+    if isinstance(exc,ValueError):
+        return "Invalid SMTP configuration or email address."
+    return "SMTP submission failed. Check the provider settings."
 
 def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None, quotation_summary=None):
     # Store the attempt before external delivery. Never automatically retry an

@@ -214,3 +214,21 @@ def register_commands(app):
         db.session.add(AdminActivity(actor_id=admin.id,event="offline_mfa_enrolled",target="trusted console enrollment"))
         db.session.commit()
         click.echo("Enrollment complete. Wait for the next authenticator code before logging in.")
+
+
+    @app.cli.command("test-smtp")
+    @click.option("--recipient",prompt="Test recipient email")
+    def test_smtp(recipient):
+        """Send one non-secret diagnostic email; no account or invitation changes."""
+        import smtplib
+        from app.services.communications import mail_ready, smtp_send, email_address, smtp_failure_reason
+        if not mail_ready():
+            raise click.ClickException("SMTP configuration is incomplete.")
+        try:
+            recipient=email_address(recipient)
+            smtp_send(recipient,"BEST CONTROL CMS | Email delivery test",
+                      "This is a non-secret email delivery test. No verification code or account change is associated with this message.",
+                      purpose="security")
+        except (OSError,smtplib.SMTPException,ValueError) as exc:
+            raise click.ClickException(smtp_failure_reason(exc)) from None
+        click.echo("SMTP accepted the test email. Inbox delivery is not confirmed. Check the recipient inbox, Spam and All Mail.")

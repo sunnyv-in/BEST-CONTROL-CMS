@@ -1,6 +1,6 @@
 """Branded transactional HTML email with plain text and optional hosted logo."""
 from email.message import EmailMessage
-from email.utils import formataddr
+from email.utils import formataddr, formatdate, make_msgid
 from html import escape
 from urllib.parse import urlsplit
 import os
@@ -82,9 +82,14 @@ def build_email(sender, recipient, subject, body, reply_to=None, attachment=None
     message["From"] = formataddr(("BEST CONTROL", sender))
     message["To"] = recipient
     message["Subject"] = subject
+    message["Date"] = formatdate(usegmt=True)
+    message["Message-ID"] = make_msgid(domain=sender.rsplit("@",1)[-1])
     if reply_to:
         message["Reply-To"] = reply_to
     message.set_content(body)
+    # Security messages are deliberately plain text, without remote images or tracking.
+    if purpose == "security":
+        return message
     message.add_alternative(email_html(subject, body, purpose, reference,
                                        os.getenv("EMAIL_LOGO_URL", "").strip(),
                                        attachment[0] if attachment else None,

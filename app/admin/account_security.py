@@ -13,7 +13,7 @@ from app.services.admin_security import ROLES, login_budget, log_event
 from app.services.admin_mfa import consume_code, start_session
 from app.services.staff_invites import issue, eligible, digest
 from app.models.staff_invitation import StaffInvitation
-from app.services.communications import mail_ready, smtp_send, email_address
+from app.services.communications import mail_ready, smtp_send, email_address, smtp_failure_reason
 from app.services.release_checks import production_mode, public_origin
 from app.admin.staff_enrollment import private_page, enrollment_transport
 from flask import current_app
@@ -52,13 +52,18 @@ def send_invitation(admin):
     try:
         smtp_send(admin.email,"BEST CONTROL CMS | Staff enrollment code",
             "Your staff enrollment code is "+otp+". It expires in 30 minutes. Your owner will provide a separate invitation link. Never share this code.",purpose="security")
-    except (OSError,smtplib.SMTPException,ValueError):
+    except (OSError,smtplib.SMTPException,ValueError) as exc:
         db.session.execute(delete(StaffInvitation).where(StaffInvitation.token_hash==digest(token)))
         activity("staff_invitation_delivery_failed",f"admin_id={admin.id}")
         db.session.commit()
-        flash("Email delivery failed. The invitation was revoked. Retry after checking SMTP.","danger")
+        reason=smtp_failure_reason(exc)
+        current_app.logger.warning("Staff invitation SMTP failure for account %s: %s",admin.id,reason)
+        flash(reason+" The invitation was revoked. Retry after correcting the issue.","danger")
         return redirect(url_for("admin.manage_accounts"))
-    return private_page("admin/security/invitation.html",link=origin+url_for("admin.staff_enroll")+"#"+token,employee=admin.full_name)
+    activity("staff_invitation_email_accepted",f"admin_id={admin.id}")
+    db.session.commit()
+    current_app.logger.info("Staff invitation email accepted by SMTP for account %s; inbox delivery unconfirmed",admin.id)
+    return private_page("admin/security/invitation.html",link=origin+url_for("admin.staff_enroll")+"#"+token,employee=admin.full_name,recipient=admin.email)
 
 def activity(event,target=""):
     db.session.add(AdminActivity(actor_id=current_user.id,event=event,target=target))

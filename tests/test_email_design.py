@@ -48,3 +48,13 @@ class EmailDesignTests(unittest.TestCase):
         for url in ("http://example.com/logo.png","https://127.0.0.1/logo.png",
                     "https://user:pass@example.com/logo.png","https://site.local/logo.png"):
             self.assertEqual(hosted_logo_url(url),"")
+
+
+    @patch.dict("os.environ", {"EMAIL_LOGO_URL":"https://assets.example.com/logo.png"})
+    def test_security_email_plain_and_identifiable(self):
+        msg=build_email("sender@example.com","employee@example.com","Enrollment","Test security message",purpose="security")
+        self.assertEqual(msg.get_content_type(),"text/plain")
+        self.assertIn("Test security message",msg.get_content())
+        self.assertIsNotNone(msg["Date"])
+        self.assertTrue(msg["Message-ID"].endswith("@example.com>"))
+        self.assertNotIn("assets.example.com",msg.as_string())
