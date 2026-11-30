@@ -17,3 +17,6 @@ The editor uses one summary panel with a saved/unsaved status; live totals updat
 
 ### Quotation Trash and customer email design
 Delete moves a quotation to recoverable Trash, preserving the original status, number, enquiry, revisions and communication history. Restore before editing or sending. This does not cancel an issued offer; there is no permanent deletion. The migration bc2026113007 adds archive metadata. PDF headings and figures now use matching alignment. All transactional email uses branded HTML with a plain-text alternative, inline logo and existing PDF attachments. Existing messages are unchanged. Test delivery with controlled addresses only.
+
+## A4 flow, market-price terms and permanent draft deletion
+Migration bc2026113008 introduces a persistent quotation number counter. Permanent deletion is available only for standalone never-issued drafts in Trash, with typed reference confirmation; issued or linked revisions are protected. The original enquiry and communications remain, and backups or downloaded PDFs are not erased. No bulk purge is provided. New drafts and newly issued quotations carry the standard market-price notice; pre-existing issued payloads do not receive new terms retroactively. PDF description columns and commercial terms flow across A4 pages. Review print and run tests before launch.

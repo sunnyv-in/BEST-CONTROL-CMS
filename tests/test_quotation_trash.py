@@ -4,7 +4,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from flask import Flask
 from app.admin import admin_bp
-from app.extensions import db
+from app.extensions import db, login_manager
+from app.models.commercial_quote import CommercialQuoteCounter
+from app.services.quotation_numbering import reserve_quote_number
 from app.models import CommercialQuote, QuoteRequest
 from app.services.communications import now
 
@@ -16,10 +18,13 @@ class QuoteTrashTests(unittest.TestCase):
             SQLALCHEMY_TRACK_MODIFICATIONS=False, WTF_CSRF_ENABLED=False,
             LOGIN_DISABLED=True)
         db.init_app(self.app)
+        login_manager.init_app(self.app)
         self.app.register_blueprint(admin_bp)
         self.ctx = self.app.app_context()
         self.ctx.push()
         db.create_all()
+        db.session.add(CommercialQuoteCounter(id=1,last_id=0))
+        db.session.commit()
         enquiry = QuoteRequest(customer_name="Test Customer", email="test@example.com",
             phone="1234567890", enquiry_type="custom", quantity=1,
             status="new", consent_at=now())
@@ -68,3 +73,32 @@ class QuoteTrashTests(unittest.TestCase):
         self.assertIsNone(quote.archived_at)
         self.assertIsNone(quote.archived_by)
         self.assertEqual(quote.status,"issued")
+
+    def test_permanent_delete_only_standalone_trashed_draft_and_never_reuses_id(self):
+        draft=CommercialQuote(id=reserve_quote_number(),enquiry_id=self.enquiry_id,status="draft",
+                              payload={"total":"0.00"},archived_at=now())
+        db.session.add(draft)
+        db.session.commit()
+        id=draft.id
+        number=draft.number
+        url=f"/admin/quotations/{id}/purge"
+        self.assertEqual(self.client.get(url).status_code,405)
+        self.assertEqual(self.client.post(url,data={"confirmation":"wrong"}).status_code,400)
+        self.assertEqual(self.client.post(url,data={"confirmation":number}).status_code,302)
+        db.session.expire_all()
+        self.assertIsNone(db.session.get(CommercialQuote,id))
+        self.assertGreater(reserve_quote_number(),id)
+        db.session.rollback()
+        self.assertIsNotNone(db.session.get(QuoteRequest,self.enquiry_id))
+
+    def test_permanent_delete_protects_issued_and_linked_and_active_drafts(self):
+        for id in (self.original_id,self.revision_id):
+            q=db.session.get(CommercialQuote,id)
+            q.archived_at=now()
+            db.session.commit()
+            self.assertEqual(self.client.post(f"/admin/quotations/{id}/purge",data={"confirmation":q.number}).status_code,409)
+            self.assertIsNotNone(db.session.get(CommercialQuote,id))
+        q=CommercialQuote(id=reserve_quote_number(),enquiry_id=self.enquiry_id,status="draft",payload={})
+        db.session.add(q)
+        db.session.commit()
+        self.assertEqual(self.client.post(f"/admin/quotations/{q.id}/purge",data={"confirmation":q.number}).status_code,409)

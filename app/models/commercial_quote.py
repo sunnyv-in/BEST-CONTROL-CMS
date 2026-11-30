@@ -18,3 +18,10 @@ class CommercialQuote(TimestampMixin, BaseModel):
     @property
     def number(self):
         return f"BCQ-{self.id:06d}"
+
+
+class CommercialQuoteCounter(db.Model):
+    """Persistent high-water mark; deleted commercial reference numbers are never reused."""
+    __tablename__ = "commercial_quote_counter"
+    id = db.Column(db.Integer, primary_key=True)
+    last_id = db.Column(db.Integer, nullable=False)

@@ -9,6 +9,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.enums import TA_RIGHT, TA_CENTER
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
+from app.services.quotation_terms import price_notice
 
 GREEN = colors.HexColor("#20533f")
 PURPLE = colors.HexColor("#563187")
@@ -53,6 +54,9 @@ def quotation_pdf(quote):
     ]:
         styles[name] = ParagraphStyle(name, fontName=font, fontSize=size, leading=leading,
                                       textColor=color, alignment=align, splitLongWords=1)
+    styles["term_heading"] = ParagraphStyle("term_heading", parent=styles["bold"], keepWithNext=True, spaceBefore=3, spaceAfter=2)
+    styles["section_heading"] = ParagraphStyle("section_heading", parent=styles["label"], keepWithNext=True, spaceAfter=3)
+    styles["term_body"] = ParagraphStyle("term_body", parent=styles["body"], allowWidows=0, allowOrphans=0, spaceAfter=3)
     def para(value, style="body"):
         return Paragraph(escape(str(value if value is not None else "")).replace("\n","<br/>"), styles[style])
     def block(label, data, name):
@@ -80,17 +84,19 @@ def quotation_pdf(quote):
     header=["#","Description / Model","HSN code","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
     data=[[para(h, "head_center" if i in (0,2) else "head" if i==1 else "head_number") for i,h in enumerate(header)]]
     for index,item in enumerate(p["items"],1):
-        desc="\n".join(filter(None,[item["description"],"Model: "+item["model"] if item.get("model") else ""]))
-        data.append([para(index,"serial"),para(desc,"cell"),para(item.get("hsn") or "—","hsn"),para(item["quantity"],"number"),
+        description = escape(item["description"]).replace("\n", "<br/>")
+        if item.get("model"):
+            description += '<br/><font size="7.5" color="#35483f">Model: ' + escape(item["model"]) + '</font>'
+        data.append([para(index,"serial"),Paragraph(description,styles["cell"]),para(item.get("hsn") or "—","hsn"),para(item["quantity"],"number"),
                      para(inr(item["unit_price"]),"number"),para(f"{Decimal(str(item['discount'])):.2f}","number"),
                      para(inr(item["taxable"]),"number"),para(item["gst"],"number"),para(inr(item["total"]),"number")])
-    table=Table(data,colWidths=[18,137,44,31,64,34,65,34,84],repeatRows=1,hAlign="LEFT")
+    table=Table(data,colWidths=[18,151,48,29,57,33,63,33,79],repeatRows=1,hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),GREEN),("VALIGN",(0,0),(-1,-1),"TOP"),
                               ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
                               ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("VALIGN",(0,0),(-1,0),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),4),
-                              ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),5),
-                              ("BOTTOMPADDING",(0,0),(-1,-1),5)]))
-    story += [table,Spacer(1,8)]
+                              ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),6),
+                              ("BOTTOMPADDING",(0,0),(-1,-1),6)]))
+    story += [table,Spacer(1,6)]
     total_rows=[]
     for label,key in [("Subtotal","subtotal"),("Discount","discount_total"),("Taxable amount","taxable_total"),
                       ("CGST","cgst"),("SGST","sgst"),("IGST","igst")]:
@@ -99,11 +105,27 @@ def quotation_pdf(quote):
     totals=Table(total_rows,colWidths=[145,115],hAlign="RIGHT")
     totals.setStyle(TableStyle([("LINEBELOW",(0,0),(-1,-2),0.3,LINE),("BACKGROUND",(0,-1),(-1,-1),GREEN),
                                 ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
-    story += [KeepTogether([totals]),Spacer(1,9),para("COMMERCIAL TERMS","label"),Spacer(1,3)]
-    for label,key in [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]:
-        if p.get(key):
-            story += [para(label,"bold"),para(p[key]),Spacer(1,4)]
-    story += [KeepTogether([Spacer(1,7),para("For BEST CONTROL","sign_label"),Spacer(1,15),para("Authorized signatory","sign_caption")])]
+    story += [KeepTogether([totals])]
+    terms = [(label,p.get(key)) for label,key in
+             [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]
+             if p.get(key)]
+    notice = price_notice(p, quote.status)
+    if terms or notice:
+        story += [Spacer(1,8),para("COMMERCIAL TERMS","section_heading")]
+    for label,value in terms:
+        story.append(para(label,"term_heading"))
+        # Flow text and numbered clauses across pages without clipping or shrinking.
+        paragraphs = [line for line in str(value).splitlines() if line.strip()]
+        for line in paragraphs:
+            story.append(para(line,"term_body"))
+    signature = [Spacer(1,6),para("For BEST CONTROL","sign_label"),Spacer(1,14),
+                 para("Authorized signatory","sign_caption")]
+    if notice:
+        # Keep the short standard notice with the signature, avoiding a signature-only page.
+        story.append(KeepTogether([para("Price validity / market conditions","term_heading"),
+                                   para(notice,"term_body"),*signature]))
+    else:
+        story.append(KeepTogether(signature))
     def page(canvas, doc):
         w,h=A4
         canvas.saveState()

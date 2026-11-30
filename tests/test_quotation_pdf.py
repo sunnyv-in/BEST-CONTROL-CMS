@@ -77,3 +77,20 @@ class QuotePdfTests(unittest.TestCase):
             expected=TA_CENTER if i in (0,2) else TA_RIGHT
             self.assertEqual(rows[0][i].style.alignment,expected)
             self.assertEqual(rows[1][i].style.alignment,expected)
+
+    def test_price_notice_is_snapshot_not_retroactive(self):
+        from app.services.quotation_terms import MARKET_PRICE_NOTICE, price_notice
+        self.assertEqual(price_notice({}, "draft"), MARKET_PRICE_NOTICE)
+        self.assertEqual(price_notice({}, "issued"), "")
+        self.assertEqual(price_notice({"market_price_notice":"Original terms"}, "issued"), "Original terms")
+
+    def test_long_commercial_terms_flow_on_a4(self):
+        from app.services.quotation_terms import MARKET_PRICE_NOTICE
+        payload=calculate([dict(description="Long model "*30,hsn="85043100",quantity=1,unit_price="100",discount="0",gst="18")],"intra")
+        payload.update(seller=dict(address="Test"),customer=dict(name="Test"),valid_until="2026-12-30",
+                       payment_terms="Payment conditions "*95,delivery_terms="Delivery conditions "*95,
+                       notes="\n".join(f"{i}. Conditions apply to the agreed specifications." for i in range(1,40)),
+                       market_price_notice=MARKET_PRICE_NOTICE)
+        quote=SimpleNamespace(number="BCQ-000001",enquiry_id=1,status="draft",issued_at=None,payload=payload)
+        data=quotation_pdf(quote)
+        self.assertGreater(len(re.findall(rb"/Type\s*/Page\b",data)),1)

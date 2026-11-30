@@ -5,13 +5,16 @@ from flask import render_template, request, redirect, url_for, flash, abort, sen
 from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy import or_
+from sqlalchemy import or_, delete, exists, select
+from sqlalchemy.orm import aliased
 from app.admin import admin_bp
 from app.extensions import db
 from app.models import CommercialQuote, QuoteRequest
 from app.services.company_settings import company_settings
 from app.services.quotation_pricing import calculate, validate_validity
 from app.services.quotation_pdf import quotation_pdf, inr
+from app.services.quotation_terms import MARKET_PRICE_NOTICE, price_notice
+from app.services.quotation_numbering import reserve_quote_number
 from app.services.communications import deliver, mail_ready, now
 
 def csrf():
@@ -29,6 +32,15 @@ def save():
         db.session.rollback()
         flash("Unable to save quotation. Refresh and check its current state.", "danger")
         return False
+
+def purge_conditions():
+    child = aliased(CommercialQuote)
+    return (CommercialQuote.archived_at.is_not(None), CommercialQuote.status == "draft",
+            CommercialQuote.issued_at.is_(None), CommercialQuote.previous_id.is_(None),
+            ~exists(select(child.id).where(child.previous_id == CommercialQuote.id)))
+
+def eligible_for_purge(id):
+    return db.session.query(CommercialQuote.id).filter(CommercialQuote.id == id, *purge_conditions()).first() is not None
 
 @admin_bp.route("/quotations")
 @login_required
@@ -54,7 +66,8 @@ def commercial_quotes():
         page=max(1, request.args.get("page", 1, type=int)), per_page=25)
     return render_template("admin/quotations/index.html", pagination=pagination,
                            statuses=statuses, status=status, q=search, format_inr=inr,
-                           view=view, active_count=active_count, trash_count=trash_count, form=FlaskForm())
+                           view=view, active_count=active_count, trash_count=trash_count, form=FlaskForm(),
+                           purge_ids={row.id for row in db.session.query(CommercialQuote.id).filter(*purge_conditions()).all()} if view=="trash" else set())
 
 @admin_bp.route("/enquiries/<int:id>/quotation", methods=["POST"])
 @login_required
@@ -69,8 +82,8 @@ def new_commercial_quote(id):
                               phone=enquiry.phone, address="", gstin=""),
                 seller=dict(address=(seller.office_address or seller.factory_address or "") if seller else "",
                             email=seller.sales_email or "" if seller else "", phone=seller.sales_phone or "" if seller else "", gstin=""),
-                payment_terms="", delivery_terms="", notes="", valid_until=(date.today()+timedelta(days=30)).isoformat())
-    quote = CommercialQuote(enquiry_id=id, payload=data, status="draft")
+                payment_terms="", delivery_terms="", notes="", market_price_notice=MARKET_PRICE_NOTICE, valid_until=(date.today()+timedelta(days=30)).isoformat())
+    quote = CommercialQuote(id=reserve_quote_number(), enquiry_id=id, payload=data, status="draft")
     db.session.add(quote)
     if save():
         return redirect(detail_url(quote))
@@ -104,6 +117,7 @@ def commercial_quote_detail(id):
                     payload[name] = bounded(name,2000)
                 payload["customer"] = dict(quote.payload["customer"], address=bounded("customer_address",500), gstin=bounded("customer_gstin",15))
                 payload["seller"] = dict(quote.payload["seller"], address=bounded("seller_address",500), gstin=bounded("seller_gstin",15))
+                payload["market_price_notice"] = MARKET_PRICE_NOTICE
                 quote.payload = payload
                 if save():
                     flash("Draft saved and totals recalculated.", "success")
@@ -121,6 +135,7 @@ def commercial_quote_detail(id):
                     raise ValueError("Complete supplier address, payment terms and delivery terms before issuing.")
                 if quote.payload["tax_mode"] != "none" and not quote.payload["seller"]["gstin"]:
                     raise ValueError("Enter supplier GSTIN when charging GST.")
+                quote.payload = dict(quote.payload, market_price_notice=MARKET_PRICE_NOTICE)
                 quote.issued_at = now()
                 quote.status = "issued"
                 if save():
@@ -130,8 +145,8 @@ def commercial_quote_detail(id):
         elif action == "revision":
             if quote.status == "draft" or CommercialQuote.query.filter_by(previous_id=quote.id).first():
                 abort(409)
-            new = CommercialQuote(enquiry_id=quote.enquiry_id,previous_id=quote.id,
-                                  payload=copy.deepcopy(quote.payload),status="draft")
+            new = CommercialQuote(id=reserve_quote_number(), enquiry_id=quote.enquiry_id,previous_id=quote.id,
+                                  payload=dict(copy.deepcopy(quote.payload), market_price_notice=MARKET_PRICE_NOTICE),status="draft")
             db.session.add(new)
             if save():
                 return redirect(detail_url(new))
@@ -145,7 +160,7 @@ def commercial_quote_detail(id):
             else:
                 try:
                     state = deliver("enquiries",quote.enquiry,"quotation",f"BEST CONTROL | Quotation {quote.number}",
-                                    f"Hello {quote.payload['customer']['name']},\n\nPlease find attached our commercial quotation {quote.number}.\n\nQuotation total: INR {inr(quote.payload['total'])}\nValid until: {quote.payload['valid_until']}\n\nPlease reply to this email if you have questions or would like to discuss your requirements.\n\nRegards,\nBEST CONTROL\nWe Knit the Power",
+                                    f"Hello {quote.payload['customer']['name']},\n\nPlease find attached our commercial quotation {quote.number}.\n\nQuotation total: INR {inr(quote.payload['total'])}\nValid until: {quote.payload['valid_until']}\n\n{price_notice(quote.payload, quote.status)}\n\nPlease reply to this email if you have questions or would like to discuss your requirements.\n\nRegards,\nBEST CONTROL\nWe Knit the Power",
                                     current_user.id, attachment=(quote.number+".pdf",quotation_pdf(quote)))
                     if state == "accepted":
                         quote.status = "sent"
@@ -169,7 +184,8 @@ def commercial_quote_detail(id):
             abort(400)
         return redirect(detail_url(quote))
     return render_template("admin/quotations/detail.html",quote=quote,form=FlaskForm(),mail_ready=mail_ready(),
-                           successor=CommercialQuote.query.filter_by(previous_id=id).first(), format_inr=inr)
+                           successor=CommercialQuote.query.filter_by(previous_id=id).first(), format_inr=inr,
+                           can_purge=eligible_for_purge(id), market_notice=price_notice(quote.payload, quote.status))
 
 @admin_bp.route("/quotations/<int:id>/trash", methods=["POST"])
 @login_required
@@ -193,6 +209,25 @@ def commercial_quote_restore(id):
         quote.archived_by = None
         if save():
             flash(f"{quote.number} restored with its original status.", "success")
+    return redirect(url_for("admin.commercial_quotes", view="trash"))
+
+@admin_bp.route("/quotations/<int:id>/purge", methods=["POST"])
+@login_required
+def commercial_quote_purge(id):
+    csrf()
+    quote = CommercialQuote.query.get_or_404(id)
+    number = quote.number
+    if request.form.get("confirmation") != number:
+        abort(400)
+    # Advance the high-water mark before any deletion, serializing with allocations.
+    reserve_quote_number(increment=0)
+    result = db.session.execute(delete(CommercialQuote).where(
+        CommercialQuote.id == id, *purge_conditions()).execution_options(synchronize_session=False))
+    if result.rowcount != 1:
+        db.session.rollback()
+        abort(409)
+    if save():
+        flash(f"{number} permanently deleted. Its reference number will not be reused.", "success")
     return redirect(url_for("admin.commercial_quotes", view="trash"))
 
 @admin_bp.route("/quotations/<int:id>/pdf")
