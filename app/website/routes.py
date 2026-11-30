@@ -1,11 +1,18 @@
-from flask import Blueprint, render_template, request
+from flask import Blueprint, render_template, request, current_app, redirect, url_for, flash, session
+from urllib.parse import urlencode
+import re
+import time
+from app.extensions import db
+from app.models.quote_request import QuoteRequest
+from app.forms.quote_request_form import QuoteRequestForm
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import or_, case
 from sqlalchemy.orm import selectinload
 from app.models.product import Product
 from app.models.category import Category
 from app.models.industry import Industry
 from app.models.product_document import ProductDocument
-from app.services.product_document_service import document_path, download_document
+from app.services.product_document_service import document_path, download_document, valid_pdf
 
 
 # Create the website Blueprint
@@ -90,10 +97,10 @@ def product_detail(slug):
                Product.featured.desc(), Product.name, Product.id).limit(8).all()
     documents = ProductDocument.query.filter_by(product_id=product.id, is_public=True).order_by(
         ProductDocument.display_order, ProductDocument.id).all()
-    documents = [doc for doc in documents if document_path(doc)]
+    documents = [doc for doc in documents if valid_pdf(document_path(doc))]
     return render_template("website/product_detail.html", product=product,
                            related_products=related_products, public_documents=documents,
-                           product_industries=industries)
+                           product_industries=industries, whatsapp_url=product_whatsapp_url(product))
 
 @website_bp.route("/products/<slug>/documents/<int:document_id>/download")
 def product_document_download(slug, document_id):
@@ -118,3 +125,54 @@ def industry_detail(slug):
         Product.industries.any(Industry.id == industry.id)
     ).order_by(Product.featured.desc(), Product.name, Product.id).paginate(page=page, per_page=12, error_out=True)
     return render_template("website/industry_detail.html", industry=industry, pagination=pagination)
+
+def product_whatsapp_url(product):
+    number = str(current_app.config.get("BUSINESS_WHATSAPP_NUMBER") or "").strip()
+    if not re.fullmatch(r"[1-9][0-9]{7,14}", number):
+        return None
+    model = f" (model {product.model_number})" if product.model_number else ""
+    message = f"Hello BEST CONTROL, I would like a quotation for {product.name}{model}. Please share pricing, availability and technical details."
+    return "https://wa.me/" + number + "?" + urlencode({"text": message})
+
+@website_bp.route("/request-quote", methods=["GET", "POST"])
+def request_quote():
+    products = public_products().order_by(Product.name, Product.id).all()
+    form = QuoteRequestForm()
+    form.product_id.choices = [(0, "Select a transformer (not required for custom)")] + [
+        (p.id, p.name + (f" — {p.model_number}" if p.model_number else "")) for p in products
+    ]
+    if request.method == "GET":
+        product = next((p for p in products if p.slug == request.args.get("product")), None)
+        form.product_id.data = product.id if product else 0
+        form.enquiry_type.data = "existing" if product else "custom"
+        if request.args.get("purpose") == "documents":
+            form.additional_requirements.data = "Please share the product datasheet and available technical documents."
+    if form.validate_on_submit():
+        product_id = form.product_id.data
+        if form.enquiry_type.data != "custom" and not product_id:
+            form.product_id.errors.append("Select the transformer you are enquiring about.")
+        elif time.time() - session.get("last_quote_at", 0) < 15:
+            flash("Please wait a few seconds before submitting another request.", "error")
+        else:
+            enquiry = QuoteRequest(
+                customer_name=form.customer_name.data, company_name=form.company_name.data or None,
+                email=form.email.data, phone=form.phone.data, contact_preference=form.contact_preference.data,
+                enquiry_type=form.enquiry_type.data, product_id=product_id if form.enquiry_type.data != "custom" else None,
+                quantity=form.quantity.data, application=form.application.data or None,
+                specifications=form.specifications.data or None, additional_requirements=form.additional_requirements.data or None,
+                status="new"
+            )
+            try:
+                db.session.add(enquiry)
+                db.session.flush()
+                reference = f"BC-{enquiry.id:06d}"
+                db.session.commit()
+            except SQLAlchemyError:
+                db.session.rollback()
+                current_app.logger.exception("Unable to save quotation request")
+                flash("Unable to save your request. Please try again.", "error")
+            else:
+                session["last_quote_at"] = time.time()
+                flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
+                return redirect(url_for("website.request_quote"))
+    return render_template("website/request_quote.html", form=form)

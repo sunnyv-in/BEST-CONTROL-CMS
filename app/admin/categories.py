@@ -1,4 +1,7 @@
-from flask import render_template, redirect, url_for, flash
+from flask import render_template, redirect, url_for, flash, abort
+from flask_wtf import FlaskForm
+from sqlalchemy.orm import selectinload
+from sqlalchemy.exc import IntegrityError
 from flask_login import login_required
 from app.extensions import db
 from app.admin import admin_bp
@@ -11,11 +14,11 @@ from flask import request
 @login_required
 def category_list():
 
-    categories = Category.query.order_by(Category.name).all()
+    categories = Category.query.options(selectinload(Category.products)).order_by(Category.name).all()
 
     return render_template(
         "admin/categories/index.html",
-        categories=categories,
+        categories=categories, delete_form=FlaskForm(),
     )
 
 @admin_bp.route("/categories/create", methods=["GET", "POST"])
@@ -82,9 +85,6 @@ def edit_category(id):
     category = Category.query.get_or_404(id)
 
     form = CategoryForm(obj=category)
-    print("Form Name:", form.name.data)
-    print("Form Slug:", form.slug.data)
-    print("Form Description:", form.description.data)
 
     if form.validate_on_submit():
 
@@ -93,7 +93,12 @@ def edit_category(id):
         category.description = form.description.data
         category.is_active = form.is_active.data
 
-        db.session.commit()
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            flash("A category with this name or URL already exists.", "danger")
+            return render_template("admin/categories/edit.html", form=form, category=category), 400
 
         flash("Category updated successfully.", "success")
 
@@ -108,6 +113,8 @@ def edit_category(id):
 @admin_bp.route("/categories/<int:id>/delete", methods=["POST"])
 @login_required
 def delete_category(id):
+    if not FlaskForm().validate_on_submit():
+        abort(400)
 
     category = Category.query.get_or_404(id)
 

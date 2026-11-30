@@ -1,4 +1,5 @@
 from flask import Flask, request, abort
+import os
 from app.commands import register_commands
 from config import Config
 from app.extensions import db, login_manager, migrate
@@ -18,6 +19,7 @@ def create_app():
 
     # Load Configuration
     app.config.from_object(Config)
+    app.config['BUSINESS_WHATSAPP_NUMBER'] = os.getenv('BUSINESS_WHATSAPP_NUMBER', '')
 
     # Legacy document URLs must never bypass document approval.
     @app.before_request

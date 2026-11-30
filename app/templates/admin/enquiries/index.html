@@ -1,0 +1,13 @@
+{% extends "admin/layout.html" %}
+{% block title %}Enquiries | BEST CONTROL{% endblock %}
+{% block content %}
+<p class="workspace-kicker">SALES / CUSTOMER REQUESTS</p><h1>Quotation enquiries</h1><p class="text-muted">Review customer requirements and record follow-up progress.</p>
+<form method="get" class="d-flex gap-2 mb-3"><select class="form-select w-auto" name="status" aria-label="Enquiry status"><option value="">All statuses</option>{% for item in statuses %}<option value="{{ item }}" {% if status==item %}selected{% endif %}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select><button class="btn btn-primary">Filter</button></form>
+{% for e in pagination.items %}
+<article class="card mb-3"><div class="card-body"><div class="d-flex flex-wrap justify-content-between gap-2"><div><p class="workspace-kicker">BC-{{ '%06d'|format(e.id) }} · {{ e.enquiry_type|title }}</p><h4>{{ e.product.name if e.product else 'Custom / unspecified transformer' }}</h4><p class="text-muted">{{ e.customer_name }}{% if e.company_name %} · {{ e.company_name }}{% endif %} · Quantity {{ e.quantity }}</p></div><span class="category-status">{{ e.status|replace('_',' ')|title }}</span></div>
+<p>{{ e.email }} · {{ e.phone }} · Reply via {{ e.contact_preference }}</p>
+<details><summary>Requirements and follow-up</summary><dl class="mt-3"><dt>Model</dt><dd>{{ e.product.model_number if e.product else '—' }}</dd><dt>Application</dt><dd>{{ e.application or '—' }}</dd><dt>Specifications</dt><dd class="enquiry-text">{{ e.specifications or '—' }}</dd><dt>Message</dt><dd class="enquiry-text">{{ e.additional_requirements or '—' }}</dd></dl>
+<form method="post" action="{{ url_for('admin.update_enquiry', id=e.id) }}">{{ form.hidden_tag() }}<label class="form-label">Status<select name="status" class="form-select">{% for item in statuses %}<option value="{{ item }}" {% if item==e.status %}selected{% endif %}>{{ item|replace('_',' ')|title }}</option>{% endfor %}</select></label><label class="form-label d-block">Internal notes<textarea name="notes" class="form-control" maxlength="4000" rows="3">{{ e.admin_notes or '' }}</textarea></label><button class="btn btn-primary">Save follow-up</button></form></details></div></article>
+{% else %}<div class="card"><div class="card-body text-center py-5">No enquiries in this view.</div></div>{% endfor %}
+{% if pagination.pages > 1 %}<nav class="d-flex gap-3">{% if pagination.has_prev %}<a href="{{ url_for('admin.enquiry_list', status=status, page=pagination.prev_num) }}">Previous</a>{% endif %}<span>{{ pagination.page }} / {{ pagination.pages }}</span>{% if pagination.has_next %}<a href="{{ url_for('admin.enquiry_list', status=status, page=pagination.next_num) }}">Next</a>{% endif %}</nav>{% endif %}
+{% endblock %}

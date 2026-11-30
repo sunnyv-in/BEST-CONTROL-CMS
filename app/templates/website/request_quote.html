@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Request a quotation | BEST CONTROL{% endblock %}
+{% block content %}
+<section class="catalogue container quote-page">
+  <p class="eyebrow">ENGINEERING &amp; SALES</p><h1>Request a quotation.</h1><p class="quote-intro">Tell us what you need. We can review existing products, modifications and custom transformer requirements.</p>
+  {% for category,message in get_flashed_messages(with_categories=true) %}<div class="quote-notice {{ 'quote-error' if category == 'error' else '' }}" role="status">{{ message }}</div>{% endfor %}
+  <form method="post" class="quote-form">
+    {{ form.hidden_tag() }}
+    {% if form.errors %}<div class="quote-notice quote-error" role="alert">Please correct the highlighted fields.{% for error in form.csrf_token.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    {% macro field(f) %}<div class="quote-field">{{ f.label }}{{ f() }}{% for e in f.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>{% endmacro %}
+    <section><h2>01 / Transformer requirements</h2><div class="quote-fields">{{ field(form.enquiry_type) }}{{ field(form.product_id) }}{{ field(form.quantity) }}{{ field(form.application) }}</div>{{ field(form.specifications) }}{{ field(form.additional_requirements) }}</section>
+    <section><h2>02 / Contact information</h2><div class="quote-fields">{{ field(form.customer_name) }}{{ field(form.company_name) }}{{ field(form.email) }}{{ field(form.phone) }}{{ field(form.contact_preference) }}</div></section>
+    <div hidden>{{ form.website_check(tabindex="-1", autocomplete="off") }}</div>
+    <label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }}</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    <button type="submit" class="btn btn-primary">Submit enquiry ↗</button>
+    <p class="quote-help">This is a request for a quotation, not an order or payment.</p>
+  </form>
+</section>
+{% endblock %}

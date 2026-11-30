@@ -8,7 +8,7 @@
 {% endfor %}
 </div>
 <section class="mt-4"><h4>Quick actions</h4><div class="workspace-actions">
-{% for endpoint,label,desc,icon in [('admin.product_list','Manage products','Edit models, specifications and PDFs','bi-box-seam'),('admin.industry_list','Manage industries','Maintain applications','bi-buildings'),('admin.company_media_list','Company media','Manage facility imagery','bi-camera'),('website.home','Preview website','Review public content','bi-box-arrow-up-right')] %}
+{% for endpoint,label,desc,icon in [('admin.product_list','Manage products','Edit models, specifications and PDFs','bi-box-seam'),('admin.industry_list','Manage industries','Maintain applications','bi-buildings'),('admin.company_media_list','Company media','Manage facility imagery','bi-camera'),('admin.enquiry_list','Quotation enquiries','Review customer requests','bi-inbox'),('website.home','Preview website','Review public content','bi-box-arrow-up-right')] %}
 <a class="workspace-action" href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i><span><strong>{{ label }}</strong><small>{{ desc }}</small></span></a>{% endfor %}
 </div></section>
 {% endblock %}

@@ -19,8 +19,9 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 
 ## Phase 2 — Enquiries and quotations
 - [ ] QuoteRequest validation and reference number; initial model and migration now synchronized from owner, merged revision cf4c562be96b.
-- [ ] Existing product, modification and custom transformer journeys; optional technical inputs and private drawing attachments.
-- [ ] Admin enquiry inbox and statuses New, Read, In Progress, Responded, Closed.
+- [x] Existing, modification and custom website enquiry forms using current QuoteRequest table; basic CSRF, consent and session throttling; runtime acceptance pending.
+- [ ] Private drawing attachments, durable consent records and robust production spam protection.
+- [x] Initial admin enquiry inbox and status/notes editing (runtime acceptance pending).
 - [ ] Separate issued quotations, revisions, pricing, GST, delivery/payment terms, PDF.
 - [ ] Secure storage, CSRF, spam protection and tests.
 
@@ -38,7 +39,8 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
 
 ## Phase 5 — Communication
-- [ ] Product-specific WhatsApp click-to-chat, email notifications, PDF delivery.
+- [x] Product-specific WhatsApp click-to-chat when BUSINESS_WHATSAPP_NUMBER is configured.
+- [ ] Email notifications, issued quotation PDF delivery, CMS-managed business number.
 - [ ] Customer enquiry history; optional official WhatsApp API integration.
 
 ## Phase 6 — Release readiness
@@ -49,3 +51,5 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 
 ## Working method
 Complete each milestone on the development branch, verify actual browser behavior and test data, then obtain owner review before merging. No background work is implied. Do not expose documents solely because their product is published.
+
+- Latest fixes: visible PDF links/empty states and searchable category directory, product-specific request quotation CTA and navbar CTA. No new migration.
