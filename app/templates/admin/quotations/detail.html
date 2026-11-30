@@ -38,7 +38,7 @@
 {% endif %}
 <section class="card mb-3 quote-summary" id="quote-summary">
 <div class="card-body">
-<div class="quote-summary-heading"><div><p class="workspace-kicker mb-1">{{ '05 / REVIEW' if quote.status=='draft' else 'COMMERCIAL SUMMARY' }}</p><h4 class="mb-1">Quotation summary</h4></div><span id="quote-save-state" class="quote-state saved"><i class="bi bi-check-circle"></i> {{ 'Saved draft' if quote.status=='draft' else 'Saved quotation' }}</span></div>
+<div class="quote-summary-heading"><div><p class="workspace-kicker mb-1">{{ '05 / REVIEW' if quote.status=='draft' else 'COMMERCIAL SUMMARY' }}</p><h4 class="mb-1">Quotation summary</h4></div><span id="quote-save-state" class="quote-state saved"><i class="bi bi-check-circle"></i> {{ 'In Trash' if quote.archived_at else ('Saved draft' if quote.status=='draft' else 'Saved quotation') }}</span></div>
 <div class="quote-summary-grid">
 <div class="quote-review-info">
 <div class="quote-review-facts"><span>Tax treatment</span><strong id="quote-review-mode">{{ {'none':'No GST charged','intra':'Intra-state · CGST + SGST','inter':'Inter-state · IGST'}.get(p.tax_mode,p.tax_mode) }}</strong><span>Line items</span><strong id="quote-review-count">{{ p['items']|length }}</strong><span>Valid until</span><strong id="quote-review-validity">{{ p.valid_until }}</strong></div>
