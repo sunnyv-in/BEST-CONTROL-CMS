@@ -1,0 +1,23 @@
+# Customer communication setup
+
+After backing up the database, pull development/website and run:
+    python -m flask --app app.py db heads
+    python -m flask --app app.py db upgrade
+
+Expected head: bc2026113005. The migration adds communication history and nullable quotation consent timestamps. Existing messages are not emailed automatically.
+
+Configure your chosen SMTP provider using the local .env file (already ignored by Git) or environment variables:
+    SMTP_HOST=your-provider-smtp-host
+    SMTP_PORT=587
+    SMTP_USERNAME=your-sending-account
+    SMTP_PASSWORD=your-provider-issued-credential
+    SMTP_FROM=your-verified-sender-email
+    SMTP_REPLY_TO=your-monitored-reply-email
+
+Port 587 uses required STARTTLS; port 465 uses implicit TLS. Use the verified sender and credentials provided by your email provider. Do not paste secrets into chats, screenshots or GitHub. Configure the provider's SPF/DKIM/DMARC as appropriate for your domain before production. Do not enable automatic mail to real customers until the sender is verified and production rate limits are in place.
+
+Restart Flask. Submit a contact form and quotation request using an email address you control. Check acknowledgement history and actual inbox/spam folder. In Admin > Contact messages or Quotation enquiries, open a request, compose an email, and send to the recorded address. SMTP acceptance is not final delivery. A failed or pending result may be ambiguous; verify before resending. The acknowledgement is attempted synchronously after the request is committed, so failures do not erase it. Limits: up to five acknowledgement attempts per address and 100 overall per 24 hours; existing session throttling remains. These are basic safeguards, not production-grade rate limiting or a durable asynchronous queue.
+
+WhatsApp is click-to-chat only. Confirm the recipient country code, compose a reply and press Send in WhatsApp, then manually confirm in history. No automatic WhatsApp replies, inbound email/WhatsApp sync, or SMS gateway yet. Direct email/WhatsApp enquiries outside website forms cannot trigger website acknowledgements automatically. Use WhatsApp Business greeting messages or official API integration separately. Incoming email replies go to your configured Reply-To inbox, not the CMS.
+
+Test invalid CSRF, anonymous admin access, missing SMTP, failed SMTP, successful SMTP, search/status filters, notes isolation and WhatsApp manual confirmation. Do not send real customer email during development testing.

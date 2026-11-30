@@ -24,3 +24,5 @@ from app.admin import quote_requests
 from app.admin import company_settings
 
 from app.admin import public_resources
+
+from app.admin import communications

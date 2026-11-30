@@ -1,0 +1,115 @@
+import re
+from urllib.parse import urlencode
+from flask import render_template, request, redirect, url_for, flash, abort
+from flask_login import login_required, current_user
+from flask_wtf import FlaskForm
+from sqlalchemy import or_, func
+from sqlalchemy.exc import SQLAlchemyError
+from app.admin import admin_bp
+from app.extensions import db
+from app.models import ContactMessage, QuoteRequest, Communication
+from app.services.communications import deliver, acknowledge, history_query, reference, record_communication, mail_ready
+
+STATUSES = ("new", "read", "in_progress", "responded", "closed")
+MODELS = {"messages": ContactMessage, "enquiries": QuoteRequest}
+
+
+def inbox(kind):
+    model = MODELS[kind]
+    status = request.args.get("status", "")
+    q = request.args.get("q", "").strip()[:150]
+    counts = dict(db.session.query(model.status, func.count(model.id)).group_by(model.status).all())
+    query = model.query
+    if status in STATUSES:
+        query = query.filter_by(status=status)
+    if q:
+        columns = (model.name, model.company, model.subject, model.message, model.email) if kind == "messages" else (
+            model.customer_name, model.company_name, model.email, model.phone, model.application, model.additional_requirements
+        )
+        criteria = [col.icontains(q, autoescape=True) for col in columns]
+        match = re.fullmatch(r"(?:MSG-|BC-)?([0-9]{1,10})", q, re.I)
+        if match:
+            criteria.append(model.id == int(match.group(1)))
+        query = query.filter(or_(*criteria))
+    pagination = query.order_by(model.created_at.desc(), model.id.desc()).paginate(
+        page=max(1, request.args.get("page", 1, type=int)), per_page=20
+    )
+    return render_template("admin/communications/inbox.html", kind=kind, pagination=pagination,
+                           statuses=STATUSES, status=status, counts=counts, q=q, mail_ready=mail_ready())
+
+
+def get_record(kind, id):
+    if kind not in MODELS:
+        abort(404)
+    return MODELS[kind].query.get_or_404(id)
+
+
+@admin_bp.route("/<any(messages,enquiries):kind>/<int:id>")
+@login_required
+def communication_detail(kind, id):
+    record = get_record(kind, id)
+    return render_template("admin/communications/detail.html", kind=kind, record=record,
+                           statuses=STATUSES, form=FlaskForm(), mail_ready=mail_ready(),
+                           history=history_query(kind, record).order_by(Communication.id.desc()).all(),
+                           reference=reference(kind, record))
+
+
+@admin_bp.route("/<any(messages,enquiries):kind>/<int:id>/reply", methods=["POST"])
+@login_required
+def communication_reply(kind, id):
+    record = get_record(kind, id)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    action = request.form.get("action")
+    target = url_for("admin.communication_detail", kind=kind, id=id)
+    body = request.form.get("body", "").strip()
+    subject = request.form.get("subject", "").strip()
+    ref = reference(kind, record)
+    try:
+        if action == "acknowledge":
+            # Manual resend uses the same fixed acknowledgement text and limits.
+            acknowledge(kind, record)
+            flash("Acknowledgement attempted. Check the communication history for its result.", "info")
+        elif action == "email":
+            if not body or len(body) > 8000 or not subject or len(subject) > 180 or "\n" in subject or "\r" in subject:
+                flash("Enter a subject and message within the permitted length.", "danger")
+            elif not mail_ready():
+                flash("Configure SMTP before sending email. No email was sent.", "warning")
+            else:
+                state = deliver(kind, record, "follow_up", subject, body, current_user.id)
+                flash("Email accepted by the mail server." if state == "accepted" else
+                      "Email was not confirmed accepted. Review history before retrying.",
+                      "success" if state == "accepted" else "danger")
+        elif action == "whatsapp":
+            number = re.sub(r"[+ ()-]", "", request.form.get("number", "").strip())
+            if not re.fullmatch(r"[1-9][0-9]{7,14}", number) or not body or len(body) > 2000:
+                flash("Enter the customer's confirmed international number and a message of up to 2,000 characters.", "danger")
+            else:
+                link = "https://wa.me/" + number + "?" + urlencode({"text": body})
+                if len(link) > 7500:
+                    flash("Shorten the WhatsApp message before opening chat.", "danger")
+                else:
+                    record_communication(kind, record, "whatsapp", "follow_up", number, ref,
+                                         body, "prepared", current_user.id)
+                    return redirect(link)
+        else:
+            abort(400)
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Unable to save the communication record. Check history before retrying.", "danger")
+    return redirect(target)
+
+
+@admin_bp.route("/<any(messages,enquiries):kind>/<int:id>/history/<int:entry_id>/confirm", methods=["POST"])
+@login_required
+def confirm_whatsapp(kind, id, entry_id):
+    record = get_record(kind, id)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    entry = history_query(kind, record).filter_by(id=entry_id, channel="whatsapp", state="prepared").first_or_404()
+    entry.state = "manual_sent"
+    if record.status != "closed":
+        record.status = "responded"
+    db.session.commit()
+    flash("WhatsApp follow-up marked sent by you. Delivery is not verified.", "success")
+    return redirect(url_for("admin.communication_detail", kind=kind, id=id))

@@ -6,6 +6,7 @@ from app.admin import admin_bp
 from app.extensions import db
 from app.models.company_settings import CompanySettings, ContactMessage
 from app.forms.company_settings_form import CompanySettingsForm
+from app.admin.communications import inbox
 
 STATUSES = ("new", "read", "in_progress", "responded", "closed")
 
@@ -35,15 +36,7 @@ def company_settings():
 @admin_bp.route("/messages")
 @login_required
 def contact_messages():
-    status = request.args.get("status", "")
-    query = ContactMessage.query
-    if status in STATUSES:
-        query = query.filter_by(status=status)
-    pagination = query.order_by(ContactMessage.created_at.desc(), ContactMessage.id.desc()).paginate(
-        page=max(1, request.args.get("page", 1, type=int)), per_page=20
-    )
-    return render_template("admin/messages/index.html", pagination=pagination, statuses=STATUSES,
-                           status=status, form=FlaskForm())
+    return inbox('messages')
 
 
 @admin_bp.route("/messages/<int:id>/update", methods=["POST"])
@@ -65,4 +58,4 @@ def update_contact_message(id):
         flash("Unable to save follow-up.", "danger")
     else:
         flash("Message updated.", "success")
-    return redirect(url_for("admin.contact_messages"))
+    return redirect(url_for("admin.communication_detail", kind="messages", id=id))

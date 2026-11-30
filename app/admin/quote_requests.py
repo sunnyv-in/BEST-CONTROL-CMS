@@ -4,19 +4,14 @@ from flask_wtf import FlaskForm
 from app.admin import admin_bp
 from app.extensions import db
 from app.models.quote_request import QuoteRequest
+from app.admin.communications import inbox
 
 STATUSES = ("new", "read", "in_progress", "responded", "closed")
 
 @admin_bp.route("/enquiries")
 @login_required
 def enquiry_list():
-    status = request.args.get("status", "")
-    query = QuoteRequest.query
-    if status in STATUSES:
-        query = query.filter_by(status=status)
-    page = max(1, request.args.get("page", 1, type=int))
-    pagination = query.order_by(QuoteRequest.created_at.desc(), QuoteRequest.id.desc()).paginate(page=page, per_page=20)
-    return render_template("admin/enquiries/index.html", pagination=pagination, statuses=STATUSES, status=status, form=FlaskForm())
+    return inbox('enquiries')
 
 @admin_bp.route("/enquiries/<int:id>/update", methods=["POST"])
 @login_required
@@ -32,4 +27,4 @@ def update_enquiry(id):
     enquiry.admin_notes = notes or None
     db.session.commit()
     flash("Enquiry updated.", "success")
-    return redirect(url_for("admin.enquiry_list"))
+    return redirect(url_for("admin.communication_detail", kind="enquiries", id=id))

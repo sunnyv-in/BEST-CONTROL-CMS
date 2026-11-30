@@ -43,9 +43,11 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 
 ## Phase 5 — Communication
 - [x] Product-specific WhatsApp click-to-chat with full description, specs, application tags and page URL; image Open Graph preview. Public product UI has no message-copy or photo-download controls. Configure BUSINESS_WHATSAPP_NUMBER and PUBLIC_SITE_URL in production. Test live preview after upload audit; very long messages use a compact product-link fallback.
-- [ ] Email notifications and issued quotation PDF delivery.
+- [x] SMTP acknowledgements for saved website contact/quotation requests, admin reply composer and communication history (SMTP setup, delivery tests and production abuse prevention pending).
+- [ ] Issued quotation PDF delivery, inbound email synchronization and official WhatsApp automation.
 - [x] CMS-managed business number; saved blank disables WhatsApp, environment fallback applies only before first save.
-- [ ] Customer enquiry history; optional official WhatsApp API integration.
+- [x] Per-request outgoing communication history, manual WhatsApp follow-up links and confirmation.
+- [ ] Optional official WhatsApp API integration, inbound conversations and robust delivery tracking.
 
 ## Phase 6 — Release readiness
 - [ ] Urgent: remove personal/test uploads from public storage and review Git history; owner must approve data deletion.
@@ -63,3 +65,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Launch-first decision: defer product comparison and optional filters. Contact page, footer and navbar updated. Next: approved public media/resources and catalogue, then issued quotations and release QA. Do not publish unaudited legacy assets.
 
 - All existing company media, certificates and testimonials default unpublished; use Admin > Publish resources. Editing resets approval. Direct anonymous static access to these folders is denied by Flask, but production static server restrictions and Git history cleanup remain mandatory. Company catalogue is private until separately approved. Next core milestone: issued quotation generation and release validation.
+
+- Communication workspace: searchable inboxes, status counts, dedicated customer detail view and internal notes separate from replies. Consent timestamps added for new quotation requests; legacy consent timestamps remain unknown. Existing records are not automatically emailed. SMTP accepted does not mean delivered. No secrets stored in database or Git.

@@ -65,6 +65,8 @@ class QuoteRequest(TimestampMixin, BaseModel):
         nullable=True
     )
 
+    consent_at = db.Column(db.DateTime, nullable=True)
+
     # Admin Management
     status = db.Column(
         db.String(30),

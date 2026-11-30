@@ -1,0 +1,118 @@
+"""Transactional acknowledgements and owner-initiated customer replies."""
+import os
+import ssl
+import smtplib
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
+from email.utils import formataddr
+from email_validator import validate_email, EmailNotValidError
+from flask import current_app
+from sqlalchemy import func
+from sqlalchemy.exc import SQLAlchemyError
+from app.extensions import db
+from app.models.communication import Communication
+
+def now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+def mail_configuration():
+    return {key: os.getenv("SMTP_" + key.upper(), "").strip() for key in
+            ("host", "port", "username", "password", "from", "reply_to")}
+
+def mail_ready():
+    c = mail_configuration()
+    return bool(c["host"] and c["from"] and (not c["username"] or c["password"]))
+
+def email_address(value):
+    return validate_email(value, check_deliverability=False).normalized
+
+def reference(kind, record):
+    return ("MSG-" if kind == "messages" else "BC-") + f"{record.id:06d}"
+
+def history_query(kind, record):
+    return Communication.query.filter_by(**{("contact_id" if kind == "messages" else "quote_id"): record.id})
+
+def record_communication(kind, record, channel, purpose, recipient, subject, body, state, admin_id=None):
+    entry = Communication(
+        contact_id=record.id if kind == "messages" else None,
+        quote_id=record.id if kind == "enquiries" else None,
+        channel=channel, purpose=purpose, recipient=recipient,
+        subject=subject, body=body, state=state, admin_id=admin_id,
+    )
+    db.session.add(entry)
+    db.session.commit()
+    return entry
+
+def smtp_send(recipient, subject, body):
+    c = mail_configuration()
+    sender = email_address(c["from"])
+    recipient = email_address(recipient)
+    message = EmailMessage()
+    message["From"] = formataddr(("BEST CONTROL", sender))
+    message["To"] = recipient
+    message["Subject"] = subject
+    if c["reply_to"]:
+        message["Reply-To"] = email_address(c["reply_to"])
+    message.set_content(body)
+    port = int(c["port"] or "587")
+    context = ssl.create_default_context()
+    if port == 465:
+        with smtplib.SMTP_SSL(c["host"], port, timeout=8, context=context) as client:
+            if c["username"]:
+                client.login(c["username"], c["password"])
+            client.send_message(message)
+    else:
+        with smtplib.SMTP(c["host"], port, timeout=8) as client:
+            client.ehlo()
+            client.starttls(context=context)
+            client.ehlo()
+            if c["username"]:
+                client.login(c["username"], c["password"])
+            client.send_message(message)
+
+def deliver(kind, record, purpose, subject, body, admin_id=None):
+    # Store the attempt before external delivery. Never automatically retry an
+    # ambiguous SMTP result: it could duplicate a message already accepted.
+    entry = record_communication(kind, record, "email", purpose, record.email,
+                                 subject, body, "pending", admin_id)
+    if not mail_ready():
+        state = "not_configured"
+    else:
+        try:
+            smtp_send(record.email, subject, body)
+        except (OSError, smtplib.SMTPException, ValueError, EmailNotValidError):
+            current_app.logger.warning("SMTP submission unsuccessful for communication %s", entry.id)
+            state = "failed"
+        else:
+            state = "accepted"
+    entry.state = state
+    if state == "accepted":
+        entry.sent_at = now()
+        if purpose == "follow_up" and record.status != "closed":
+            record.status = "responded"
+    db.session.commit()
+    return state
+
+def acknowledge(kind, record):
+    ref = reference(kind, record)
+    subject = f"BEST CONTROL | Request received ({ref})"
+    body = ("Hello,\n\nThank you for contacting BEST CONTROL. We have received your "
+            + ("message" if kind == "messages" else "quotation request")
+            + f". Your reference number is {ref}. Our team will review your requirements and get back to you as soon as possible.\n\nRegards,\nBEST CONTROL\nWe Knit the Power")
+    try:
+        # Conservative durable acknowledgement limits; not a full abuse-prevention system.
+        recent = Communication.query.filter(
+            Communication.purpose == "acknowledgement",
+            Communication.created_at >= now() - timedelta(hours=24)
+        )
+        limited = recent.count() >= 100 or recent.filter(
+            func.lower(Communication.recipient) == record.email.lower()
+        ).count() >= 5
+        if limited:
+            record_communication(kind, record, "email", "acknowledgement", record.email,
+                                 subject, body, "rate_limited")
+        else:
+            deliver(kind, record, "acknowledgement", subject, body)
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.warning("Unable to record acknowledgement for %s", ref)

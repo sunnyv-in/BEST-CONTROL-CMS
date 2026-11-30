@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, current_app, redirect, url_for, flash, session
 from app.services.product_sharing import product_share_data, whatsapp_enquiry
 import time
+from app.services.communications import acknowledge
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from app.services.company_settings import company_settings, whatsapp_number
@@ -162,7 +163,7 @@ def request_quote():
                 enquiry_type=form.enquiry_type.data, product_id=product_id if form.enquiry_type.data != "custom" else None,
                 quantity=form.quantity.data, application=form.application.data or None,
                 specifications=form.specifications.data or None, additional_requirements=form.additional_requirements.data or None,
-                status="new"
+                status="new", consent_at=datetime.now(timezone.utc).replace(tzinfo=None)
             )
             try:
                 db.session.add(enquiry)
@@ -175,6 +176,7 @@ def request_quote():
                 flash("Unable to save your request. Please try again.", "error")
             else:
                 session["last_quote_at"] = time.time()
+                acknowledge("enquiries", enquiry)
                 flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
                 return redirect(url_for("website.request_quote"))
     return render_template("website/request_quote.html", form=form)
@@ -208,6 +210,7 @@ def contact():
                 flash("Unable to save your message. Please try again.", "error")
             else:
                 session["last_contact_at"] = time.time()
+                acknowledge("messages", message)
                 flash(f"Your message has been received. Reference: {reference}.", "success")
                 return redirect(url_for("website.contact"))
     number = whatsapp_number()
