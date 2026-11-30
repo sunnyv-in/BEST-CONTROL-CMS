@@ -1,4 +1,4 @@
-"""Validated, public-only design settings. No arbitrary CSS, HTML or URLs."""
+"""Validated shared website and CMS design settings. No arbitrary CSS, HTML or URLs."""
 from datetime import datetime, date, timezone, timedelta
 import re
 from flask import g
@@ -62,6 +62,12 @@ def design_colors(data):
     if not valid_hex(footer) or contrast_with_white(footer)<5:
         footer=DEFAULTS["footer_color"]
     return dict(secondary=secondary,secondary_ink=readable_ink(secondary),nav_ink=readable_ink(nav),footer=footer)
+
+def admin_palette(data):
+    accent,nav,paper=palette(data)
+    colors=design_colors(data)
+    return dict(accent=accent,nav=nav,paper=paper,nav_ink=colors["nav_ink"],
+                secondary=colors["secondary"],footer=colors["footer"])
 
 def client_names(data):
     if not data.get("show_clients") or not data.get("clients_reviewed"):

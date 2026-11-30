@@ -28,3 +28,9 @@ from app.admin import public_resources
 from app.admin import communications
 
 from app.admin import commercial_quotes
+
+
+@admin_bp.context_processor
+def management_theme():
+    from app.services.website_settings import get_website_settings, admin_palette
+    return {"management_palette":admin_palette(get_website_settings())}

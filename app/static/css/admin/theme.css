@@ -1,0 +1,27 @@
+/* Shared CMS theme. Only validated palette tokens are set by the server. */
+.admin-body{--admin-accent:#285c46;--admin-nav:#172720;--admin-nav-ink:#fff;--admin-paper:#f3f6f4;--admin-secondary:#f28b22;--admin-footer:#12382e;--admin-hover:color-mix(in srgb,var(--admin-accent) 82%,black);--admin-soft:color-mix(in srgb,var(--admin-accent) 9%,white);--admin-surface:color-mix(in srgb,var(--admin-accent) 4%,white);--admin-border:color-mix(in srgb,var(--admin-accent) 18%,white);--admin-muted:color-mix(in srgb,var(--admin-accent) 25%,#53606a);--admin-ink:color-mix(in srgb,var(--admin-accent) 17%,#17212b);--primary:var(--admin-accent);--light:var(--admin-paper);--dark:var(--admin-ink);--border:var(--admin-border);--text-light:var(--admin-muted);--bs-link-color:var(--admin-accent);--bs-link-hover-color:var(--admin-hover);--bs-primary:var(--admin-accent);background:var(--admin-paper);color:var(--admin-ink)}
+.admin-body .workspace-sidebar{background:var(--admin-nav);color:var(--admin-nav-ink);scrollbar-color:var(--admin-accent) transparent}
+.admin-body .workspace-brand,.admin-body .workspace-brand strong,.admin-body .workspace-nav p,.admin-body .workspace-link,.admin-body .workspace-site{color:var(--admin-nav-ink)}
+.admin-body .workspace-brand small{color:var(--admin-nav-ink);opacity:.8}
+.admin-body .workspace-brand,.admin-body .workspace-site{border-color:color-mix(in srgb,var(--admin-nav-ink) 22%,transparent)}
+.admin-body .workspace-nav p{opacity:.85}
+.admin-body .workspace-link:hover{background:color-mix(in srgb,var(--admin-nav-ink) 10%,transparent);color:var(--admin-nav-ink)}
+.admin-body .workspace-link.is-active{background:var(--admin-accent);color:#fff;box-shadow:inset 3px 0 var(--admin-secondary)}
+.admin-body .admin-topbar{background:color-mix(in srgb,var(--admin-paper) 75%,white);border-color:var(--admin-border)}
+.admin-body .workspace-welcome{background:linear-gradient(120deg,var(--admin-footer),var(--admin-accent));color:#fff}
+.admin-body .workspace-welcome p,.admin-body .workspace-welcome .workspace-kicker{color:#fff;opacity:.95}
+.admin-body .workspace-kicker{color:var(--admin-accent)}
+.admin-body .btn-primary,.admin-body .btn-success{--bs-btn-color:white;--bs-btn-bg:var(--admin-accent);--bs-btn-border-color:var(--admin-accent);--bs-btn-hover-bg:var(--admin-hover);--bs-btn-hover-border-color:var(--admin-hover);--bs-btn-active-bg:var(--admin-hover);--bs-btn-active-border-color:var(--admin-hover);--bs-btn-disabled-bg:var(--admin-accent);--bs-btn-disabled-border-color:var(--admin-accent)}
+.admin-body .btn-outline-primary{--bs-btn-color:var(--admin-accent);--bs-btn-border-color:var(--admin-accent);--bs-btn-hover-color:white;--bs-btn-hover-bg:var(--admin-accent);--bs-btn-hover-border-color:var(--admin-accent);--bs-btn-active-color:white;--bs-btn-active-bg:var(--admin-hover);--bs-btn-active-border-color:var(--admin-hover)}
+.admin-body .form-check-input:checked{background-color:var(--admin-accent);border-color:var(--admin-accent)}
+.admin-body .form-control:focus,.admin-body .form-select:focus{border-color:var(--admin-accent);box-shadow:0 0 0 .2rem color-mix(in srgb,var(--admin-accent) 17%,transparent)}
+.admin-body :focus-visible{outline-color:var(--admin-accent)}
+.admin-body .workspace-sidebar :focus-visible{outline-color:var(--admin-nav-ink)}
+.admin-body .dashboard-bar.messages,.admin-body .dashboard-legend span+span i{background:var(--admin-secondary)}
+.admin-body .dashboard-value:nth-child(2){background:var(--admin-soft);color:var(--admin-accent);border:1px solid var(--admin-border)}
+.admin-body .comm-header,.admin-body .quote-detail-header{border-left-color:var(--admin-secondary)}
+.admin-body .comm-detail{--comm-accent:var(--admin-accent);--comm-ink:var(--admin-ink);--comm-muted:var(--admin-muted);--comm-border:var(--admin-border);--comm-surface:var(--admin-surface)}
+.admin-body .quote-detail{--quote-accent:var(--admin-accent);--quote-ink:var(--admin-ink);--quote-muted:var(--admin-muted)}
+/* Keep semantic statuses independent of branding. */
+.admin-body .status-new,.admin-body .status-accepted,.admin-body .status-responded,.admin-body .status-manual_sent,.admin-body .quote-state.saved,.admin-body .quote-status-accepted,.admin-body .quote-status-sent,.admin-body .mail-state.ready,.admin-body .comm-scan.clean,.admin-body .category-status:not(.inactive){background:#e2f0e6;color:#285c46}
+.admin-body .client-settings-panel{background:var(--admin-surface);border:1px solid var(--admin-border);border-radius:12px;padding:16px;margin:15px 0}

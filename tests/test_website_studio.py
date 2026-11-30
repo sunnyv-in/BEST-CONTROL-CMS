@@ -103,3 +103,20 @@ class WebsiteStudioTests(unittest.TestCase):
         self.assertIn("border-radius:999px",css)
         self.assertNotIn("-70vw",css)
         self.assertIn('data-color-for',settings)
+
+    def test_shared_admin_palette(self):
+        from app.services.website_settings import admin_palette
+        for key,colors in PALETTES.items():
+            actual=admin_palette(dict(DEFAULTS,theme=key))
+            self.assertEqual((actual["accent"],actual["nav"],actual["paper"]),colors)
+        actual=admin_palette(dict(DEFAULTS,theme="custom",accent_color="#244c79",navbar_color="#ffffff",secondary_color="#ffa500",footer_color="#16283b"))
+        self.assertEqual(actual["accent"],"#244c79")
+        self.assertEqual(actual["nav_ink"],"#111111")
+        self.assertEqual(actual["secondary"],"#ffa500")
+        self.assertEqual(actual["footer"],"#16283b")
+        self.assertEqual(admin_palette(dict(DEFAULTS,theme="custom",accent_color="red;display:none"))["accent"],PALETTES["forest"][0])
+        root=Path(__file__).resolve().parents[1]/"app"
+        layout=(root/"templates/admin/layout.html").read_text(encoding="utf-8")
+        self.assertIn("--admin-accent:{{ management_palette.accent }}",layout)
+        self.assertIn("css/admin/theme.css",layout)
+        self.assertIn("management_theme",(root/"admin/__init__.py").read_text(encoding="utf-8"))
