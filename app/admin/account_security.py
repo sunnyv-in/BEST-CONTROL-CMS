@@ -19,7 +19,8 @@ from app.admin.staff_enrollment import private_page, enrollment_transport
 from flask import current_app
 import secrets
 import smtplib
-from sqlalchemy import delete
+import time
+from sqlalchemy import delete, update
 
 class NewAccount(FlaskForm):
     username=StringField("Username",validators=[DataRequired(),Length(3,80),Regexp(r"^[A-Za-z0-9_.-]+$")])
@@ -70,16 +71,20 @@ def manage_accounts():
     form=NewAccount()
     if request.method=="POST":
         action=request.form.get("action")
+        if action not in ("create","disable","enable","role","invite","revoke_invite","email","remove"):
+            abort(400)
+        target_id=request.form.get("id",type=int)
+        retry=url_for("admin.manage_accounts",view="create") if action=="create" else url_for("admin.manage_accounts",member=target_id,view=action)
         if not FlaskForm().validate_on_submit():
             abort(400)
         password=request.form.get("owner_password","")
-        if not login_budget(current_user.username):
+        if not login_budget("owner-action:"+current_user.username):
             flash("Too many verification attempts. Try again later.","warning")
-            return redirect(url_for("admin.manage_accounts"))
+            return redirect(retry)
         if len(password)>256 or not current_user.check_password(password) or not consume_code(current_user,request.form.get("owner_otp","")):
             log_event("step_up_failed",current_user.id,"account management")
-            flash("Owner password or fresh authenticator code is incorrect.","danger")
-            return redirect(url_for("admin.manage_accounts"))
+            flash("Use your own owner password and a new code from your authenticator app. A code already used for login or another action cannot be reused.","danger")
+            return redirect(retry)
         if action=="create" and form.validate_on_submit():
             if form.username.data.lower().startswith("removed-"):
                 flash("This username prefix is reserved.","danger")
@@ -120,9 +125,11 @@ def manage_accounts():
                 except ValueError as exc:
                     db.session.rollback()
                     flash(str(exc),"danger")
+                    return redirect(retry)
                 except SQLAlchemyError:
                     db.session.rollback()
                     flash("Account update could not be saved. Check the email and retry.","danger")
+                    return redirect(retry)
                 else:
                     flash("Email corrected. Enable if needed and issue a new invitation." if action=="email" else "Employee login permanently removed. Business history retained.","success")
                 return redirect(url_for("admin.manage_accounts"))
@@ -136,20 +143,56 @@ def manage_accounts():
                 return redirect(url_for("admin.manage_accounts"))
             if action=="role":
                 role=request.form.get("role")
-                if role not in ("sales","catalogue"):
+                if role not in STAFF_ROLES:
                     abort(400)
-                admin.role=role
+                values={"role":role}
             else:
-                admin.is_active=action=="enable"
-            admin.auth_version+=1
-            db.session.execute(delete(StaffInvitation).where(StaffInvitation.admin_id==admin.id))
-            activity("account_"+action,f"admin_id={admin.id};role={admin.role}")
+                values={"is_active":action=="enable"}
+            # A stale enable or role change must never resurrect a removed account.
+            ident=admin.id
+            changed=db.session.execute(update(Admin).where(Admin.id==ident,Admin.role.in_(STAFF_ROLES),Admin.auth_version==admin.auth_version).values(**values,auth_version=Admin.auth_version+1).execution_options(synchronize_session=False))
+            if changed.rowcount!=1:
+                db.session.rollback()
+                flash("Account changed. Reload and try again.","danger")
+                return redirect(url_for("admin.manage_accounts"))
+            db.session.execute(delete(StaffInvitation).where(StaffInvitation.admin_id==ident))
+            activity("account_"+action,f"admin_id={ident}")
             db.session.commit()
             flash("Account updated. Existing sessions revoked.","success")
             return redirect(url_for("admin.manage_accounts"))
         if action!="create":
             abort(400)
-    return render_template("admin/security/accounts.html",form=form,accounts=Admin.query.filter(Admin.role!="removed").order_by(Admin.id).all(),roles=ROLES)
+    accounts=Admin.query.filter(Admin.role!="removed").order_by(Admin.id).all()
+    now=int(time.time())
+    pending={item.admin_id for item in StaffInvitation.query.filter(StaffInvitation.expires>now).all()
+             if item.attempts<5 and item.mfa_attempts<5}
+    def state(user):
+        if not user.is_active:
+            return "disabled"
+        if user.mfa_secret and user.email_verified_at:
+            return "ready"
+        return "invited" if user.id in pending else "pending"
+    states={user.id:state(user) for user in accounts}
+    counts={"all":len(accounts),"ready":sum(v=="ready" for v in states.values()),
+            "pending":sum(v in ("invited","pending") for v in states.values()),"disabled":sum(v=="disabled" for v in states.values())}
+    view=request.args.get("view","")
+    selected=None
+    if view in ("role","enable","disable","invite","revoke_invite","email","remove"):
+        selected=db.get_or_404(Admin,request.args.get("member",type=int) or 0)
+        if selected.role not in STAFF_ROLES or selected.id==current_user.id:
+            abort(403)
+    elif view not in ("","create"):
+        abort(404)
+    if request.method=="POST" and action=="create":
+        view="create"
+    search=request.args.get("q","").strip()[:120]
+    status=request.args.get("status","all")
+    if status not in counts:
+        status="all"
+    shown=[user for user in accounts if (not search or search.casefold() in " ".join((user.full_name,user.username,user.email)).casefold())
+           and (status=="all" or states[user.id]==status or status=="pending" and states[user.id]=="invited")]
+    return render_template("admin/security/accounts.html",form=form,accounts=shown,roles=ROLES,
+                           states=states,counts=counts,view=view,selected=selected,search=search,status=status)
 
 @admin_bp.route("/security/account",methods=["GET","POST"])
 @login_required

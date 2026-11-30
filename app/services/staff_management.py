@@ -29,9 +29,9 @@ def change_staff(admin,action,value):
             raise ValueError("Disable an enrolled account before changing email.")
         fields["email"]=address
     elif action=="remove":
-        if admin.is_active or value!=admin.username:
-            raise ValueError("Disable the account and type its exact username to confirm removal.")
-        disabled=True
+        if value!=admin.username:
+            raise ValueError("Confirm permanent removal of the selected employee.")
+        # Disable and retire atomically, including never-enrolled accounts.
         suffix=secrets.token_hex(16)
         fields.update(username="removed-"+suffix,email="removed-"+suffix+"@example.invalid",
                       full_name=f"Removed staff #{admin.id}",role="removed",is_active=False)

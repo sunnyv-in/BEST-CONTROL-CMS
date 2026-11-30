@@ -41,18 +41,20 @@ class StaffManagementTests(unittest.TestCase):
         self.assertIsNone(self.staff.mfa_secret)
         self.assertTrue(self.staff.is_active)
         self.assertTrue(issue(self.staff,1800)[0])
-    def test_removal_requires_disable_and_confirmation(self):
+    def test_removal_of_unenrolled_active_staff_requires_confirmation(self):
         ident=self.staff.id
-        with self.assertRaises(ValueError):
-            change_staff(self.staff,"remove","employee")
-        self.staff.is_active=False
+        token,otp=issue(self.staff,1800)
         db.session.commit()
+        proof=verify_email(token,otp,1800)
+        self.assertTrue(setup_key(proof,1800))
         with self.assertRaises(ValueError):
             change_staff(self.staff,"remove","wrong")
         change_staff(self.staff,"remove","employee")
         db.session.commit()
         self.assertEqual(self.staff.id,ident)
         self.assertEqual(self.staff.role,"removed")
+        self.assertIsNone(setup_key(proof,1800))
+        self.assertIsNone(db.session.get(StaffInvitation,ident))
         self.assertFalse(self.staff.is_active)
         self.assertNotEqual(self.staff.username,"employee")
         self.assertNotEqual(self.staff.email,"wrong@example.com")
@@ -79,3 +81,22 @@ class StaffManagementTests(unittest.TestCase):
             change_staff(self.staff,"email","other@example.com")
         with self.assertRaises(ValueError):
             change_staff(self.staff,"remove",self.staff.username)
+
+    def test_remove_disabled_and_enrolled_accounts(self):
+        from app.services.admin_mfa import enroll
+        import pyotp
+        enroll(self.staff,pyotp.random_base32(),-1,self.staff.email)
+        db.session.commit()
+        old=self.staff.get_id()
+        change_staff(self.staff,"remove","employee")
+        db.session.commit()
+        self.assertIsNone(load_user(old))
+        self.assertIsNone(self.staff.mfa_secret)
+        self.assertIsNone(self.staff.email_verified_at)
+        second=Admin(username="other",email="other@example.com",full_name="Other",role="catalogue",is_active=False)
+        second.set_password("another-password")
+        db.session.add(second)
+        db.session.commit()
+        change_staff(second,"remove","other")
+        db.session.commit()
+        self.assertEqual(second.role,"removed")
