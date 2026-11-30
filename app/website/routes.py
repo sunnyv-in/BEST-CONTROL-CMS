@@ -88,7 +88,13 @@ def home():
 def about():
     """About BEST CONTROL"""
 
-    return render_template("website/about.html", testimonials=public_items("testimonial"))
+    design=get_website_settings()
+    media=[item for item in public_items("gallery") if (item.category or "").strip().lower()!="client-logo"]
+    image=next((item for item in media if item.featured),media[0] if media else None)
+    certificates=[item for item in public_items("certificate") if not item.expiry_date or item.expiry_date>=datetime.now(timezone.utc).date()]
+    return render_template("website/about.html", testimonials=public_items("testimonial") if design["show_testimonials"] else [],
+                           about_image=image, about_gallery=[item for item in media if item!=image][:3],
+                           about_certificates=certificates[:4], about_clients=client_names(design))
 
 def public_products():
     return Product.query.join(Category).filter(
@@ -113,7 +119,11 @@ def products():
         query = query.filter(Category.slug == category)
     if industry:
         query = query.filter(Product.industries.any((Industry.slug == industry) & Industry.is_active.is_(True)))
-    pagination = query.order_by(Product.name, Product.id).paginate(
+    sort = request.args.get("sort", "name")
+    if sort not in ("name","featured","model"):
+        sort="name"
+    order={"name":(Product.name,Product.id),"featured":(Product.featured.desc(),Product.name,Product.id),"model":(Product.model_number,Product.name,Product.id)}[sort]
+    pagination = query.order_by(*order).paginate(
         page=page, per_page=12, error_out=True
     )
     categories = Category.query.filter_by(is_active=True).order_by(
@@ -121,7 +131,7 @@ def products():
     ).all()
     return render_template("website/products.html", pagination=pagination,
                            categories=categories, q=q, category=category,
-                           industries=active_industries(), industry=industry)
+                           industries=active_industries(), industry=industry, sort=sort)
 
 
 @website_bp.route("/products/<slug>")
@@ -286,8 +296,15 @@ def resources():
              Category.is_active.is_(True)).options(selectinload(ProductDocument.product)).order_by(
         Product.name, ProductDocument.display_order, ProductDocument.id).all()
     docs = [doc for doc in docs if valid_pdf(document_path(doc))]
-    return render_template("website/resources.html", catalogue=catalogue, documents=docs,
-                           gallery=public_items("gallery"), certificates=public_items("certificate"))
+    q=request.args.get("q","").strip()[:100]
+    total_documents=len(docs)
+    if q:
+        needle=q.casefold()
+        docs=[doc for doc in docs if needle in " ".join((doc.display_name or "",doc.product.name or "",doc.product.model_number or "")).casefold()]
+    return render_template("website/resources.html", catalogue=catalogue, documents=docs, resource_q=q,
+                           total_documents=total_documents,
+                           gallery=[item for item in public_items("gallery") if (item.category or "").strip().lower()!="client-logo"],
+                           certificates=public_items("certificate"))
 
 
 @website_bp.route("/resources/catalogue")
