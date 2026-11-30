@@ -116,6 +116,8 @@ def website_settings():
             if settings is None:
                 settings=WebsiteSettings(id=1)
                 db.session.add(settings)
+            from app.services.theme_library import theme_library
+            payload["custom_themes"]=theme_library(settings.payload)
             settings.payload=payload
             db.session.commit()
         except SQLAlchemyError:
@@ -124,4 +126,41 @@ def website_settings():
         else:
             flash("Website design and homepage settings saved.","success")
             return redirect(url_for("admin.website_settings"))
-    return render_template("admin/settings/website.html",form=form,palettes=PALETTES)
+    from app.services.theme_library import theme_library, current_colors
+    record=db.session.get(WebsiteSettings,1)
+    return render_template("admin/settings/website.html",form=form,palettes=PALETTES,
+                           theme_library=theme_library(record.payload if record else {}),
+                           active_colors=current_colors(get_website_settings()),theme_form=FlaskForm())
+
+
+@admin_bp.route("/settings/website/themes",methods=["POST"])
+@login_required
+def website_themes():
+    if not current_user.is_active:
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    from app.models.website_settings import WebsiteSettings
+    from app.services.website_settings import get_website_settings
+    from app.services.theme_library import change_library
+    action=request.form.get("action","")
+    try:
+        record=db.session.get(WebsiteSettings,1)
+        # Materialize current effective defaults while preserving existing metadata.
+        payload=dict(record.payload or {}) if record else {}
+        payload.update(get_website_settings())
+        payload["client_section_v2"]=True
+        updated=change_library(payload,action,request.form)
+        if record is None:
+            record=WebsiteSettings(id=1)
+            db.session.add(record)
+        record.payload=updated
+        db.session.commit()
+    except ValueError as exc:
+        flash(str(exc),"danger")
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Unable to save theme. Please try again.","danger")
+    else:
+        flash({"save":"Custom theme created and applied.","apply":"Saved theme applied.","delete":"Saved theme removed. Active colors are unchanged."}[action],"success")
+    return redirect(url_for("admin.website_settings",_anchor="theme-library"))

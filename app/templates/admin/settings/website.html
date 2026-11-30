@@ -4,6 +4,7 @@
 <div class="site-settings-admin">
 <div class="comm-navigation"><a class="btn btn-outline-primary" href="{{ url_for('admin.company_settings') }}"><i class="bi bi-arrow-left"></i> Company settings</a><a class="btn btn-outline-primary" href="{{ url_for('website.home') }}" target="_blank" rel="noopener">Preview public website <i class="bi bi-box-arrow-up-right"></i></a></div>
 <section class="workspace-welcome"><div><p class="workspace-kicker">SETTINGS / WEBSITE STUDIO</p><h1>Website design &amp; homepage</h1><p>Manage the shared website and CMS theme, homepage content and announcements.</p></div><i class="bi bi-palette fs-1"></i></section>
+{% include "admin/settings/_theme_library.html" %}
 <form method="post">{{ form.hidden_tag() }}
 {% macro field(f,cls="form-control") %}<div class="mb-3">{{ f.label(class="form-label fw-semibold") }}{{ f(class=cls) }}{% for error in f.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endmacro %}
 {% macro toggle(f) %}<label class="settings-toggle">{{ f(class="form-check-input") }}<span>{{ f.label.text }}</span></label>{% for error in f.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}{% endmacro %}
