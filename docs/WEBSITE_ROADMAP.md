@@ -76,3 +76,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Final quotation polish: owner reported issue/send workflow working. Bordered A4 terms, financial breakdown and market notice; hosted email logo configuration with text fallback. Full automated and browser acceptance, privacy notice, private technical attachments, upload audit, restore drill, security and deployment remain launch gates. Do not infer launch readiness from quotation testing alone.
 
 - Business overview with live request/quotation metrics and activity, independent public website design settings, scheduled homepage banners, approved client names and richer homepage sections, and wider quotation form with contact panel (implemented; migration bc2026113010 and browser acceptance pending). Security, policies, upload audit, restore and production launch remain pending.
+
+- Homepage flow refinement: detached floating non-sticky navbar, first-screen hero, separate automatically advancing product range, increased section spacing and normal vertical browsing (code committed; owner browser review pending). Complete public content and security/release gates next.

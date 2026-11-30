@@ -1,9 +1,9 @@
 {% from "components/industrial_icons.html" import icon %}
-<section class="industrial-hero">
+<section class="industrial-hero" aria-labelledby="homepage-heading">
   <div class="container industrial-hero-inner">
     <div class="industrial-hero-copy">
       <p class="eyebrow">TRANSFORMER MANUFACTURING</p>
-      <h1>{{ site_design.hero_title }} <span>{{ site_design.hero_highlight }}</span></h1>
+      <h1 id="homepage-heading">{{ site_design.hero_title }} <span>{{ site_design.hero_highlight }}</span></h1>
       <p class="industrial-lead">{{ company.hero_intro if company and company.hero_intro else "Industrial and custom transformers for control panels, automation, OEM and special applications." }}</p>
       <div class="hero-buttons"><a class="btn btn-primary" href="{{ url_for(hero_endpoint) }}">{{ icon('box',18) }} {{ site_design.hero_cta_text }} →</a><a class="btn btn-outline" href="{{ url_for('website.request_quote' if hero_endpoint!='website.request_quote' else 'website.products') }}">{{ icon('clipboard',18) }} {{ 'Request a quotation' if hero_endpoint!='website.request_quote' else 'Explore products' }}</a></div>
       <div class="industrial-benefits">
@@ -20,4 +20,5 @@
       {% if showcase|default([])|length>1 %}<div class="industrial-thumbnails" data-carousel-controls hidden>{% for slide in showcase %}<button type="button" data-thumb="{{ loop.index0 }}" aria-label="Show {{ slide.name }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><img src="{{ slide.url }}" alt="" loading="lazy"></button>{% endfor %}<button type="button" class="industrial-pause" data-pause aria-label="Pause rotation">Ⅱ</button></div>{% endif %}
     </div>
   </div>
+  {% if site_design.show_products and featured_products %}<a class="hero-scroll-link" href="#home-products"><span aria-hidden="true">↓</span> Explore our product range</a>{% elif site_design.show_about %}<a class="hero-scroll-link" href="#home-capabilities"><span aria-hidden="true">↓</span> Explore our capabilities</a>{% endif %}
 </section>

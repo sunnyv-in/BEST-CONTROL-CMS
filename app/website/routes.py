@@ -42,9 +42,10 @@ website_bp = Blueprint(
 def home():
     """Homepage"""
 
-    featured = public_products().options(selectinload(Product.gallery)).filter(
-        Product.featured.is_(True)
-    ).order_by(Product.name, Product.id).limit(4).all()
+    # A bounded, featured-first range provides enough real cards to rotate.
+    featured = public_products().options(selectinload(Product.gallery)).order_by(
+        Product.featured.desc(), Product.name, Product.id
+    ).limit(12).all()
     design=get_website_settings()
     # Only genuine transparent-background product photos qualify for the hero.
     from pathlib import Path
@@ -60,11 +61,6 @@ def home():
                  href=url_for("website.product_detail",slug=product.slug))
             for product,image in select_showcase(candidates,root,chosen)]
     fallback_showcase=transparent_photo(Path(current_app.static_folder)/"images"/"transformer.png")
-    # Fill available range slots with other actual published products, never fake cards.
-    if len(featured)<4:
-        extra=public_products().options(selectinload(Product.gallery)).filter(
-            Product.id.notin_([p.id for p in featured])).order_by(Product.name,Product.id).limit(4-len(featured)).all()
-        featured.extend(extra)
     gallery=public_items("gallery") if (design["show_gallery"] or design["hero_media_id"] or design["cta_media_id"] or design["banner_media_id"] or design["show_clients"]) else []
     approved_media={item.id:item for item in gallery}
     certificates=public_items("certificate") if design["show_certificates"] else []
