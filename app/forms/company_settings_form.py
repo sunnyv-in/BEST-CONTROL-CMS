@@ -23,7 +23,7 @@ class CompanySettingsForm(FlaskForm):
     factory_address = TextAreaField("Factory address", filters=[strip], validators=[Optional(), Length(max=500)])
     business_hours = StringField("Business hours", filters=[strip], validators=[Optional(), Length(max=150)])
     hero_intro = TextAreaField("Homepage introduction", filters=[strip], validators=[Optional(), Length(max=240)])
-    about_text = TextAreaField("Company overview", filters=[strip], validators=[Optional(), Length(max=5000)])
+    about_text = TextAreaField("Company overview / Our Story", filters=[strip], validators=[Optional(), Length(max=5000)])
 
     def validate_whatsapp_number(self, field):
         if field.data:

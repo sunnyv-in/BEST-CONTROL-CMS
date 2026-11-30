@@ -1,16 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Industries | BEST CONTROL{% endblock %}
+{% from "components/industrial_icons.html" import icon %}
+{% from "components/industry_visual.html" import industry_visual %}
+{% block title %}Industries &amp; Applications | BEST CONTROL Transformers{% endblock %}
+{% block meta_description %}Explore BEST CONTROL transformer solutions by industry, including published applications and custom technical enquiries.{% endblock %}
 {% block content %}
-<section class="catalogue container">
-  <p class="eyebrow">INDUSTRIES &amp; APPLICATIONS</p>
-  <div class="catalogue-heading"><div><h1>Power for your application.</h1><p>Explore transformers by the industry they serve.</p></div></div>
-  <div class="catalogue-grid industry-grid">
-    {% for item in industries %}
-    <article class="catalogue-card"><a href="{{ url_for('website.industry_detail', slug=item.slug) }}">
-      {% if item.image %}<img src="{{ url_for('static', filename='uploads/industries/' ~ item.image) }}" alt="{{ item.name }}" loading="lazy">{% else %}<div class="industry-placeholder" aria-hidden="true">↗</div>{% endif %}
-      <div class="catalogue-card-body"><h2>{{ item.name }}</h2>{% if item.description %}<p class="card-description">{{ item.description|truncate(120, false, '…', 0) }}</p>{% endif %}<div class="catalogue-card-bottom"><span>Explore industry</span><span aria-hidden="true">↗</span></div></div>
-    </a></article>
-    {% else %}<div class="empty-state"><h2>Industry information coming soon</h2><a class="text-link" href="{{ url_for('website.products') }}">Browse all transformers ↗</a></div>{% endfor %}
-  </div>
-</section>
+<div class="container bc-inner-page bc-industries">
+<nav class="bc-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('website.home') }}">Home</a><span>/</span><span aria-current="page">Industries</span></nav>
+<header class="bc-industry-header"><div><p class="bc-kicker">INDUSTRIES &amp; APPLICATIONS</p><h1>Power for your application.</h1><p class="bc-lead">Explore transformer solutions by industry and find a configuration for your equipment.</p></div><a class="btn btn-outline" href="{{ url_for('website.products') }}">Browse all products →</a></header>
+<div class="bc-industry-grid">{% for item in industries %}<article class="bc-industry-card"><a href="{{ url_for('website.industry_detail',slug=item.slug) }}">{{ industry_visual(item) }}<div class="bc-industry-copy"><div class="bc-industry-meta"><span>APPLICATION / {{ '%02d'|format(loop.index) }}</span>{% set count=industry_counts.get(item.id,0) if industry_counts is defined else 0 %}{% if count %}<span>{{ count }} {{ 'product' if count==1 else 'products' }}</span>{% endif %}</div><h2>{{ item.name }}</h2><p>{{ item.description|truncate(150,false,'…',0) if item.description else 'Explore related transformer models or discuss your application with our team.' }}</p><div class="bc-industry-link">Explore industry <span aria-hidden="true">→</span></div></div></a></article>{% else %}<div class="empty-state"><h2>Industry information coming soon</h2><p>Browse our product catalogue or share your specific application.</p><a class="btn btn-outline" href="{{ url_for('website.products') }}">Browse products →</a></div>{% endfor %}</div>
+<section class="bc-industry-support"><div><p class="bc-kicker">APPLICATION ENGINEERING</p><h2>Every application starts with the right requirements.</h2><p>Share your operating conditions and specifications so we can discuss a suitable transformer.</p></div><div>{% for glyph,title,desc in [('bolt','Electrical requirements','Voltage, frequency and load'),('machine','Installation requirements','Dimensions and mounting'),('clipboard','Project requirements','Quantity, drawings and delivery')] %}<article><span class="bc-icon">{{ icon(glyph,24) }}</span><div><h3>{{ title }}</h3><p>{{ desc }}</p></div></article>{% endfor %}</div></section>
+<section class="bc-bottom-cta"><div><p class="bc-kicker">CUSTOM TRANSFORMERS</p><h2>Can't find your application?</h2><p>Send your technical specifications or drawings to our team.</p></div><a class="btn industrial-secondary" href="{{ url_for('website.request_quote') }}">Request a quotation →</a></section>
+</div>
 {% endblock %}

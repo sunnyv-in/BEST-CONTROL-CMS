@@ -171,7 +171,14 @@ def active_industries():
 
 @website_bp.route("/industries")
 def industries():
-    return render_template("website/industries.html", industries=active_industries())
+    industries=active_industries()
+    from sqlalchemy import func
+    from app.models.product_industry import product_industries
+    counts=dict(db.session.query(product_industries.c.industry_id,func.count(Product.id))
+                .join(Product,Product.id==product_industries.c.product_id).join(Category,Product.category_id==Category.id)
+                .filter(Product.published.is_(True),Category.is_active.is_(True))
+                .group_by(product_industries.c.industry_id).all())
+    return render_template("website/industries.html", industries=industries,industry_counts=counts)
 
 @website_bp.route("/industries/<slug>")
 def industry_detail(slug):
@@ -198,6 +205,9 @@ def request_quote():
         product = next((p for p in products if p.slug == request.args.get("product")), None)
         form.product_id.data = product.id if product else 0
         form.enquiry_type.data = "existing" if product else "custom"
+        application=request.args.get("application","").strip()[:150]
+        if application:
+            form.application.data=application
         if request.args.get("purpose") == "documents":
             form.additional_requirements.data = "Please share the product datasheet and available technical documents."
     if form.validate_on_submit():
@@ -251,7 +261,9 @@ def request_too_large(error):
 @website_bp.context_processor
 def public_company_context():
     design=get_website_settings()
-    return {"company": company_settings(),"site_design":design,"site_palette":palette(design),"site_colors":design_colors(design)}
+    from app.services.business_discovery import discovery_context
+    company=company_settings()
+    return {"company":company,"site_design":design,"site_palette":palette(design),"site_colors":design_colors(design),**discovery_context(company)}
 
 
 @website_bp.route("/contact", methods=["GET", "POST"])
@@ -337,7 +349,7 @@ def robots():
     origin = public_origin(current_app)
     if not production_mode() or not origin:
         return Response("User-agent: *\nDisallow: /\n", mimetype="text/plain")
-    return Response("User-agent: *\nDisallow: /admin/\nDisallow: /static/uploads/\nSitemap: " + origin + "/sitemap.xml\n",
+    return Response("User-agent: *\nDisallow: /admin/\nDisallow: /static/uploads/\nAllow: /static/uploads/products/\nAllow: /static/uploads/industries/\nSitemap: " + origin + "/sitemap.xml\n",
                     mimetype="text/plain")
 
 

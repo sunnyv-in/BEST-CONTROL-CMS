@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% from "components/product_card.html" import product_card %}
+{% from "components/industry_visual.html" import industry_visual %}
 {% block title %}{{ industry.meta_title or (industry.name ~ ' | BEST CONTROL') }}{% endblock %}
 {% block meta_description %}{{ industry.meta_description or industry.description or industry.name }}{% endblock %}
 {% block content %}
-<section class="catalogue container">
+<section class="catalogue container bc-inner-page bc-industry-detail">
   <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('website.home') }}">Home</a><span>/</span><a href="{{ url_for('website.industries') }}">Industries</a><span>/</span><span aria-current="page">{{ industry.name }}</span></nav>
-  <div class="industry-intro"><div><p class="eyebrow">INDUSTRY SOLUTIONS</p><h1>{{ industry.name }}</h1>{% if industry.description %}<p>{{ industry.description }}</p>{% endif %}</div>{% if industry.image %}<img src="{{ url_for('static', filename='uploads/industries/' ~ industry.image) }}" alt="{{ industry.name }}">{% endif %}</div>
+  <div class="bc-industry-detail-hero"><div><p class="bc-kicker">INDUSTRY SOLUTIONS</p><h1>{{ industry.name }}</h1><p class="bc-lead">{{ industry.description or 'Explore transformer models for this application and discuss your technical requirements with our team.' }}</p><div class="bc-actions"><a class="btn btn-primary" href="{{ url_for('website.request_quote',application=industry.name) }}">Discuss your requirements →</a><a class="btn btn-outline" href="{{ url_for('website.industries') }}">All industries</a></div></div>{{ industry_visual(industry) }}</div>
   <div class="section-heading"><h2>Transformers for {{ industry.name }}</h2><span class="result-count">{{ pagination.total }} products</span></div>
   <div class="catalogue-grid">{% for product in pagination.items %}{{ product_card(product) }}{% else %}<div class="empty-state"><h2>No products assigned yet</h2><a class="text-link" href="{{ url_for('website.products') }}">Browse all transformers ↗</a></div>{% endfor %}</div>
   {% if pagination.pages > 1 %}<nav class="catalogue-pagination" aria-label="Product pages">{% if pagination.has_prev %}<a href="{{ url_for('website.industry_detail', slug=industry.slug, page=pagination.prev_num) }}">← Previous</a>{% endif %}<span>{{ pagination.page }} / {{ pagination.pages }}</span>{% if pagination.has_next %}<a href="{{ url_for('website.industry_detail', slug=industry.slug, page=pagination.next_num) }}">Next →</a>{% endif %}</nav>{% endif %}
+<section class="bc-bottom-cta"><div><p class="bc-kicker">APPLICATION SUPPORT</p><h2>Need a different configuration?</h2><p>Share your specifications with our engineering and sales team.</p></div><a class="btn industrial-secondary" href="{{ url_for('website.request_quote',application=industry.name) }}">Request quotation →</a></section>
 </section>
 {% endblock %}

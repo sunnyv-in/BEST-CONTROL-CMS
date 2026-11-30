@@ -6,6 +6,8 @@
   <title>{% block title %}BEST CONTROL{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}BEST CONTROL manufactures transformers for industrial and OEM applications.{% endblock %}">
   {% block social_meta %}{% endblock %}
+  {% if canonical_url|default(None) %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
+  {% if organization_schema|default(None) %}<script type="application/ld+json">{{ organization_schema|tojson }}</script>{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}">
