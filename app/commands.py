@@ -25,6 +25,8 @@ def register_commands(app):
 
         if not 12 <= len(password) <= 128:
             raise click.ClickException("Use a password of 12–128 characters.")
+        if username.lower().startswith("removed-"):
+            raise click.ClickException("This username prefix is reserved.")
         existing = Admin.query.filter_by(username=username).first()
 
         if existing:
@@ -78,7 +80,7 @@ def register_commands(app):
         if len(password) < 12:
             raise click.ClickException("Use at least 12 characters.")
         admin = Admin.query.filter_by(username=username).first()
-        if admin is None:
+        if admin is None or admin.role not in ("owner","sales","catalogue"):
             raise click.ClickException("Admin not found.")
         admin.set_password(password)
         db.session.commit()
@@ -172,7 +174,7 @@ def register_commands(app):
         if not security_ready():
             raise click.ClickException("Configure a strong SECRET_KEY and a separate ADMIN_MFA_KEY in the private environment first.")
         admin=Admin.query.filter_by(username=username).first()
-        if not admin or not admin.is_active:
+        if not admin or not admin.is_active or admin.role not in ("owner","sales","catalogue"):
             raise click.ClickException("Active account not found.")
         if not mail_ready():
             raise click.ClickException("SMTP must be configured for email ownership verification.")
