@@ -87,3 +87,9 @@ Owner-requested roadmap: finish remaining website content, local acceptance and 
 - [ ] Run Lighthouse on key public pages on mobile and desktop; review performance, accessibility, best practices and SEO, then retest after fixes.
 - [ ] Build relevant, legitimate backlinks through business partners, industry directories and trade associations; avoid paid link schemes or spam.
 - [ ] Complete ongoing technical/on-page SEO and AEO (answer engine optimization): accurate business identity, useful application content, metadata, internal links, appropriate structured data, Google Business Profile/Maps, Bing Webmaster Tools and public AI crawler access. No ranking, indexing or AI citation guarantees.
+
+### Source security hardening
+- Public contact and quotation request bodies are bounded before global CSRF parsing. Public form POSTs share a persistent per-IP budget (12 per 15-minute window), separate from account login throttling. Cookie resets do not reset it. Edge limits, bot controls and trusted proxy handling remain necessary; shared NATs may share the budget.
+- Production rejects insecure requests, including public endpoints; configure the HTTPS reverse proxy to redirect HTTP and convey the scheme only through a trusted connection.
+- New admin image uploads, including raw product gallery fields and company media replacements, require a supported extension matching a decodable, bounded single-frame image. Certificate PDFs receive basic header/EOF checks. Animated images are no longer accepted for new uploads. This is not malware scanning or a review of existing assets.
+- Verify actual browser uploads, contact/enquiry workflows, and HTTPS handling on deployment. Do not mark the full security audit complete solely from unit tests.

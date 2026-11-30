@@ -16,6 +16,7 @@ from werkzeug.utils import secure_filename
 from app.admin import admin_bp
 from app.extensions import db
 from app.models import CompanyMedia
+from app.utils.file_upload import save_uploaded_file
 
 
 # ==========================================
@@ -170,49 +171,7 @@ def create_company_media():
                 "admin/company_media/create.html"
             )
 
-        # ------------------------------
-        # Create Upload Directory
-        # ------------------------------
-
-        upload_folder = os.path.join(
-            current_app.static_folder,
-            "uploads",
-            "company_media",
-        )
-
-        os.makedirs(
-            upload_folder,
-            exist_ok=True,
-        )
-
-        # ------------------------------
-        # Generate Safe Unique Filename
-        # ------------------------------
-
-        original_filename = secure_filename(
-            file.filename
-        )
-
-        extension = (
-            original_filename
-            .rsplit(".", 1)[1]
-            .lower()
-        )
-
-        filename = (
-            f"{uuid.uuid4().hex}.{extension}"
-        )
-
-        file_path = os.path.join(
-            upload_folder,
-            filename,
-        )
-
-        # ------------------------------
-        # Save Physical File
-        # ------------------------------
-
-        file.save(file_path)
+        filename = save_uploaded_file(file, "company_media")
 
         # ------------------------------
         # Create Database Record
@@ -318,44 +277,8 @@ def edit_company_media(id):
 
         if uploaded_file and uploaded_file.filename:
 
-            from werkzeug.utils import secure_filename
-
-            filename = secure_filename(
-                uploaded_file.filename
-            )
-
-            upload_folder = os.path.join(
-                "app",
-                "static",
-                "uploads",
-                "company_media",
-            )
-
-            os.makedirs(
-                upload_folder,
-                exist_ok=True,
-            )
-
-            # Generate a unique filename
-            import uuid
-
-            extension = os.path.splitext(
-                filename
-            )[1].lower()
-
-            new_filename = (
-                f"{uuid.uuid4().hex}{extension}"
-            )
-
-            new_file_path = os.path.join(
-                upload_folder,
-                new_filename,
-            )
-
-            # Save new image
-            uploaded_file.save(
-                new_file_path
-            )
+            new_filename = save_uploaded_file(uploaded_file, "company_media")
+            upload_folder = os.path.join(current_app.static_folder, "uploads", "company_media")
 
             # Delete old image
             if media.file:

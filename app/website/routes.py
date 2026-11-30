@@ -191,10 +191,10 @@ def industry_detail(slug):
 
 @website_bp.route("/request-quote", methods=["GET", "POST"])
 def request_quote():
-    # Bound the multipart request before Flask-WTF parses the form.
-    if request.method == "POST":
-        request.max_content_length = min(request.max_content_length or QUOTE_REQUEST_MAX_BYTES, QUOTE_REQUEST_MAX_BYTES)
-        request.max_form_parts = 64
+    # Application-level limits are set before global CSRF parsing.
+    # Keep the same limits for isolated blueprint-only applications.
+    from app.services.public_form_security import bound_public_form
+    bound_public_form()
     attachment_error = None
     products = public_products().order_by(Product.name, Product.id).all()
     form = QuoteRequestForm()

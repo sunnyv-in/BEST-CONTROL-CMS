@@ -45,8 +45,8 @@ def create_app():
         return response
 
     @app.before_request
-    def require_secure_admin_transport():
-        if production_mode() and request.path.startswith("/admin") and not request.is_secure:
+    def require_secure_transport():
+        if production_mode() and not request.is_secure:
             abort(403)
 
     # Legacy document URLs must never bypass document approval.
@@ -65,9 +65,14 @@ def create_app():
             )) and not (current_user.is_authenticated and current_user.role in ("owner","catalogue")):
                 abort(404)
 
+    # Set endpoint-specific limits before CSRFProtect reads request.form.
+    from app.services.public_form_security import bound_public_form, throttle_public_form
+    app.before_request(bound_public_form)
+
     # Enforce CSRF on every state-changing request, including legacy raw forms.
     from flask_wtf.csrf import CSRFProtect
     CSRFProtect(app)
+    app.before_request(throttle_public_form)
 
     # Initialize Extensions
     db.init_app(app)
