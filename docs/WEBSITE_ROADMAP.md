@@ -70,3 +70,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Communication workspace: searchable inboxes, status counts, dedicated customer detail view and internal notes separate from replies. Consent timestamps added for new quotation requests; legacy consent timestamps remain unknown. Existing records are not automatically emailed. SMTP accepted does not mean delivered. No secrets stored in database or Git.
 
 - Initial release checks: production HTTPS domain/strong secret/review confirmation gate, secure cookies, noindex development and admin, sitemap and robots.txt, local SQLite+uploads backup command, admin password reset CLI. Remaining launch blockers: data and Git history audit, restore drill, automated/browser tests, privacy notice, production hosting and official accounts. These checks do not constitute a complete security audit.
+
+- Refine commercial quotation editor: explicit tax treatment, preserved GST inputs, live pricing preview and branded A4 PDF. Re-enter GST rates lost in older drafts. Local acceptance pending.

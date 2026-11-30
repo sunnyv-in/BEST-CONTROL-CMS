@@ -1,52 +1,132 @@
-"""Render a private commercial quotation from its saved snapshot."""
+"""Compact branded A4 quotations rendered from saved commercial data."""
 from io import BytesIO
+from pathlib import Path
+from decimal import Decimal
 from xml.sax.saxutils import escape
 from reportlab.lib import colors
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.enums import TA_RIGHT
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.utils import ImageReader
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
+
+GREEN = colors.HexColor("#285c46")
+INK = colors.HexColor("#202b27")
+MUTED = colors.HexColor("#53675c")
+LINE = colors.HexColor("#d9e3dc")
+PALE = colors.HexColor("#edf4ef")
+LOGO = Path(__file__).resolve().parents[1] / "static" / "images" / "logo-icon.png"
+
+def inr(value):
+    return f"{Decimal(str(value)):,.2f}"
 
 def quotation_pdf(quote):
     p = quote.payload
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=36, rightMargin=36,
-                            topMargin=36, bottomMargin=40, title=quote.number)
-    styles = getSampleStyleSheet()
-    styles.add(ParagraphStyle(name="Cell", fontName="Helvetica", fontSize=8.5, leading=11))
-    styles.add(ParagraphStyle(name="Money", parent=styles["Cell"], alignment=TA_RIGHT))
-    def para(value, style="BodyText"):
-        return Paragraph(escape(str(value or "")).replace("\n", "<br/>"), styles[style])
-    story = [para("BEST CONTROL", "Title"), para("WE KNIT THE POWER"),
-             para("COMMERCIAL QUOTATION" + (" — DRAFT / NOT ISSUED" if quote.status == "draft" else ""), "Heading2"),
-             para(f"{quote.number} | Enquiry BC-{quote.enquiry_id:06d}"),
-             para(f"Issued: {quote.issued_at.date().isoformat() if quote.issued_at else 'Not issued'} | Valid until: {p['valid_until']}"),
-             Spacer(1, 10)]
-    seller = p["seller"]
-    customer = p["customer"]
-    story += [para("Supplier", "Heading3"), para(seller.get("address")), para(seller.get("email")),
-              para(seller.get("phone")), para("GSTIN: " + seller["gstin"]) if seller.get("gstin") else Spacer(1, 1),
-              para("Prepared for", "Heading3"), para(customer["name"]), para(customer.get("company")),
-              para(customer["email"]), para(customer.get("address")), para("GSTIN: " + customer["gstin"]) if customer.get("gstin") else Spacer(1, 1),
-              Spacer(1, 12)]
-    header = ["Item / model / HSN", "Qty", "Unit INR", "Disc %", "GST %", "Total INR"]
-    data = [[para(h, "Cell") for h in header]]
-    for item in p["items"]:
-        desc = "\n".join(filter(None, [item["description"], item["model"], "HSN " + item["hsn"] if item["hsn"] else ""]))
-        data.append([para(desc,"Cell"), para(item["quantity"],"Money"), para(item["unit_price"],"Money"),
-                     para(item["discount"],"Money"), para(item["gst"],"Money"), para(item["total"],"Money")])
-    table = Table(data, colWidths=[182,44,83,47,47,120], repeatRows=1, hAlign="LEFT")
-    table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),colors.HexColor("#dcebe1")),
-        ("VALIGN",(0,0),(-1,-1),"TOP"),("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,colors.HexColor("#f5f7f5")]),
-        ("LINEBELOW",(0,0),(-1,-1),0.3,colors.HexColor("#cdd9d0")),("TOPPADDING",(0,0),(-1,-1),8),
-        ("BOTTOMPADDING",(0,0),(-1,-1),8)]))
-    story += [table,Spacer(1,12)]
-    for label, key in [("Subtotal","subtotal"),("Discount","discount_total"),("Taxable amount","taxable_total"),
-                       ("CGST","cgst"),("SGST","sgst"),("IGST","igst"),("Grand total (INR)","total")]:
-        story.append(para(f"{label}: INR {p[key]}", "Heading3" if key=="total" else "BodyText"))
-    for label, key in [("Payment terms","payment_terms"),("Delivery terms","delivery_terms"),("Additional terms","notes")]:
+                            topMargin=98, bottomMargin=48, title=quote.number,
+                            author="BEST CONTROL")
+    styles = {}
+    for name, font, size, leading, color, align in [
+        ("body","Helvetica",9,12,INK,0),
+        ("small","Helvetica",8,10.5,MUTED,0),
+        ("label","Helvetica-Bold",8,11,GREEN,0),
+        ("bold","Helvetica-Bold",10,13,INK,0),
+        ("cell","Helvetica",8,10.5,INK,0),
+        ("number","Helvetica",8,10.5,INK,TA_RIGHT),
+        ("head","Helvetica-Bold",7.5,10,colors.white,0),
+        ("total","Helvetica-Bold",11,14,colors.white,TA_RIGHT),
+        ("total_label","Helvetica-Bold",10,14,colors.white,0),
+    ]:
+        styles[name] = ParagraphStyle(name, fontName=font, fontSize=size, leading=leading,
+                                      textColor=color, alignment=align, splitLongWords=1)
+    def para(value, style="body"):
+        return Paragraph(escape(str(value if value is not None else "")).replace("\n","<br/>"), styles[style])
+    def block(label, data, name):
+        values = [para(label,"label"),para(name,"bold")]
+        for val in data:
+            if val:
+                values.append(para(val))
+        return values
+    seller, customer = p["seller"],p["customer"]
+    mode = {"none":"No GST charged","intra":"Intra-state / CGST + SGST","inter":"Inter-state / IGST"}.get(p["tax_mode"],p["tax_mode"])
+    meta = Table([[para("ENQUIRY","label"),para("ISSUED","label"),para("VALID UNTIL","label"),para("TAX TREATMENT","label")],
+                  [para(f"BC-{quote.enquiry_id:06d}"),para(quote.issued_at.date().isoformat() if quote.issued_at else "Not issued"),
+                   para(p["valid_until"]),para(mode)]],colWidths=[100,100,105,206])
+    meta.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),PALE),("VALIGN",(0,0),(-1,-1),"TOP"),
+                              ("TOPPADDING",(0,0),(-1,0),8),("BOTTOMPADDING",(0,-1),(-1,-1),8)]))
+    parties = Table([[block("SUPPLIER",[seller.get("address"),"GSTIN: "+seller["gstin"] if seller.get("gstin") else "",
+                         seller.get("email"),seller.get("phone")],"BEST CONTROL"),
+                      block("PREPARED FOR",[customer.get("company"),customer.get("address"),
+                         "GSTIN: "+customer["gstin"] if customer.get("gstin") else "",customer.get("email"),customer.get("phone")],customer.get("name",""))]],
+                    colWidths=[255.5,255.5])
+    parties.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"TOP"),("BOX",(0,0),(-1,-1),0.5,LINE),
+                                  ("LINEAFTER",(0,0),(0,0),0.5,LINE),("LEFTPADDING",(0,0),(-1,-1),10),
+                                  ("TOPPADDING",(0,0),(-1,-1),9),("BOTTOMPADDING",(0,0),(-1,-1),9)]))
+    story=[meta,Spacer(1,10),parties,Spacer(1,14),para("PRODUCT & PRICING DETAILS","label"),Spacer(1,5)]
+    header=["#","Description / Model / HSN","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
+    data=[[para(h,"head") for h in header]]
+    for index,item in enumerate(p["items"],1):
+        desc="\n".join(filter(None,[item["description"],item.get("model"),"HSN "+item["hsn"] if item.get("hsn") else ""]))
+        data.append([para(index,"cell"),para(desc,"cell"),para(item["quantity"],"number"),
+                     para(inr(item["unit_price"]),"number"),para(item["discount"],"number"),
+                     para(inr(item["taxable"]),"number"),para(item["gst"],"number"),para(inr(item["total"]),"number")])
+    table=Table(data,colWidths=[23,167,32,64,38,65,39,83],repeatRows=1,hAlign="LEFT")
+    table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),GREEN),("VALIGN",(0,0),(-1,-1),"TOP"),
+                              ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
+                              ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("LEFTPADDING",(0,0),(-1,-1),4),
+                              ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),7),
+                              ("BOTTOMPADDING",(0,0),(-1,-1),7)]))
+    story += [table,Spacer(1,10)]
+    total_rows=[]
+    for label,key in [("Subtotal","subtotal"),("Discount","discount_total"),("Taxable amount","taxable_total"),
+                      ("CGST","cgst"),("SGST","sgst"),("IGST","igst")]:
+        total_rows.append([para(label,"small"),para(inr(p[key]),"number")])
+    total_rows.append([para("TOTAL (INR)","total_label"),para(inr(p["total"]),"total")])
+    totals=Table(total_rows,colWidths=[145,115],hAlign="RIGHT")
+    totals.setStyle(TableStyle([("LINEBELOW",(0,0),(-1,-2),0.3,LINE),("BACKGROUND",(0,-1),(-1,-1),GREEN),
+                                ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4)]))
+    story += [KeepTogether([totals]),Spacer(1,11),para("COMMERCIAL TERMS","label"),Spacer(1,4)]
+    for label,key in [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]:
         if p.get(key):
-            story += [para(label,"Heading3"),para(p[key])]
-    story += [Spacer(1,10),para("This is a quotation, not a tax invoice.")]
-    doc.build(story)
+            story += [para(label,"bold"),para(p[key]),Spacer(1,5)]
+    story += [KeepTogether([Spacer(1,14),para("For BEST CONTROL","label"),Spacer(1,18),para("Authorized signatory","small")])]
+    def page(canvas, doc):
+        w,h=A4
+        canvas.saveState()
+        canvas.setFillColor(GREEN)
+        canvas.rect(36,h-83,w-72,2,fill=1,stroke=0)
+        left=36
+        if LOGO.is_file():
+            try:
+                image=ImageReader(str(LOGO))
+                iw,ih=image.getSize()
+                scale=min(42/iw,42/ih)
+                canvas.drawImage(image,left,h-65,width=iw*scale,height=ih*scale,mask="auto")
+                left+=50
+            except (OSError,ValueError):
+                pass
+        canvas.setFillColor(INK)
+        canvas.setFont("Helvetica-Bold",18)
+        canvas.drawString(left,h-42,"BEST CONTROL")
+        canvas.setFillColor(MUTED)
+        canvas.setFont("Helvetica",8)
+        canvas.drawString(left,h-56,"WE KNIT THE POWER")
+        canvas.setFillColor(GREEN)
+        canvas.setFont("Helvetica-Bold",14)
+        canvas.drawRightString(w-36,h-39,"QUOTATION")
+        canvas.setFont("Helvetica",10)
+        canvas.drawRightString(w-36,h-54,quote.number)
+        if quote.status=="draft":
+            canvas.setFillColor(colors.HexColor("#9a3b30"))
+            canvas.setFont("Helvetica-Bold",8)
+            canvas.drawRightString(w-36,h-67,"DRAFT / NOT ISSUED")
+        canvas.setStrokeColor(LINE)
+        canvas.line(36,36,w-36,36)
+        canvas.setFillColor(MUTED)
+        canvas.setFont("Helvetica",8)
+        canvas.drawString(36,23,"This is a quotation, not a tax invoice.")
+        canvas.drawRightString(w-36,23,f"{quote.number}  |  Page {doc.page}")
+        canvas.restoreState()
+    doc.build(story,onFirstPage=page,onLaterPages=page)
     return buf.getvalue()

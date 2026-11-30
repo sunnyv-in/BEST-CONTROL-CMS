@@ -37,9 +37,8 @@ def calculate(items, tax_mode):
             raise ValueError("Quantity must be between 1 and 1,000,000.")
         price = decimal_value(item.get("unit_price"), 100000000, "unit price")
         discount = decimal_value(item.get("discount", 0), 100, "discount percentage")
-        rate = decimal_value(item.get("gst", 0), 100, "GST percentage")
-        if tax_mode == "none":
-            rate = Decimal("0")
+        entered_rate = decimal_value(item.get("gst_rate", item.get("gst", 0)), 100, "GST percentage")
+        rate = Decimal("0") if tax_mode == "none" else entered_rate
         gross = qty * price
         reduction = (gross * discount / 100).quantize(CENT, rounding=ROUND_HALF_UP)
         taxable = gross - reduction
@@ -50,7 +49,7 @@ def calculate(items, tax_mode):
             i = (taxable * rate / 100).quantize(CENT, rounding=ROUND_HALF_UP)
         total = taxable + c + s + i
         rows.append(dict(description=description, model=model, hsn=hsn, quantity=qty,
-                         unit_price=money(price), discount=money(discount), gst=money(rate),
+                         unit_price=money(price), discount=money(discount), gst=money(rate), gst_rate=money(entered_rate),
                          gross=money(gross), discount_amount=money(reduction), taxable=money(taxable),
                          cgst=money(c), sgst=money(s), igst=money(i), total=money(total)))
         subtotal += gross
