@@ -3,7 +3,8 @@ from flask_login import current_user, login_required, login_user
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, SelectField
 from wtforms.validators import DataRequired, Length, Email, Regexp, EqualTo
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from app.services.staff_management import change_staff, STAFF_ROLES
 from app.admin import admin_bp
 from app.extensions import db
 from app.models import Admin
@@ -80,7 +81,18 @@ def manage_accounts():
             flash("Owner password or fresh authenticator code is incorrect.","danger")
             return redirect(url_for("admin.manage_accounts"))
         if action=="create" and form.validate_on_submit():
-            admin=Admin(username=form.username.data,email=email_address(form.email.data),full_name=form.full_name.data,role=form.role.data)
+            if form.username.data.lower().startswith("removed-"):
+                flash("This username prefix is reserved.","danger")
+                return redirect(url_for("admin.manage_accounts"))
+            try:
+                address=email_address(form.email.data)
+            except ValueError:
+                flash("Enter a valid email address.","danger")
+                return redirect(url_for("admin.manage_accounts"))
+            if len(address)>120 or Admin.query.filter(db.func.lower(Admin.email)==address.lower()).first():
+                flash("Email is too long or already assigned.","danger")
+                return redirect(url_for("admin.manage_accounts"))
+            admin=Admin(username=form.username.data,email=address,full_name=form.full_name.data,role=form.role.data)
             admin.set_password(secrets.token_urlsafe(48))
             try:
                 db.session.add(admin)
@@ -92,13 +104,28 @@ def manage_accounts():
                 db.session.rollback()
                 flash("Username or email already exists.","danger")
             return redirect(url_for("admin.manage_accounts"))
-        if action in ("disable","enable","role","invite","revoke_invite"):
+        if action in ("disable","enable","role","invite","revoke_invite","email","remove"):
             if not FlaskForm().validate_on_submit():
                 abort(400)
             admin=db.get_or_404(Admin,request.form.get("id",type=int) or 0)
             # Existing owner accounts are never modified by another account in this UI.
-            if admin.id==current_user.id or admin.role=="owner":
+            if admin.id==current_user.id or admin.role not in STAFF_ROLES:
                 abort(403)
+            if action in ("email","remove"):
+                ident=admin.id
+                try:
+                    change_staff(admin,action,request.form.get("new_email" if action=="email" else "confirm_username",""))
+                    activity("staff_email_changed" if action=="email" else "staff_removed",f"admin_id={ident}; credentials revoked")
+                    db.session.commit()
+                except ValueError as exc:
+                    db.session.rollback()
+                    flash(str(exc),"danger")
+                except SQLAlchemyError:
+                    db.session.rollback()
+                    flash("Account update could not be saved. Check the email and retry.","danger")
+                else:
+                    flash("Email corrected. Enable if needed and issue a new invitation." if action=="email" else "Employee login permanently removed. Business history retained.","success")
+                return redirect(url_for("admin.manage_accounts"))
             if action=="invite":
                 return send_invitation(admin)
             if action=="revoke_invite":
@@ -122,7 +149,7 @@ def manage_accounts():
             return redirect(url_for("admin.manage_accounts"))
         if action!="create":
             abort(400)
-    return render_template("admin/security/accounts.html",form=form,accounts=Admin.query.order_by(Admin.id).all(),roles=ROLES)
+    return render_template("admin/security/accounts.html",form=form,accounts=Admin.query.filter(Admin.role!="removed").order_by(Admin.id).all(),roles=ROLES)
 
 @admin_bp.route("/security/account",methods=["GET","POST"])
 @login_required
