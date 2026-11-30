@@ -35,9 +35,19 @@ def create_app():
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         if request.path.startswith("/admin") or not production_mode():
             response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if production_mode() and request.is_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         if request.path.startswith("/admin"):
             response.headers["Cache-Control"] = "private, no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.headers["X-Frame-Options"] = "DENY"
         return response
+
+    @app.before_request
+    def require_secure_admin_transport():
+        if production_mode() and request.path.startswith("/admin") and not request.is_secure:
+            abort(403)
 
     # Legacy document URLs must never bypass document approval.
     @app.before_request

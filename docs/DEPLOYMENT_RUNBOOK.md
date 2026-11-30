@@ -14,3 +14,8 @@ After approval, set RELEASE_ASSETS_REVIEWED=yes, APP_ENV=production, and verify 
 
 ## Discovery
 After launch, verify Search Console, submit sitemap.xml, check robots.txt and indexing. Claim/verify Google Business Profile and exact pin; add approved photos and genuine reviews. Submit to Bing Webmaster Tools and allow public search crawlers (including OAI-SearchBot) through the hosting layer. See docs/BUSINESS_DISCOVERY.md. No ranking or indexing is guaranteed.
+
+## Additional acceptance checks
+- Run `python -m flask --app app.py test-attachment-scanner` after installing and updating ClamAV or a compatible scanner executable. It tests a clean file and the harmless EICAR signature; a host antivirus may intercept the test file first. Production customer uploads fail closed without the scanner. Other owner-uploaded files still require publication review.
+- Run `python -m flask --app app.py restore-drill <archive> <new-private-directory>` to extract a verified data-only copy. Use a private directory outside the application and never point the command at live data. The copy contains confidential business data, no secrets or code. The command does not boot a restored CMS: a separate isolated application smoke test and protected offsite backup schedule remain required.
+- Production requires valid MFA encryption key, HTTPS for admin requests, HSTS, secure cookies and no admin framing or referrer leakage. Configure the reverse proxy and WSGI server so HTTPS is recognized only from a trusted local proxy. Do not trust arbitrary forwarded headers. A managed identity gateway with phishing-resistant passkeys is recommended; local TOTP remains mandatory. No external gateway or domain has been provisioned.

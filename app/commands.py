@@ -232,3 +232,28 @@ def register_commands(app):
         except (OSError,smtplib.SMTPException,ValueError) as exc:
             raise click.ClickException(smtp_failure_reason(exc)) from None
         click.echo("SMTP accepted the test email. Inbox delivery is not confirmed. Check the recipient inbox, Spam and All Mail.")
+
+
+    @app.cli.command("restore-drill")
+    @click.argument("archive",type=click.Path(exists=True,dir_okay=False))
+    @click.argument("destination",type=click.Path())
+    def restore_drill_command(archive,destination):
+        """Extract verified data into a NEW isolated private directory."""
+        from app.services.local_backup import restore_drill
+        from zipfile import BadZipFile
+        import sqlite3
+        try:
+            result=restore_drill(app,archive,destination)
+        except (OSError,ValueError,BadZipFile,sqlite3.Error) as exc:
+            raise click.ClickException(str(exc)) from None
+        click.echo(f"Isolated data restored: {result['tables']} tables. Live data unchanged. Protect the restored files; no application or secrets were restored.")
+
+    @app.cli.command("test-attachment-scanner")
+    def test_attachment_scanner():
+        """Check configured scanner against clean and standard antivirus test samples."""
+        from app.services.enquiry_attachments import verify_scanner,AttachmentError
+        try:
+            verify_scanner()
+        except AttachmentError as exc:
+            raise click.ClickException(str(exc)) from None
+        click.echo("Scanner accepted harmless clean file and rejected standard antivirus test signature. This is not a complete malware-detection guarantee.")

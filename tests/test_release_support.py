@@ -10,7 +10,7 @@ from flask import Flask, g
 from app.extensions import db
 from app.models.public_policy import PublicPolicy
 from app.services.policies import published_policy
-from app.services.local_backup import verify_backup
+from app.services.local_backup import verify_backup,restore_drill
 from datetime import datetime, timezone
 
 class ReleaseSupportTests(unittest.TestCase):
@@ -49,3 +49,16 @@ class ReleaseSupportTests(unittest.TestCase):
             self.assertTrue(verify_backup(archive("good.zip",data))["enquiry_attachments_verified"])
             with self.assertRaises(ValueError):
                 verify_backup(archive("bad.zip",b"bad drawing!"))
+            app=Flask(__name__,instance_path=str(root/"live-instance"),static_folder=str(root/"live-static"))
+            with app.app_context():
+                destination=root/"isolated"
+                restore_drill(app,root/"good.zip",destination)
+                self.assertEqual((destination/"instance/enquiry_drawings/drawing.pdf").read_bytes(),data)
+                self.assertTrue((destination/"instance/bestcontrol.db").is_file())
+                with self.assertRaises(ValueError):
+                    restore_drill(app,root/"good.zip",destination)
+                with ZipFile(root/"good.zip","a") as z:
+                    z.writestr(".env","not a secret")
+                with self.assertRaises(ValueError):
+                    restore_drill(app,root/"good.zip",root/"unsafe")
+                self.assertFalse((root/"unsafe").exists())

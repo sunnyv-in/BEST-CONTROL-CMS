@@ -28,3 +28,6 @@ app/static/uploads/
 backups/
 .env.*
 !.env.example
+
+# Private restore drills (if created under the repository)
+restore-drills/

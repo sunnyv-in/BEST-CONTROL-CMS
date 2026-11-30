@@ -162,3 +162,29 @@ def download_attachment(attachment):
     response.headers.update({"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
                              "X-Robots-Tag": "noindex, nofollow", "Content-Security-Policy": "sandbox"})
     return response
+
+
+def verify_scanner():
+    """Check real configured scanner behavior using harmless files only."""
+    from tempfile import TemporaryDirectory
+    if scanner_path() is None:
+        raise AttachmentError("Configure an absolute ENQUIRY_ATTACHMENT_SCANNER executable first.")
+    with TemporaryDirectory() as folder:
+        clean=Path(folder)/"clean.txt"
+        clean.write_text("BEST CONTROL harmless scanner verification.",encoding="ascii")
+        if scan(clean)!="scanned_clean":
+            raise AttachmentError("Clean sample did not pass.")
+        # Standard EICAR harmless antivirus test signature, not executable malware.
+        sample=Path(folder)/"eicar-test.txt"
+        try:
+            sample.write_bytes(b"X5O!P%@AP[4"+bytes([92])+b"PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
+            try:
+                scan(sample)
+            except AttachmentError as exc:
+                if str(exc)!="An attachment did not pass security scanning. Remove it and try again.":
+                    raise
+            else:
+                raise AttachmentError("Scanner did not reject the standard antivirus test sample.")
+        except OSError as exc:
+            raise AttachmentError("Unable to create scanner test sample; host antivirus may have intercepted it.") from exc
+    return True

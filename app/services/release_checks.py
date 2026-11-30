@@ -26,6 +26,11 @@ def configure_release(app):
     key = app.config.get("SECRET_KEY")
     if not os.getenv("SECRET_KEY") or not isinstance(key,str) or len(key)<48 or len(set(key))<16:
         raise RuntimeError("Production requires a strong private SECRET_KEY.")
+    from cryptography.fernet import Fernet
+    try:
+        Fernet(os.getenv("ADMIN_MFA_KEY","").encode("ascii"))
+    except (ValueError,UnicodeError):
+        raise RuntimeError("Production requires a valid private ADMIN_MFA_KEY.") from None
     origin = public_origin(app)
     if not origin:
         raise RuntimeError("Production requires PUBLIC_SITE_URL with an HTTPS domain.")
