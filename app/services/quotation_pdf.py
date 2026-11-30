@@ -54,9 +54,9 @@ def quotation_pdf(quote):
     ]:
         styles[name] = ParagraphStyle(name, fontName=font, fontSize=size, leading=leading,
                                       textColor=color, alignment=align, splitLongWords=1)
-    styles["term_heading"] = ParagraphStyle("term_heading", parent=styles["bold"], keepWithNext=True, spaceBefore=3, spaceAfter=2)
+    styles["term_heading"] = ParagraphStyle("term_heading", parent=styles["bold"], fontSize=9.5, leading=12, keepWithNext=True, spaceBefore=3, spaceAfter=1)
     styles["section_heading"] = ParagraphStyle("section_heading", parent=styles["label"], keepWithNext=True, spaceAfter=3)
-    styles["term_body"] = ParagraphStyle("term_body", parent=styles["body"], allowWidows=0, allowOrphans=0, spaceAfter=3)
+    styles["term_body"] = ParagraphStyle("term_body", parent=styles["body"], leading=11.5, allowWidows=0, allowOrphans=0, spaceAfter=1)
     def para(value, style="body"):
         return Paragraph(escape(str(value if value is not None else "")).replace("\n","<br/>"), styles[style])
     def block(label, data, name):
@@ -104,7 +104,7 @@ def quotation_pdf(quote):
     total_rows.append([para("TOTAL (INR)","total_label"),para(inr(p["total"]),"total")])
     totals=Table(total_rows,colWidths=[145,115],hAlign="RIGHT")
     totals.setStyle(TableStyle([("LINEBELOW",(0,0),(-1,-2),0.3,LINE),("BACKGROUND",(0,-1),(-1,-1),GREEN),
-                                ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
+                                ("TOPPADDING",(0,0),(-1,-1),2.5),("BOTTOMPADDING",(0,0),(-1,-1),2.5)]))
     story += [KeepTogether([totals])]
     terms = [(label,p.get(key)) for label,key in
              [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]
@@ -125,7 +125,11 @@ def quotation_pdf(quote):
         story.append(KeepTogether([para("Price validity / market conditions","term_heading"),
                                    para(notice,"term_body"),*signature]))
     else:
-        story.append(KeepTogether(signature))
+        if terms and len(str(terms[-1][1]).splitlines()[-1]) <= 300:
+            last = story.pop()
+            story.append(KeepTogether([last,*signature]))
+        else:
+            story.append(KeepTogether(signature))
     def page(canvas, doc):
         w,h=A4
         canvas.saveState()
