@@ -72,3 +72,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Initial release checks: production HTTPS domain/strong secret/review confirmation gate, secure cookies, noindex development and admin, sitemap and robots.txt, local SQLite+uploads backup command, admin password reset CLI. Remaining launch blockers: data and Git history audit, restore drill, automated/browser tests, privacy notice, production hosting and official accounts. These checks do not constitute a complete security audit.
 
 - Refine commercial quotation editor: explicit tax treatment, preserved GST inputs, live pricing preview and branded A4 PDF. Re-enter GST rates lost in older drafts. Local acceptance pending.
+
+- Final quotation polish: owner reported issue/send workflow working. Bordered A4 terms, financial breakdown and market notice; hosted email logo configuration with text fallback. Full automated and browser acceptance, privacy notice, private technical attachments, upload audit, restore drill, security and deployment remain launch gates. Do not infer launch readiness from quotation testing alone.

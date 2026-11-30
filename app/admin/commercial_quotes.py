@@ -161,7 +161,9 @@ def commercial_quote_detail(id):
                 try:
                     state = deliver("enquiries",quote.enquiry,"quotation",f"BEST CONTROL | Quotation {quote.number}",
                                     f"Hello {quote.payload['customer']['name']},\n\nPlease find attached our commercial quotation {quote.number}.\n\nQuotation total: INR {inr(quote.payload['total'])}\nValid until: {quote.payload['valid_until']}\n\n{price_notice(quote.payload, quote.status)}\n\nPlease reply to this email if you have questions or would like to discuss your requirements.\n\nRegards,\nBEST CONTROL\nWe Knit the Power",
-                                    current_user.id, attachment=(quote.number+".pdf",quotation_pdf(quote)))
+                                    current_user.id, attachment=(quote.number+".pdf",quotation_pdf(quote)),
+                                    quotation_summary={"number": quote.number, "customer": quote.payload["customer"]["company"] or quote.payload["customer"]["name"],
+                                                       "total": inr(quote.payload["total"]), "valid_until": quote.payload["valid_until"]})
                     if state == "accepted":
                         quote.status = "sent"
                         save()

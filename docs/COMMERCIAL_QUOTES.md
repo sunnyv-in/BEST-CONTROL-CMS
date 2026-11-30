@@ -26,3 +26,6 @@ Stop Flask. Set APP_ENV=development explicitly. Run python -m flask --app app.py
 
 ### Consistent quotation action confirmations
 Issue, email, status changes, revisions, restore and deletion use the same centered native dialog. Email confirmation shows the saved customer recipient, reference and amount. Existing CSRF, status, validity, unsaved-edit and deletion rules remain unchanged. Issued detail pages have structured parties, pricing and commercial terms, plus larger navigation controls. No migration required.
+
+### Final A4 terms and email polish
+Product pricing is followed by bordered commercial terms, a compact financial summary, a highlighted market-price notice and signatory. Drafts use the shorter standard notice; previously issued payloads retain their original wording. Expired/rejected status and draft warnings reflect current record status. No changes to saved prices or GST. HTML quotation emails show structured saved commercial details, with only the PDF attached. Configure EMAIL_LOGO_URL after deployment; local emails use text branding. No migration required.

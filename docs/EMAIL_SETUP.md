@@ -25,3 +25,6 @@ Test invalid CSRF, anonymous admin access, missing SMTP, failed SMTP, successful
 Run isolated service tests (SMTP is mocked, no messages sent):
     python -m unittest discover -s tests -p test_communications.py
 These tests use an in-memory database; they do not modify the local CMS database. They do not replace browser, migration or real sender acceptance tests.
+
+## Logo and quotation email summary
+Set EMAIL_LOGO_URL to the actual public HTTPS URL of the approved company logo when deployed. Leave blank locally: branded text remains and no image MIME attachment is generated. This avoids Gmail showing a separate logo attachment; remote images can still be blocked by recipient settings. Only the quotation PDF is attached. The quotation summary uses saved reference, customer, amount and validity. SMTP settings are unchanged.

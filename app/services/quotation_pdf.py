@@ -17,6 +17,9 @@ INK = colors.HexColor("#14221e")
 MUTED = colors.HexColor("#35483f")
 LINE = colors.HexColor("#d9e3dc")
 PALE = colors.HexColor("#edf4ef")
+AMBER = colors.HexColor("#fff5df")
+AMBER_LINE = colors.HexColor("#d6ac64")
+AMBER_INK = colors.HexColor("#624316")
 LOGO = Path(__file__).resolve().parents[1] / "static" / "images" / "logo-icon.png"
 
 def inr(value):
@@ -57,6 +60,8 @@ def quotation_pdf(quote):
     styles["term_heading"] = ParagraphStyle("term_heading", parent=styles["bold"], fontSize=9.5, leading=12, keepWithNext=True, spaceBefore=3, spaceAfter=1)
     styles["section_heading"] = ParagraphStyle("section_heading", parent=styles["label"], keepWithNext=True, spaceAfter=3)
     styles["term_body"] = ParagraphStyle("term_body", parent=styles["body"], leading=11.5, allowWidows=0, allowOrphans=0, spaceAfter=1)
+    styles["notice_label"] = ParagraphStyle("notice_label", parent=styles["label"], textColor=AMBER_INK, spaceAfter=3)
+    styles["notice_body"] = ParagraphStyle("notice_body", parent=styles["term_body"], textColor=INK)
     def para(value, style="body"):
         return Paragraph(escape(str(value if value is not None else "")).replace("\n","<br/>"), styles[style])
     def block(label, data, name):
@@ -80,7 +85,7 @@ def quotation_pdf(quote):
     parties.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"TOP"),("BOX",(0,0),(-1,-1),0.5,LINE),
                                   ("LINEAFTER",(0,0),(0,0),0.5,LINE),("LEFTPADDING",(0,0),(-1,-1),10),
                                   ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
-    story=[meta,Spacer(1,8),parties,Spacer(1,10),para("PRODUCT & PRICING DETAILS","label"),Spacer(1,4)]
+    story=[meta,Spacer(1,8),parties,Spacer(1,10),para("PRODUCT & PRICING DETAILS","section_heading"),Spacer(1,4)]
     header=["#","Description / Model","HSN code","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
     data=[[para(h, "head_center" if i in (0,2) else "head" if i==1 else "head_number") for i,h in enumerate(header)]]
     for index,item in enumerate(p["items"],1):
@@ -93,43 +98,67 @@ def quotation_pdf(quote):
     table=Table(data,colWidths=[18,151,48,29,57,33,63,33,79],repeatRows=1,hAlign="LEFT")
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),GREEN),("VALIGN",(0,0),(-1,-1),"TOP"),
                               ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
-                              ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("VALIGN",(0,0),(-1,0),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),4),
+                              ("BOX",(0,0),(-1,-1),0.5,LINE),("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("VALIGN",(0,0),(-1,0),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),4),
                               ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),6),
                               ("BOTTOMPADDING",(0,0),(-1,-1),6)]))
     story += [table,Spacer(1,6)]
-    total_rows=[]
-    for label,key in [("Subtotal","subtotal"),("Discount","discount_total"),("Taxable amount","taxable_total"),
-                      ("CGST","cgst"),("SGST","sgst"),("IGST","igst")]:
-        total_rows.append([para(label,"small"),para(inr(p[key]),"number")])
-    total_rows.append([para("TOTAL (INR)","total_label"),para(inr(p["total"]),"total")])
-    totals=Table(total_rows,colWidths=[145,115],hAlign="RIGHT")
-    totals.setStyle(TableStyle([("LINEBELOW",(0,0),(-1,-2),0.3,LINE),("BACKGROUND",(0,-1),(-1,-1),GREEN),
-                                ("TOPPADDING",(0,0),(-1,-1),2.5),("BOTTOMPADDING",(0,0),(-1,-1),2.5)]))
-    story += [KeepTogether([totals])]
-    terms = [(label,p.get(key)) for label,key in
-             [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]
-             if p.get(key)]
+    # Commercial terms sit between the item table and the final financial summary.
+    term_rows = [[para("COMMERCIAL TERMS","label"), ""]]
+    for label,key in [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]:
+        if p.get(key):
+            lines = [line for line in str(p[key]).splitlines() if line.strip()]
+            if lines:
+                term_rows.append([para(label,"label"),para("\n".join(lines),"term_body")])
+    if len(term_rows) > 1:
+        terms = Table(term_rows, colWidths=[90,421], repeatRows=1, splitInRow=1, hAlign="LEFT")
+        terms.setStyle(TableStyle([
+            ("SPAN",(0,0),(-1,0)),("BACKGROUND",(0,0),(-1,0),PALE),
+            ("BOX",(0,0),(-1,-1),0.6,LINE),("LINEBELOW",(0,0),(-1,-1),0.35,LINE),
+            ("LINEAFTER",(0,1),(0,-1),0.35,LINE),("VALIGN",(0,0),(-1,-1),"TOP"),
+            ("LEFTPADDING",(0,0),(-1,-1),8),("RIGHTPADDING",(0,0),(-1,-1),8),
+            ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4),
+        ]))
+        story += [terms,Spacer(1,8)]
+    # Compact, bordered two-column breakdown. All values come from the saved payload.
+    total_rows=[[para("FINANCIAL SUMMARY (INR)","label"),"","",""]]
+    for left,right in [(("Subtotal","subtotal"),("CGST","cgst")),
+                       (("Discount","discount_total"),("SGST","sgst")),
+                       (("Taxable amount","taxable_total"),("IGST","igst"))]:
+        total_rows.append([para(left[0],"small"),para(inr(p[left[1]]),"number"),
+                           para(right[0],"small"),para(inr(p[right[1]]),"number")])
+    total_rows.append([para("GRAND TOTAL (INR)","total_label"),"","",para(inr(p["total"]),"total")])
+    totals=Table(total_rows,colWidths=[133,122.5,133,122.5],hAlign="LEFT")
+    totals.setStyle(TableStyle([
+        ("SPAN",(0,0),(-1,0)),("BACKGROUND",(0,0),(-1,0),PALE),
+        ("SPAN",(0,-1),(2,-1)),("BACKGROUND",(0,-1),(-1,-1),GREEN),
+        ("BOX",(0,0),(-1,-1),0.6,LINE),("LINEBELOW",(0,0),(-1,-2),0.35,LINE),
+        ("LINEAFTER",(1,1),(1,-2),0.35,LINE),("VALIGN",(0,0),(-1,-1),"MIDDLE"),
+        ("LEFTPADDING",(0,0),(-1,-1),8),("RIGHTPADDING",(0,0),(-1,-1),8),
+        ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3),
+    ]))
+    story.append(KeepTogether([totals]))
     notice = price_notice(p, quote.status)
-    if terms or notice:
-        story += [Spacer(1,8),para("COMMERCIAL TERMS","section_heading")]
-    for label,value in terms:
-        story.append(para(label,"term_heading"))
-        # Flow text and numbered clauses across pages without clipping or shrinking.
-        paragraphs = [line for line in str(value).splitlines() if line.strip()]
-        for line in paragraphs:
-            story.append(para(line,"term_body"))
+    warnings = []
+    if quote.status == "draft":
+        warnings.append("DRAFT ONLY — NOT AN ISSUED COMMERCIAL OFFER.")
+    elif quote.status in ("expired", "rejected"):
+        warnings.append("Quotation status: " + quote.status.upper() + ". Contact BEST CONTROL for current terms.")
+    if notice:
+        warnings.append(notice)
     signature = [Spacer(1,6),para("For BEST CONTROL","sign_label"),Spacer(1,14),
                  para("Authorized signatory","sign_caption")]
-    if notice:
-        # Keep the short standard notice with the signature, avoiding a signature-only page.
-        story.append(KeepTogether([para("Price validity / market conditions","term_heading"),
-                                   para(notice,"term_body"),*signature]))
+    if warnings:
+        notice_box = Table([[para("PRICE VALIDITY / MARKET CONDITIONS" if notice else "IMPORTANT NOTICE","notice_label")],
+                            [para("\n".join(warnings),"notice_body")]],colWidths=[511],hAlign="LEFT")
+        notice_box.setStyle(TableStyle([
+            ("BACKGROUND",(0,0),(-1,-1),AMBER),("BOX",(0,0),(-1,-1),0.6,AMBER_LINE),
+            ("LINEBEFORE",(0,0),(0,-1),2,AMBER_LINE),("VALIGN",(0,0),(-1,-1),"TOP"),
+            ("LEFTPADDING",(0,0),(-1,-1),8),("RIGHTPADDING",(0,0),(-1,-1),8),
+            ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3),
+        ]))
+        story.append(KeepTogether([Spacer(1,8),notice_box,*signature]))
     else:
-        if terms and len(str(terms[-1][1]).splitlines()[-1]) <= 300:
-            last = story.pop()
-            story.append(KeepTogether([last,*signature]))
-        else:
-            story.append(KeepTogether(signature))
+        story.append(KeepTogether(signature))
     def page(canvas, doc):
         w,h=A4
         canvas.saveState()

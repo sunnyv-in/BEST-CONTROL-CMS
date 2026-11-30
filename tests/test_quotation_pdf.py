@@ -94,3 +94,20 @@ class QuotePdfTests(unittest.TestCase):
         quote=SimpleNamespace(number="BCQ-000001",enquiry_id=1,status="draft",issued_at=None,payload=payload)
         data=quotation_pdf(quote)
         self.assertGreater(len(re.findall(rb"/Type\s*/Page\b",data)),1)
+
+    def test_section_order_and_warning_preserve_issued_terms(self):
+        from unittest.mock import patch
+        from app.services.quotation_terms import MARKET_PRICE_NOTICE, price_notice
+        from reportlab.platypus import Table
+        payload=calculate([dict(description="Test",quantity=1,unit_price="100",discount="0",gst="18")],"inter")
+        payload.update(seller=dict(address="Test"),customer=dict(name="Test"),valid_until="2026-12-30",
+                       payment_terms="Advance",market_price_notice="Original agreed terms")
+        quote=SimpleNamespace(number="BCQ-000008",enquiry_id=1,status="issued",issued_at=None,payload=payload)
+        with patch("app.services.quotation_pdf.Table", wraps=Table) as table:
+            quotation_pdf(quote)
+        headings=[call.args[0][0][0].getPlainText() for call in table.call_args_list
+                  if hasattr(call.args[0][0][0],"getPlainText")]
+        self.assertLess(headings.index("COMMERCIAL TERMS"),headings.index("FINANCIAL SUMMARY (INR)"))
+        self.assertLess(headings.index("FINANCIAL SUMMARY (INR)"),headings.index("PRICE VALIDITY / MARKET CONDITIONS"))
+        self.assertEqual(price_notice(payload,"issued"),"Original agreed terms")
+        self.assertEqual(price_notice(payload,"draft"),MARKET_PRICE_NOTICE)

@@ -42,13 +42,14 @@ def record_communication(kind, record, channel, purpose, recipient, subject, bod
     db.session.commit()
     return entry
 
-def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', request_ref=''):
+def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', request_ref='', quotation_summary=None):
     c = mail_configuration()
     sender = email_address(c["from"])
     recipient = email_address(recipient)
     message = build_email(sender, recipient, subject, body,
                           reply_to=email_address(c["reply_to"]) if c["reply_to"] else None,
-                          attachment=attachment, purpose=purpose, reference=request_ref)
+                          attachment=attachment, purpose=purpose, reference=request_ref,
+                          quotation_summary=quotation_summary)
     port = int(c["port"] or "587")
     context = ssl.create_default_context()
     if port == 465:
@@ -65,7 +66,7 @@ def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', re
                 client.login(c["username"], c["password"])
             client.send_message(message)
 
-def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None):
+def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None, quotation_summary=None):
     # Store the attempt before external delivery. Never automatically retry an
     # ambiguous SMTP result: it could duplicate a message already accepted.
     entry = record_communication(kind, record, "email", purpose, record.email,
@@ -74,8 +75,9 @@ def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None
         state = "not_configured"
     else:
         try:
+            extra = {"quotation_summary": quotation_summary} if quotation_summary else {}
             smtp_send(record.email, subject, body, attachment=attachment,
-                      purpose=purpose, request_ref=reference(kind, record))
+                      purpose=purpose, request_ref=reference(kind, record), **extra)
         except (OSError, smtplib.SMTPException, ValueError, EmailNotValidError):
             current_app.logger.warning("SMTP submission unsuccessful for communication %s", entry.id)
             state = "failed"
