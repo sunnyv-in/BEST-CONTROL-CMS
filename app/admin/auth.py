@@ -25,9 +25,10 @@ def login():
             return render_template("admin/auth/login.html",form=form),429,{"Retry-After":"900"}
         admin=Admin.query.filter_by(username=form.username.data).first()
         valid=check_password_hash(admin.password_hash if admin else DUMMY_HASH,form.password.data)
+        authenticated_version=admin.get_id() if admin else None
         if admin and valid and admin.is_active and consume_code(admin,form.otp.data):
             log_event("login_success",admin.id)
-            start_session(admin)
+            start_session(admin,expected_id=authenticated_version)
             return redirect(url_for(landing(admin.role)))
         log_event("login_failed",admin.id if admin else None)
         flash("Invalid credentials or authenticator code. If your account is not enrolled, contact the owner.","danger")

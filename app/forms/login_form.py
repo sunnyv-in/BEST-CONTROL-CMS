@@ -19,6 +19,6 @@ class LoginForm(FlaskForm):
         ]
     )
 
-    otp = StringField("Authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
+    otp = PasswordField("Authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
 
     submit = SubmitField("Login")

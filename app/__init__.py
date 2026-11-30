@@ -20,6 +20,8 @@ def create_app():
 
     # Load Configuration
     app.config.from_object(Config)
+    from datetime import timedelta
+    app.config.update(PERMANENT_SESSION_LIFETIME=timedelta(hours=8),SESSION_COOKIE_HTTPONLY=True,SESSION_COOKIE_SAMESITE="Lax")
     app.config['BUSINESS_WHATSAPP_NUMBER'] = os.getenv('BUSINESS_WHATSAPP_NUMBER', '')
     app.config['PUBLIC_SITE_URL'] = os.getenv('PUBLIC_SITE_URL', '')
 

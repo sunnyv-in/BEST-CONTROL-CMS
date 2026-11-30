@@ -194,7 +194,7 @@ def register_commands(app):
         deadline=time.monotonic()+600
         for _ in range(5):
             supplied=click.prompt("Email verification code",hide_input=True).strip()
-            if time.monotonic()<=deadline and hmac.compare_digest(code,supplied):
+            if time.monotonic()<=deadline and supplied.isascii() and hmac.compare_digest(code,supplied):
                 break
         else:
             raise click.ClickException("Email verification failed. No account changes made.")

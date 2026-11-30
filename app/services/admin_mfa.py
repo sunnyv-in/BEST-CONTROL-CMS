@@ -69,15 +69,20 @@ def enroll(admin,seed,step,email):
     admin.mfa_last_step=step
     admin.auth_version=(admin.auth_version or 0)+1
 
-def start_session(admin):
+def start_session(admin,expected_id=None):
     session.clear()
     now=int(time.time())
-    login_user(admin,remember=False,fresh=True)
+    if not login_user(admin,remember=False,fresh=True):
+        return False
+    if expected_id is not None:
+        # Bind the session to the credentials actually verified, not a concurrent reset.
+        session["_user_id"]=expected_id
     session["mfa_at"]=now
     session["mfa_last"]=now
     session.permanent=True
     # Clear any remember cookie left from an earlier version.
     session["_remember"]="clear"
+    return True
 
 def session_valid(now=None):
     now=int(time.time() if now is None else now)

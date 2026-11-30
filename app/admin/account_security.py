@@ -22,7 +22,7 @@ class PasswordChange(FlaskForm):
     current=PasswordField("Current password",validators=[DataRequired(),Length(max=256)])
     password=PasswordField("New password",validators=[DataRequired(),Length(12,128)])
     confirm=PasswordField("Confirm new password",validators=[DataRequired(),EqualTo("password")])
-    otp=StringField("Fresh authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
+    otp=PasswordField("Fresh authenticator code",validators=[DataRequired(),Regexp(r"^[0-9]{6}$")])
 
 def activity(event,target=""):
     db.session.add(AdminActivity(actor_id=current_user.id,event=event,target=target))

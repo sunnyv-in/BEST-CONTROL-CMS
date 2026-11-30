@@ -25,3 +25,4 @@ reportlab>=4.2,<5
 
 pyotp==2.9.0
 cryptography>=46,<50
+python-slugify==8.0.4

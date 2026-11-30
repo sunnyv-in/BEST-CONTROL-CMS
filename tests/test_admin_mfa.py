@@ -1,7 +1,7 @@
 import unittest
 import time
 from datetime import datetime,timezone
-from flask import Flask,session
+from flask import Flask,session,g
 from cryptography.fernet import Fernet
 import pyotp
 from app.extensions import db,load_user,login_manager
@@ -66,4 +66,24 @@ class AdminMFATests(unittest.TestCase):
             result=client.post("/admin/login",data={"username":"tester","password":"unique-test-password","otp":"123456"})
             self.assertEqual(result.status_code,200)
             with client.session_transaction() as s:
+                self.assertNotIn("_user_id",s)
+
+    def test_complete_login_and_replay(self):
+        from unittest.mock import patch
+        enroll(self.user,self.seed,-1,self.user.email)
+        db.session.commit()
+        code=pyotp.TOTP(self.seed).now()
+        with patch("app.admin.auth.render_template",return_value="login"):
+            g.pop("_login_user",None)
+            client=self.app.test_client()
+            response=client.post("/admin/login",data={"username":"tester","password":"unique-test-password","otp":code})
+            self.assertEqual(response.status_code,302)
+            with client.session_transaction() as s:
+                self.assertEqual(s["_user_id"],self.user.get_id())
+                self.assertIn("mfa_at",s)
+            g.pop("_login_user",None)
+            other=self.app.test_client()
+            response=other.post("/admin/login",data={"username":"tester","password":"unique-test-password","otp":code})
+            self.assertEqual(response.status_code,200)
+            with other.session_transaction() as s:
                 self.assertNotIn("_user_id",s)
