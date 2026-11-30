@@ -9,8 +9,7 @@
 {% if company and company.sales_email %}<div class="contact-channel"><small>Email</small><a href="mailto:{{ company.sales_email }}">{{ company.sales_email }}</a></div>{% endif %}
 {% if company and company.sales_phone %}<div class="contact-channel"><small>Phone</small><a href="tel:{{ company.sales_phone }}">{{ company.sales_phone }}</a></div>{% endif %}
 {% if contact_whatsapp %}<a class="btn btn-outline whatsapp-action" href="{{ contact_whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp enquiry ↗</a>{% endif %}
-{% if company and company.office_address %}<div class="contact-channel"><small>Office</small><p>{{ company.office_address }}</p></div>{% endif %}
-{% if company and company.factory_address %}<div class="contact-channel"><small>Factory</small><p>{{ company.factory_address }}</p></div>{% endif %}
+{% for place in business_locations|default([]) %}<div class="contact-channel"><small>{{ place.label }}</small><a href="{{ place.map_url }}" target="_blank" rel="noopener noreferrer">{{ place.address }}</a></div>{% endfor %}
 {% if company and company.business_hours %}<div class="contact-channel"><small>Business hours</small><p>{{ company.business_hours }}</p></div>{% endif %}
 <div class="contact-quote"><h3>Need a transformer quotation?</h3><p>Use our dedicated enquiry form for pricing and specifications.</p><a class="btn btn-primary" href="{{ url_for('website.request_quote') }}">Request quotation ↗</a></div>
 </aside><form method="post" class="quote-form">

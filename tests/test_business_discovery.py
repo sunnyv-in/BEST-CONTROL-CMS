@@ -1,7 +1,7 @@
 import unittest
 from types import SimpleNamespace
 from urllib.parse import urlsplit, parse_qs
-from app.services.business_discovery import locations, organization_data, map_directions, image_crawl_rules
+from app.services.business_discovery import locations, organization_data, map_directions, map_search, image_crawl_rules
 
 class BusinessDiscoveryTests(unittest.TestCase):
     def test_no_invented_locations(self):
@@ -22,6 +22,21 @@ class BusinessDiscoveryTests(unittest.TestCase):
         self.assertEqual(schema["address"]["streetAddress"],company.office_address)
         self.assertEqual(schema["location"][1]["address"]["streetAddress"],company.factory_address)
         self.assertEqual(schema["telephone"],company.sales_phone)
+
+    def test_short_footer_and_full_map_destination(self):
+        address="J-432/B, Arpan Vihar Colony, Gali No. 22, Jaitpur Extension Part 1, Badarpur, New Delhi – 110044, Delhi, India."
+        company=SimpleNamespace(office_address=address,factory_address=None)
+        place=locations(company)[0]
+        self.assertEqual(place["address"],address)
+        self.assertEqual(place["short_address"],"Badarpur, New Delhi – 110044, Delhi, India.")
+        self.assertEqual(parse_qs(urlsplit(place["map_url"]).query)["query"],[address])
+        self.assertEqual(parse_qs(urlsplit(place["directions"]).query)["destination"],[address])
+        self.assertEqual(urlsplit(place["map_url"]).hostname,"www.google.com")
+        self.assertIsNone(map_search(" "))
+        company.office_address="New address, India"
+        updated=locations(company)[0]
+        self.assertEqual(updated["short_address"],"New address, India")
+        self.assertEqual(parse_qs(urlsplit(updated["map_url"]).query)["query"],[company.office_address])
 
     def test_crawl_rules_are_specific_and_safe(self):
         result=image_crawl_rules([("products","approved.png"),("products","approved.png"),("industries","machine.jpg"),("documents","secret.pdf"),("products","../private.png"),("products","bad\nAllow:.png")])

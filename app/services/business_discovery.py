@@ -9,6 +9,16 @@ def map_directions(address):
         return None
     return "https://www.google.com/maps/dir/?"+urlencode({"api":1,"destination":address.strip()})
 
+def map_search(address):
+    if not isinstance(address,str) or not address.strip():
+        return None
+    return "https://www.google.com/maps/search/?"+urlencode({"api":1,"query":address.strip()})
+
+def short_address(address):
+    """Keep the locality, city/PIN, region and country when comma-separated."""
+    parts=[part.strip() for part in address.split(",") if part.strip()]
+    return ", ".join(parts[-4:])
+
 def image_crawl_rules(images):
     # Permit only specific public-facing filenames, not entire upload folders.
     # Robots is advisory, not authorization. Bound response below crawler limits.
@@ -34,7 +44,8 @@ def locations(company):
         for label,field in (("Office","office_address"),("Factory","factory_address")):
             address=getattr(company,field,None)
             if isinstance(address,str) and address.strip():
-                result.append(dict(label=label,address=address.strip(),directions=map_directions(address)))
+                result.append(dict(label=label,address=address.strip(),short_address=short_address(address),
+                                   map_url=map_search(address),directions=map_directions(address)))
     return result
 
 def organization_data(company,origin):
@@ -50,7 +61,7 @@ def organization_data(company,origin):
         if places:
             item["location"]=[{"@type":"Place","name":place["label"],
                                "address":{"@type":"PostalAddress","streetAddress":place["address"]},
-                               "hasMap":"https://www.google.com/maps/search/?"+urlencode({"api":1,"query":place["address"]})} for place in places]
+                               "hasMap":place["map_url"]} for place in places]
             item["address"]={"@type":"PostalAddress","streetAddress":places[0]["address"]}
     return item
 
