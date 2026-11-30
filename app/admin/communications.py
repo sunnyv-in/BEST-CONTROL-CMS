@@ -7,7 +7,8 @@ from sqlalchemy import or_, func
 from sqlalchemy.exc import SQLAlchemyError
 from app.admin import admin_bp
 from app.extensions import db
-from app.models import ContactMessage, QuoteRequest, Communication
+from app.models import ContactMessage, QuoteRequest, Communication, EnquiryAttachment
+from app.services.enquiry_attachments import download_attachment
 from app.services.communications import deliver, acknowledge, history_query, reference, record_communication, mail_ready
 
 STATUSES = ("new", "read", "in_progress", "responded", "closed")
@@ -51,7 +52,18 @@ def communication_detail(kind, id):
     return render_template("admin/communications/detail.html", kind=kind, record=record,
                            statuses=STATUSES, form=FlaskForm(), mail_ready=mail_ready(),
                            history=history_query(kind, record).order_by(Communication.id.desc()).all(),
-                           reference=reference(kind, record))
+                           reference=reference(kind, record),
+                           attachments=EnquiryAttachment.query.filter_by(enquiry_id=id).order_by(EnquiryAttachment.id).all()
+                           if kind == "enquiries" else [])
+
+
+@admin_bp.route("/enquiries/<int:id>/attachments/<int:attachment_id>/download")
+@login_required
+def enquiry_attachment_download(id, attachment_id):
+    if not current_user.is_active:
+        abort(403)
+    attachment = EnquiryAttachment.query.filter_by(id=attachment_id, enquiry_id=id).first_or_404()
+    return download_attachment(attachment)
 
 
 @admin_bp.route("/<any(messages,enquiries):kind>/<int:id>/reply", methods=["POST"])

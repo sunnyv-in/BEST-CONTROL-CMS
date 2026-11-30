@@ -30,3 +30,7 @@ The private backups directory contains the verified ZIP of SQLite plus upload tr
 - [ ] Merge development/website to main only after acceptance and owner approval.
 
 Customer CRM, private drawing uploads, official WhatsApp API and product comparison are separate enhancements. Decide whether any must be included before launch.
+
+## Technical attachments launch gate
+- [ ] Apply migration bc2026113009; verify optional upload and admin-only download, invalid files and size limits, scanner failure handling and backup/restore of instance/enquiry_drawings.
+- [ ] Configure and validate ClamAV scanner, fresh signatures, private volume permissions, disk quotas, request limits/rate limits and retention. Production uploads remain disabled without a scanner. See docs/ENQUIRY_ATTACHMENTS.md.

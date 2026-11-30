@@ -12,6 +12,9 @@ from app.services.public_resources import MODELS, public_items, asset_file, elig
 from flask import abort, send_file
 from app.extensions import db
 from app.models.quote_request import QuoteRequest
+from app.models.enquiry_attachment import EnquiryAttachment
+from app.services.enquiry_attachments import (AttachmentError, attachments_enabled, store_attachments,
+                                              discard_saved, QUOTE_REQUEST_MAX_BYTES)
 from app.forms.quote_request_form import QuoteRequestForm
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import or_, case
@@ -139,6 +142,11 @@ def industry_detail(slug):
 
 @website_bp.route("/request-quote", methods=["GET", "POST"])
 def request_quote():
+    # Bound the multipart request before Flask-WTF parses the form.
+    if request.method == "POST":
+        request.max_content_length = min(request.max_content_length or QUOTE_REQUEST_MAX_BYTES, QUOTE_REQUEST_MAX_BYTES)
+        request.max_form_parts = 64
+    attachment_error = None
     products = public_products().order_by(Product.name, Product.id).all()
     form = QuoteRequestForm()
     form.product_id.choices = [(0, "Select a transformer (not required for custom)")] + [
@@ -165,21 +173,35 @@ def request_quote():
                 specifications=form.specifications.data or None, additional_requirements=form.additional_requirements.data or None,
                 status="new", consent_at=datetime.now(timezone.utc).replace(tzinfo=None)
             )
+            saved_files = []
             try:
+                saved_files = store_attachments(request.files.getlist("attachments"))
                 db.session.add(enquiry)
                 db.session.flush()
+                for metadata in saved_files:
+                    db.session.add(EnquiryAttachment(enquiry_id=enquiry.id, **metadata))
                 reference = f"BC-{enquiry.id:06d}"
                 db.session.commit()
-            except SQLAlchemyError:
+            except AttachmentError as exc:
                 db.session.rollback()
-                current_app.logger.exception("Unable to save quotation request")
+                discard_saved(saved_files)
+                attachment_error = str(exc)
+            except (SQLAlchemyError, OSError):
+                db.session.rollback()
+                discard_saved(saved_files)
+                current_app.logger.exception("Unable to save quotation request and attachments")
                 flash("Unable to save your request. Please try again.", "error")
             else:
                 session["last_quote_at"] = time.time()
                 acknowledge("enquiries", enquiry)
                 flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
                 return redirect(url_for("website.request_quote"))
-    return render_template("website/request_quote.html", form=form)
+    return render_template("website/request_quote.html", form=form, attachment_error=attachment_error,
+                           attachments_available=attachments_enabled())
+
+@website_bp.errorhandler(413)
+def request_too_large(error):
+    return render_template("website/request_too_large.html"), 413
 
 
 @website_bp.context_processor

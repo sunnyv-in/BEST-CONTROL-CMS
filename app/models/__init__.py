@@ -17,3 +17,5 @@ from .company_settings import CompanySettings, ContactMessage, CompanyCatalogue
 from .communication import Communication
 
 from .commercial_quote import CommercialQuote
+
+from .enquiry_attachment import EnquiryAttachment

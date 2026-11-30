@@ -21,7 +21,7 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 ## Phase 2 — Enquiries and quotations
 - [ ] QuoteRequest validation and reference number; initial model and migration now synchronized from owner, merged revision cf4c562be96b.
 - [x] Existing, modification and custom website enquiry forms using current QuoteRequest table; basic CSRF, consent and session throttling; runtime acceptance pending.
-- [ ] Private drawing attachments, durable consent records and robust production spam protection.
+- [x] Private drawing attachments for all quotation journeys (implementation committed; migration bc2026113009 and runtime acceptance pending). Production uploads require malware scanning. Durable consent timestamps implemented; robust spam protection remains pending.
 - [x] Initial admin enquiry inbox and status/notes editing (runtime acceptance pending).
 - [x] Commercial quotation drafts from enquiries, decimal INR pricing, owner-entered GST, terms, immutable issued snapshots, linked revisions, private PDF and SMTP delivery (code implemented; local acceptance pending).
 - [ ] Secure storage, CSRF, spam protection and tests.
