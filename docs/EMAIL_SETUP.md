@@ -21,3 +21,7 @@ Restart Flask. Submit a contact form and quotation request using an email addres
 WhatsApp is click-to-chat only. Confirm the recipient country code, compose a reply and press Send in WhatsApp, then manually confirm in history. No automatic WhatsApp replies, inbound email/WhatsApp sync, or SMS gateway yet. Direct email/WhatsApp enquiries outside website forms cannot trigger website acknowledgements automatically. Use WhatsApp Business greeting messages or official API integration separately. Incoming email replies go to your configured Reply-To inbox, not the CMS.
 
 Test invalid CSRF, anonymous admin access, missing SMTP, failed SMTP, successful SMTP, search/status filters, notes isolation and WhatsApp manual confirmation. Do not send real customer email during development testing.
+
+Run isolated service tests (SMTP is mocked, no messages sent):
+    python -m unittest discover -s tests -p test_communications.py
+These tests use an in-memory database; they do not modify the local CMS database. They do not replace browser, migration or real sender acceptance tests.
