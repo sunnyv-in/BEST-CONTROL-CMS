@@ -1,0 +1,32 @@
+# BEST CONTROL launch checklist
+
+## Local acceptance
+- [ ] Stop Flask; run backup-local; retain encrypted/private off-device copy.
+- [ ] Install requirements, apply migrations; verify one head and current revision.
+- [ ] Run python -m unittest discover -s tests.
+- [ ] Test all public pages on desktop and mobile, navbar, filters, gallery, contact and quotation journeys.
+- [ ] Verify draft quotation pricing, issue, PDF, attachment, revision and status.
+- [ ] Test contact/quotation acknowledgement and follow-up with controlled email accounts.
+- [ ] Confirm anonymous access cannot retrieve admin-only PDFs or unpublished media.
+- [ ] Review all product names, specifications, images, company claims and certificates with owner. Remove personal/test records from publication; do not delete original files without an approved backup.
+- [ ] Review tracked assets and Git history for credentials, identity documents and customer data. Rotate exposed credentials. If sensitive material is tracked, plan removal and history cleanup before publishing. .gitignore does not erase history.
+- [ ] Restore backup into an isolated copy and verify records and attachments.
+- [ ] Approve privacy notice, retention policy, and contact consent wording; confirm production spam controls, upload scanning, authentication rate limits and access controls.
+
+## Backup
+With Flask stopped:
+    python -m flask --app app.py backup-local
+The private backups directory contains the verified ZIP of SQLite plus upload trees and private document storage. No .env is included. For restore, stop Flask, retain the current files separately, inspect the archive, extract into an isolated project copy, and verify data and migrations before replacing production files. Restore credentials separately. Custom document directory configuration may require mapping the archive folder to the configured location. This is not an automated restore or encrypted backup system.
+
+## Production
+- [ ] Select hosting, WSGI server, database/volume and HTTPS reverse proxy.
+- [ ] Set a unique high-entropy SECRET_KEY, official SMTP account, official WhatsApp and PUBLIC_SITE_URL to the live HTTPS origin.
+- [ ] Replace personal test contacts and revoke temporary app password. Configure SPF/DKIM/DMARC with provider.
+- [ ] Restrict direct reverse-proxy static access to private upload folders; serve approved assets through Flask. Set request size limits and rate limiting on login and public forms.
+- [ ] Configure monitoring, recurring backups, restore tests and dependency updates.
+- [ ] Only after owner review of assets and repository history, set RELEASE_ASSETS_REVIEWED=yes and APP_ENV=production. Production mode requires HTTPS origin and strong secret, enables secure cookies and noindex for admin. It is a guardrail, not proof of security.
+- [ ] Use a production WSGI server; do not run debug Flask on the internet.
+- [ ] Verify sitemap.xml and robots.txt on the live domain, search indexing, TLS, and actual email delivery.
+- [ ] Merge development/website to main only after acceptance and owner approval.
+
+Customer CRM, private drawing uploads, official WhatsApp API and product comparison are separate enhancements. Decide whether any must be included before launch.

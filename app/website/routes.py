@@ -254,3 +254,32 @@ def resource_file(kind, id):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "private, no-store"
     return response
+
+
+@website_bp.route("/robots.txt")
+def robots():
+    from flask import Response
+    from app.services.release_checks import production_mode, public_origin
+    origin = public_origin(current_app)
+    if not production_mode() or not origin:
+        return Response("User-agent: *\nDisallow: /\n", mimetype="text/plain")
+    return Response("User-agent: *\nDisallow: /admin/\nDisallow: /static/uploads/\nSitemap: " + origin + "/sitemap.xml\n",
+                    mimetype="text/plain")
+
+
+@website_bp.route("/sitemap.xml")
+def sitemap():
+    from flask import Response
+    from xml.etree.ElementTree import Element, SubElement, tostring
+    from app.services.release_checks import public_origin
+    origin = public_origin(current_app)
+    if not origin:
+        abort(404)
+    root = Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+    paths = [url_for("website."+endpoint) for endpoint in
+             ("home","products","industries","about","resources","contact","request_quote")]
+    paths.extend(url_for("website.product_detail",slug=p.slug) for p in public_products().all())
+    paths.extend(url_for("website.industry_detail",slug=i.slug) for i in active_industries())
+    for path in dict.fromkeys(paths):
+        SubElement(SubElement(root,"url"),"loc").text = origin + path
+    return Response(tostring(root,encoding="utf-8",xml_declaration=True),mimetype="application/xml")

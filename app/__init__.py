@@ -23,6 +23,20 @@ def create_app():
     app.config['BUSINESS_WHATSAPP_NUMBER'] = os.getenv('BUSINESS_WHATSAPP_NUMBER', '')
     app.config['PUBLIC_SITE_URL'] = os.getenv('PUBLIC_SITE_URL', '')
 
+    from app.services.release_checks import configure_release, production_mode
+    configure_release(app)
+
+    @app.after_request
+    def release_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if request.path.startswith("/admin") or not production_mode():
+            response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        if request.path.startswith("/admin"):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
+
     # Legacy document URLs must never bypass document approval.
     @app.before_request
     def protect_legacy_documents():

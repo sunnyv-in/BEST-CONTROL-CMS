@@ -56,3 +56,28 @@ def register_commands(app):
         seed_documents()
 
         click.echo("✅ Document Library seeded successfully.")
+
+    @app.cli.command("backup-local")
+    @click.option("--output", default="backups", show_default=True)
+    def backup_local(output):
+        """Stop the web server before running this command."""
+        from app.services.local_backup import create_backup
+        try:
+            path = create_backup(app, output)
+        except (OSError, ValueError) as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(f"Verified backup created: {path}")
+
+    @app.cli.command("reset-admin-password")
+    @click.option("--username", prompt=True)
+    @click.option("--password", prompt=True, hide_input=True, confirmation_prompt=True)
+    def reset_admin_password(username, password):
+        from app.models import Admin
+        if len(password) < 12:
+            raise click.ClickException("Use at least 12 characters.")
+        admin = Admin.query.filter_by(username=username).first()
+        if admin is None:
+            raise click.ClickException("Admin not found.")
+        admin.set_password(password)
+        db.session.commit()
+        click.echo("Password reset successfully.")

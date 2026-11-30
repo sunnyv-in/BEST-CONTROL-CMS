@@ -23,3 +23,8 @@ Thumbs.db
 
 # Uploaded Media
 app/static/uploads/
+
+# Private backups
+backups/
+.env.*
+!.env.example
