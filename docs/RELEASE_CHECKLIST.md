@@ -37,3 +37,7 @@ Customer CRM, private drawing uploads, official WhatsApp API and product compari
 
 ## Account security acceptance
 - [ ] Back up before applying bc2026113011. Existing accounts become owners; old sessions expire. Create separate sales and catalogue accounts and verify direct URL access is denied across roles. Test password changes, disabled accounts, logout POST/CSRF, and login throttling. Review activity traces; they are not a tamper-proof business audit. Owner creation/reset remains offline CLI. Configure edge rate limiting and trusted proxy/IP handling before deployment (the app limiter uses REMOTE_ADDR; do not blindly trust forwarded headers).
+
+## Policy and restore verification
+- [ ] Apply bc2026113012; review and publish privacy and terms via owner settings. Production contact/enquiry POST is blocked without both published policies. Confirm actual retention, vendors, and legal requirements; see docs/POLICY_REVIEW.md.
+- [ ] Run `python -m flask --app app.py verify-backup <archive>` on a private backup. It verifies archive CRC, an isolated SQLite integrity check and enquiry drawing hashes. It does not replace live data or prove a complete disaster recovery. Perform full restore drill separately.

@@ -23,3 +23,5 @@ from .enquiry_attachment import EnquiryAttachment
 from .website_settings import WebsiteSettings
 
 from .admin_security import AdminActivity, LoginBucket
+
+from .public_policy import PublicPolicy

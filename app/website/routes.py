@@ -262,8 +262,9 @@ def request_too_large(error):
 def public_company_context():
     design=get_website_settings()
     from app.services.business_discovery import discovery_context
+    from app.services.policies import published_policy
     company=company_settings()
-    return {"company":company,"site_design":design,"site_palette":palette(design),"site_colors":design_colors(design),**discovery_context(company)}
+    return {"company":company,"site_design":design,"site_palette":palette(design),"site_colors":design_colors(design),"public_policy":published_policy(),**discovery_context(company)}
 
 
 @website_bp.route("/contact", methods=["GET", "POST"])
@@ -374,3 +375,22 @@ def sitemap():
     for path in dict.fromkeys(paths):
         SubElement(SubElement(root,"url"),"loc").text = origin + path
     return Response(tostring(root,encoding="utf-8",xml_declaration=True),mimetype="application/xml")
+
+
+@website_bp.route("/privacy")
+@website_bp.route("/terms")
+def policy_page():
+    from app.services.policies import published_policy
+    policy=published_policy()
+    if not policy:
+        abort(404)
+    privacy=request.path.endswith("/privacy")
+    return render_template("website/policy.html",heading="Privacy notice" if privacy else "Website terms of use",body=policy.privacy if privacy else policy.terms,policy=policy)
+
+@website_bp.before_request
+def require_production_policies():
+    from app.services.release_checks import production_mode
+    if request.method=="POST" and request.endpoint in ("website.contact","website.request_quote") and production_mode():
+        from app.services.policies import published_policy
+        if not published_policy():
+            abort(503)

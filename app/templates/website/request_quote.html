@@ -24,7 +24,7 @@
     </section>
     </div><div><section><h2>03 / Contact information</h2><div class="quote-fields">{{ field(form.customer_name) }}{{ field(form.company_name) }}{{ field(form.email) }}{{ field(form.phone) }}{{ field(form.contact_preference) }}</div></section>
     <div class="quote-review-panel"><h2>04 / Submit request</h2><div hidden>{{ form.website_check(tabindex="-1", autocomplete="off") }}</div>
-    <label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }} Any attached technical files may be reviewed for this request.</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+    <label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }} Any attached technical files may be reviewed for this request.{% if public_policy|default(None) %} <a href="/privacy">Privacy notice</a>.{% endif %}</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
     <button type="submit" class="btn btn-primary">Submit enquiry ↗</button>
     <p class="quote-help">This is a request for a quotation, not an order or payment.</p>
     </div></div></div>

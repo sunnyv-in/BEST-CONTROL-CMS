@@ -50,3 +50,48 @@ def create_backup(app, output):
             archive.unlink(missing_ok=True)
             raise
     return archive
+
+
+def verify_backup(archive):
+    """Verify a backup in a temporary directory without touching live data."""
+    from pathlib import PurePosixPath
+    import shutil
+    with TemporaryDirectory() as tmp, ZipFile(archive) as z:
+        seen=set()
+        for entry in z.infolist():
+            path=PurePosixPath(entry.filename)
+            if path.is_absolute() or ".." in path.parts or chr(92) in entry.filename or ":" in entry.filename or entry.filename in seen:
+                raise ValueError("Unsafe or duplicate archive path.")
+            seen.add(entry.filename)
+        if not {"manifest.json","instance/bestcontrol.db"}<=seen:
+            raise ValueError("Backup is missing its database or manifest.")
+        if z.testzip() is not None:
+            raise ValueError("Backup checksum verification failed.")
+        with z.open("manifest.json") as manifest:
+            data=json.load(manifest)
+        if data.get("database")!="instance/bestcontrol.db" or data.get("secrets_included") is not False:
+            raise ValueError("Unexpected backup manifest.")
+        snapshot=Path(tmp)/"bestcontrol.db"
+        with z.open("instance/bestcontrol.db") as src,snapshot.open("wb") as dest:
+            shutil.copyfileobj(src,dest)
+        with closing(sqlite3.connect(snapshot.as_uri()+"?mode=ro",uri=True)) as conn:
+            if conn.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
+                raise ValueError("Restored SQLite integrity check failed.")
+            tables={row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            if not {"admins","products","quote_requests"}<=tables:
+                raise ValueError("Backup is not a recognized CMS database.")
+            missing=[]
+            if "enquiry_attachments" in tables:
+                from hashlib import sha256
+                for ident,name,size,digest in conn.execute("SELECT id,stored_name,file_size,sha256 FROM enquiry_attachments"):
+                    member="instance/enquiry_drawings/"+name
+                    if member not in seen or z.getinfo(member).file_size!=size:
+                        missing.append(ident)
+                        continue
+                    with z.open(member) as stream:
+                        actual=sha256(stream.read()).hexdigest()
+                    if actual!=digest:
+                        missing.append(ident)
+            if missing:
+                raise ValueError(f"Missing or corrupted enquiry attachments: {len(missing)}.")
+            return {"tables":len(tables),"archive_files":len(seen),"enquiry_attachments_verified":True}

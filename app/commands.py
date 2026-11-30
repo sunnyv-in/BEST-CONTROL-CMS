@@ -125,3 +125,17 @@ def register_commands(app):
             click.echo(f"Deleted {len(records)} test quotations. Commercial quotation numbers will not be reused.")
         except (OSError, ValueError, sqlite3.Error) as exc:
             raise click.ClickException(str(exc)) from exc
+
+
+    @app.cli.command("verify-backup")
+    @click.argument("archive",type=click.Path(exists=True,dir_okay=False))
+    def verify_backup_command(archive):
+        """Validate an archive and isolated SQLite snapshot without replacing live data."""
+        from app.services.local_backup import verify_backup
+        from zipfile import BadZipFile
+        import sqlite3
+        try:
+            result=verify_backup(archive)
+        except (OSError,ValueError,BadZipFile,sqlite3.Error) as exc:
+            raise click.ClickException(str(exc)) from exc
+        click.echo(f"Verified isolated database: {result['tables']} tables, {result['archive_files']} archive entries. Enquiry attachments checked. Live data unchanged.")

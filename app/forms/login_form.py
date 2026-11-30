@@ -15,7 +15,7 @@ class LoginForm(FlaskForm):
     password = PasswordField(
         "Password",
         validators=[
-            DataRequired()
+            DataRequired(), Length(max=256)
         ]
     )
 

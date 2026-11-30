@@ -45,3 +45,5 @@ def permission_context():
     from flask_login import current_user
     from flask_wtf.csrf import generate_csrf
     return {"can_admin":lambda endpoint:allowed(getattr(current_user,"role",""),endpoint), "logout_csrf":generate_csrf}
+
+from app.admin import policies

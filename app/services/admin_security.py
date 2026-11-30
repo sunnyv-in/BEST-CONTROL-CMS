@@ -22,6 +22,7 @@ def landing(role):
     return {"sales":"admin.enquiry_list","catalogue":"admin.product_list"}.get(role,"admin.dashboard")
 
 def guard():
+    g.security_actor=None
     if current_app.testing and current_app.config.get("LOGIN_DISABLED"):
         return None
     if request.endpoint=="admin.login" or request.endpoint is None:
@@ -45,7 +46,10 @@ def audit_response(response):
         try:
             # IDs only; no request bodies, passwords, customer data or query strings.
             ids=" ".join(f"{k}={v}" for k,v in (request.view_args or {}).items() if isinstance(v,int))
-            log_event("admin_post",actor,(request.endpoint or "")+" "+ids,response.status_code)
+            # Close the route transaction without persisting any forgotten changes.
+            db.session.rollback()
+            with db.engine.begin() as connection:
+                connection.execute(AdminActivity.__table__.insert().values(actor_id=actor,event="admin_post",target=((request.endpoint or "")+" "+ids)[:200],status=response.status_code))
         except SQLAlchemyError:
             db.session.rollback()
             current_app.logger.exception("Unable to persist admin request trace")
