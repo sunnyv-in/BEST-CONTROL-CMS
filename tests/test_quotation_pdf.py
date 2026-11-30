@@ -1,4 +1,5 @@
 import unittest
+import re
 from types import SimpleNamespace
 from app.services.quotation_pricing import calculate
 from app.services.quotation_pdf import quotation_pdf, LOGO
@@ -25,3 +26,21 @@ class QuotePdfTests(unittest.TestCase):
                        payment_terms="Test terms",delivery_terms="Test delivery",notes="TEST ONLY")
         quote=SimpleNamespace(number="BCQ-000002",enquiry_id=1,status="draft",issued_at=None,payload=payload)
         self.assertTrue(quotation_pdf(quote).startswith(b"%PDF-"))
+
+    def test_typical_two_item_quote_fits_one_page(self):
+        payload=calculate([
+            dict(description="TEST - 230V to 24V AC Control Transformer, 30VA",model="TEST-BC3024",hsn="8504",quantity=100,unit_price="250",discount="5",gst="18"),
+            dict(description="TEST - 230V to 12V AC Transformer, 50VA",model="TEST-BC5012",hsn="8504",quantity=50,unit_price="400",discount="10",gst="18"),
+        ],"intra")
+        payload.update(
+            seller=dict(address="TEST - Industrial Area, New Delhi, Delhi, India",gstin="TEST-ONLY"),
+            customer=dict(name="Test customer",company="TEST - Apex Automation Pvt. Ltd.",address="TEST - Okhla Industrial Area, New Delhi, Delhi, India",email="test@example.com",phone="+91 0000000000"),
+            valid_until="2026-12-30",
+            payment_terms="50% advance with purchase order and remaining 50% before dispatch.",
+            delivery_terms="Dispatch within 15-20 working days after receipt of confirmed purchase order, advance payment and technical approval. Transportation charges are excluded.",
+            notes="TEST QUOTATION - NOT A VALID COMMERCIAL OFFER.\n\n1. Sample approval is required before bulk production.\n2. Sample warranty: 12 months against manufacturing defects.\n3. Final technical specifications are subject to mutual approval.\n4. Prices are valid for the quantities mentioned.\n5. Packaging and transportation charges are excluded.",
+        )
+        quote=SimpleNamespace(number="BCQ-000003",enquiry_id=1,status="draft",issued_at=None,payload=payload)
+        data=quotation_pdf(quote)
+        self.assertEqual(len(re.findall(rb"/Type\s*/Page\b",data)),1)
+        self.assertEqual(payload["total"],"49265.00")

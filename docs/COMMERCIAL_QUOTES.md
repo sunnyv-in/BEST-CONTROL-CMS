@@ -8,3 +8,6 @@ GST rates and applicability are owner/accountant decisions, not automatically de
 
 ## GST and branded layout update
 Choose tax treatment above the items. No GST mode retains the entered rate in gst_rate but applies zero in gst; switch to intra or inter to edit rates. Older drafts whose rates were already zeroed require re-entry. Live totals are integer-paise previews; save to confirm. Download and issue use the last saved draft. The branded PDF uses the repository's existing logo-icon.png, repeats header/footer, shows effective rates and splits long quotations across pages. Previously issued commercial payloads are not changed, but regenerated PDFs use the updated layout. Review the PDF in your local browser. No schema migration required. Run pricing and PDF regression tests before acceptance.
+
+### Compact signature layout
+Reduced excess vertical spacing and right-aligned the signature block. A two-line quotation with standard sample terms should fit one A4 page; longer quotes continue to paginate normally. Added a one-page regression case. This changes presentation only, not saved pricing or tax treatment.

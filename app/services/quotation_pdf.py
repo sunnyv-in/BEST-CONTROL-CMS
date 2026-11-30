@@ -37,6 +37,8 @@ def quotation_pdf(quote):
         ("head","Helvetica-Bold",7.5,10,colors.white,0),
         ("total","Helvetica-Bold",11,14,colors.white,TA_RIGHT),
         ("total_label","Helvetica-Bold",10,14,colors.white,0),
+        ("sign_label","Helvetica-Bold",8,11,GREEN,TA_RIGHT),
+        ("sign_caption","Helvetica",8,10.5,MUTED,TA_RIGHT),
     ]:
         styles[name] = ParagraphStyle(name, fontName=font, fontSize=size, leading=leading,
                                       textColor=color, alignment=align, splitLongWords=1)
@@ -54,7 +56,7 @@ def quotation_pdf(quote):
                   [para(f"BC-{quote.enquiry_id:06d}"),para(quote.issued_at.date().isoformat() if quote.issued_at else "Not issued"),
                    para(p["valid_until"]),para(mode)]],colWidths=[100,100,105,206])
     meta.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),PALE),("VALIGN",(0,0),(-1,-1),"TOP"),
-                              ("TOPPADDING",(0,0),(-1,0),8),("BOTTOMPADDING",(0,-1),(-1,-1),8)]))
+                              ("TOPPADDING",(0,0),(-1,0),6),("BOTTOMPADDING",(0,-1),(-1,-1),6)]))
     parties = Table([[block("SUPPLIER",[seller.get("address"),"GSTIN: "+seller["gstin"] if seller.get("gstin") else "",
                          seller.get("email"),seller.get("phone")],"BEST CONTROL"),
                       block("PREPARED FOR",[customer.get("company"),customer.get("address"),
@@ -62,8 +64,8 @@ def quotation_pdf(quote):
                     colWidths=[255.5,255.5])
     parties.setStyle(TableStyle([("VALIGN",(0,0),(-1,-1),"TOP"),("BOX",(0,0),(-1,-1),0.5,LINE),
                                   ("LINEAFTER",(0,0),(0,0),0.5,LINE),("LEFTPADDING",(0,0),(-1,-1),10),
-                                  ("TOPPADDING",(0,0),(-1,-1),9),("BOTTOMPADDING",(0,0),(-1,-1),9)]))
-    story=[meta,Spacer(1,10),parties,Spacer(1,14),para("PRODUCT & PRICING DETAILS","label"),Spacer(1,5)]
+                                  ("TOPPADDING",(0,0),(-1,-1),7),("BOTTOMPADDING",(0,0),(-1,-1),7)]))
+    story=[meta,Spacer(1,8),parties,Spacer(1,10),para("PRODUCT & PRICING DETAILS","label"),Spacer(1,4)]
     header=["#","Description / Model / HSN","Qty","Unit INR","Disc %","Taxable INR","GST %","Total INR"]
     data=[[para(h,"head") for h in header]]
     for index,item in enumerate(p["items"],1):
@@ -75,9 +77,9 @@ def quotation_pdf(quote):
     table.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,0),GREEN),("VALIGN",(0,0),(-1,-1),"TOP"),
                               ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.white,PALE]),
                               ("LINEBELOW",(0,0),(-1,-1),0.35,LINE),("LEFTPADDING",(0,0),(-1,-1),4),
-                              ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),7),
-                              ("BOTTOMPADDING",(0,0),(-1,-1),7)]))
-    story += [table,Spacer(1,10)]
+                              ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),5),
+                              ("BOTTOMPADDING",(0,0),(-1,-1),5)]))
+    story += [table,Spacer(1,8)]
     total_rows=[]
     for label,key in [("Subtotal","subtotal"),("Discount","discount_total"),("Taxable amount","taxable_total"),
                       ("CGST","cgst"),("SGST","sgst"),("IGST","igst")]:
@@ -85,12 +87,12 @@ def quotation_pdf(quote):
     total_rows.append([para("TOTAL (INR)","total_label"),para(inr(p["total"]),"total")])
     totals=Table(total_rows,colWidths=[145,115],hAlign="RIGHT")
     totals.setStyle(TableStyle([("LINEBELOW",(0,0),(-1,-2),0.3,LINE),("BACKGROUND",(0,-1),(-1,-1),GREEN),
-                                ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4)]))
-    story += [KeepTogether([totals]),Spacer(1,11),para("COMMERCIAL TERMS","label"),Spacer(1,4)]
+                                ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3)]))
+    story += [KeepTogether([totals]),Spacer(1,9),para("COMMERCIAL TERMS","label"),Spacer(1,3)]
     for label,key in [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]:
         if p.get(key):
-            story += [para(label,"bold"),para(p[key]),Spacer(1,5)]
-    story += [KeepTogether([Spacer(1,14),para("For BEST CONTROL","label"),Spacer(1,18),para("Authorized signatory","small")])]
+            story += [para(label,"bold"),para(p[key]),Spacer(1,4)]
+    story += [KeepTogether([Spacer(1,7),para("For BEST CONTROL","sign_label"),Spacer(1,15),para("Authorized signatory","sign_caption")])]
     def page(canvas, doc):
         w,h=A4
         canvas.saveState()
