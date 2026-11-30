@@ -128,7 +128,7 @@ def manage_accounts():
                     return redirect(retry)
                 except SQLAlchemyError:
                     db.session.rollback()
-                    flash("Account update could not be saved. Check the email and retry.","danger")
+                    flash("Account update could not be saved. Reload and retry.","danger")
                     return redirect(retry)
                 else:
                     flash("Email corrected. Enable if needed and issue a new invitation." if action=="email" else "Employee login permanently removed. Business history retained.","success")
@@ -164,8 +164,9 @@ def manage_accounts():
             abort(400)
     accounts=Admin.query.filter(Admin.role!="removed").order_by(Admin.id).all()
     now=int(time.time())
+    versions={user.id:user.auth_version for user in accounts}
     pending={item.admin_id for item in StaffInvitation.query.filter(StaffInvitation.expires>now).all()
-             if item.attempts<5 and item.mfa_attempts<5}
+             if versions.get(item.admin_id)==item.version and (item.proof_hash or item.attempts<5) and item.mfa_attempts<5}
     def state(user):
         if not user.is_active:
             return "disabled"
