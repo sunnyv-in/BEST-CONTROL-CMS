@@ -39,7 +39,7 @@ Approved working direction: preserve Flask, Jinja, CSS, vanilla JS, SQLAlchemy, 
 - [ ] Fix placeholder admin links, user roles and permissions, audit logs and media management.
 
 ## Phase 5 — Communication
-- [x] Product-specific WhatsApp click-to-chat when BUSINESS_WHATSAPP_NUMBER is configured.
+- [x] Product-specific WhatsApp click-to-chat with full description, specs, application tags and page URL; image Open Graph preview and manual photo attachment fallback. Configure BUSINESS_WHATSAPP_NUMBER and PUBLIC_SITE_URL in production. Test live preview after upload audit; long messages have a copy fallback.
 - [ ] Email notifications, issued quotation PDF delivery, CMS-managed business number.
 - [ ] Customer enquiry history; optional official WhatsApp API integration.
 

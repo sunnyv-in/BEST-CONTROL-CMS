@@ -1,6 +1,5 @@
 from flask import Blueprint, render_template, request, current_app, redirect, url_for, flash, session
-from urllib.parse import urlencode
-import re
+from app.services.product_sharing import product_share_data, whatsapp_enquiry
 import time
 from app.extensions import db
 from app.models.quote_request import QuoteRequest
@@ -98,9 +97,12 @@ def product_detail(slug):
     documents = ProductDocument.query.filter_by(product_id=product.id, is_public=True).order_by(
         ProductDocument.display_order, ProductDocument.id).all()
     documents = [doc for doc in documents if valid_pdf(document_path(doc))]
+    share = product_share_data(product)
+    whatsapp = whatsapp_enquiry(product, share)
     return render_template("website/product_detail.html", product=product,
                            related_products=related_products, public_documents=documents,
-                           product_industries=industries, whatsapp_url=product_whatsapp_url(product))
+                           product_industries=industries, share=share, whatsapp=whatsapp,
+                           whatsapp_url=whatsapp['url'] if whatsapp else None)
 
 @website_bp.route("/products/<slug>/documents/<int:document_id>/download")
 def product_document_download(slug, document_id):
@@ -125,14 +127,6 @@ def industry_detail(slug):
         Product.industries.any(Industry.id == industry.id)
     ).order_by(Product.featured.desc(), Product.name, Product.id).paginate(page=page, per_page=12, error_out=True)
     return render_template("website/industry_detail.html", industry=industry, pagination=pagination)
-
-def product_whatsapp_url(product):
-    number = str(current_app.config.get("BUSINESS_WHATSAPP_NUMBER") or "").strip()
-    if not re.fullmatch(r"[1-9][0-9]{7,14}", number):
-        return None
-    model = f" (model {product.model_number})" if product.model_number else ""
-    message = f"Hello BEST CONTROL, I would like a quotation for {product.name}{model}. Please share pricing, availability and technical details."
-    return "https://wa.me/" + number + "?" + urlencode({"text": message})
 
 @website_bp.route("/request-quote", methods=["GET", "POST"])
 def request_quote():

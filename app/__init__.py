@@ -20,6 +20,7 @@ def create_app():
     # Load Configuration
     app.config.from_object(Config)
     app.config['BUSINESS_WHATSAPP_NUMBER'] = os.getenv('BUSINESS_WHATSAPP_NUMBER', '')
+    app.config['PUBLIC_SITE_URL'] = os.getenv('PUBLIC_SITE_URL', '')
 
     # Legacy document URLs must never bypass document approval.
     @app.before_request

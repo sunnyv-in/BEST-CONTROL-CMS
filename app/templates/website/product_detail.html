@@ -2,6 +2,16 @@
 {% from "components/product_card.html" import product_card %}
 {% block title %}{{ product.meta_title or (product.name ~ ' | BEST CONTROL') }}{% endblock %}
 {% block meta_description %}{{ product.meta_description or product.short_description or product.name }}{% endblock %}
+{% block social_meta %}
+{% if share.url %}<link rel="canonical" href="{{ share.url }}">
+<meta property="og:url" content="{{ share.url }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BEST CONTROL">
+<meta property="og:title" content="{{ share.title }}">
+<meta property="og:description" content="{{ share.description }}">
+{% if share.image %}<meta property="og:image" content="{{ share.image }}">
+<meta property="og:image:alt" content="{{ share.image_alt }}">{% endif %}
+{% endblock %}
 {% block content %}
 <section class="catalogue product-page container">
   <nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('website.home') }}">Home</a><span>/</span><a href="{{ url_for('website.products') }}">Products</a><span>/</span><a href="{{ url_for('website.products', category=product.category.slug) }}">{{ product.category.name }}</a><span>/</span><span aria-current="page">{{ product.name }}</span></nav>
@@ -31,6 +41,15 @@
       {% endif %}
       {% if product_industries %}<div class="product-industries"><span>Applications</span><div class="industry-tags">{% for item in product_industries %}<a href="{{ url_for('website.industry_detail', slug=item.slug) }}">{{ item.name }} ↗</a>{% endfor %}</div></div>{% endif %}
       <div class="product-actions"><a class="btn btn-primary" href="{{ url_for('website.request_quote', product=product.slug) }}">Request quotation ↗</a>{% if whatsapp_url %}<a class="btn btn-outline whatsapp-action" href="{{ whatsapp_url }}" target="_blank" rel="noopener noreferrer">WhatsApp enquiry ↗</a>{% endif %}</div>
+      {% if whatsapp %}
+      <details class="product-share-options"><summary>Share product details &amp; photo</summary>
+        <label for="whatsapp-message" class="share-label">Complete enquiry message</label>
+        <textarea id="whatsapp-message" readonly rows="6">{{ whatsapp.message }}</textarea>
+        {% if whatsapp.shortened %}<p>The complete message is too long for a reliable WhatsApp link. Copy it and paste it into the chat.</p>{% endif %}
+        <div class="share-actions"><button type="button" class="btn btn-outline" id="copy-whatsapp-message">Copy full message</button>{% if share.image_path %}<a class="btn btn-outline" href="{{ share.image_path }}" download>Download product photo ↓</a>{% endif %}</div>
+        <p id="share-copy-status" role="status"></p>
+        <p>WhatsApp may show the product photo as a link preview on the live website. To send it as an actual attachment, download the photo and attach it in WhatsApp.</p>
+      </details>{% endif %}
       <div class="product-quick-links"><a href="#technical-details">Technical details ↓</a><a href="#product-documents">PDF documents ↓</a></div>
       {% if public_documents %}<div class="quick-downloads">{% for doc in public_documents %}<a href="{{ url_for('website.product_document_download', slug=product.slug, document_id=doc.id) }}"><span class="document-icon">PDF</span>{{ doc.display_name }} <span aria-hidden="true">↓</span></a>{% endfor %}</div>{% else %}<p class="document-availability">No published PDFs yet. <a href="{{ url_for('website.request_quote', product=product.slug, purpose='documents') }}">Request a datasheet ↗</a></p>{% endif %}
     </div>
