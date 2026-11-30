@@ -41,3 +41,10 @@ class BusinessDiscoveryTests(unittest.TestCase):
     def test_crawl_rules_are_specific_and_safe(self):
         result=image_crawl_rules([("products","approved.png"),("products","approved.png"),("industries","machine.jpg"),("documents","secret.pdf"),("products","../private.png"),("products","bad\nAllow:.png")])
         self.assertEqual(result,"Allow: /static/uploads/products/approved.png$\nAllow: /static/uploads/industries/machine.jpg$\n")
+
+    def test_identical_office_and_factory_are_combined(self):
+        company=SimpleNamespace(office_address="Plot 2, India",factory_address="  Plot 2, India  ")
+        places=locations(company)
+        self.assertEqual(len(places),1)
+        self.assertEqual(places[0]["label"],"Office & Factory")
+        self.assertEqual(places[0]["address"],"Plot 2, India")

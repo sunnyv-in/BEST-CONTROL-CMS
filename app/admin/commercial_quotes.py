@@ -81,7 +81,7 @@ def new_commercial_quote(id):
     data.update(customer=dict(name=enquiry.customer_name, company=enquiry.company_name or "", email=enquiry.email,
                               phone=enquiry.phone, address="", gstin=""),
                 seller=dict(address=(seller.office_address or seller.factory_address or "") if seller else "",
-                            email=seller.sales_email or "" if seller else "", phone=seller.sales_phone or "" if seller else "", gstin=""),
+                            email=seller.sales_email or "" if seller else "", phone=seller.sales_phone or "" if seller else "", gstin=(seller.gstin or "") if seller else ""),
                 payment_terms="", delivery_terms="", notes="", market_price_notice=MARKET_PRICE_NOTICE, valid_until=(date.today()+timedelta(days=30)).isoformat())
     quote = CommercialQuote(id=reserve_quote_number(), enquiry_id=id, payload=data, status="draft")
     db.session.add(quote)

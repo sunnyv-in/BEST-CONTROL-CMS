@@ -23,6 +23,8 @@ def company_settings():
                 db.session.add(settings)
             for name in ("sales_email", "sales_phone", "whatsapp_number", "office_address", "factory_address", "business_hours", "hero_intro", "about_text",):
                 setattr(settings, name, getattr(form, name).data or None)
+            settings.gstin = form.gstin.data or None
+            settings.show_gstin = bool(form.show_gstin.data and settings.gstin)
             db.session.commit()
         except SQLAlchemyError:
             db.session.rollback()

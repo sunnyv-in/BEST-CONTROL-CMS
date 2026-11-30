@@ -16,6 +16,20 @@ def phone_format(form, field):
 
 
 class CompanySettingsForm(FlaskForm):
+    gstin = StringField("Business GSTIN (quotation default)", filters=[strip], validators=[Optional(), Length(min=15,max=15)])
+    show_gstin = BooleanField("Display GSTIN in public website footer")
+
+    def validate_gstin(self, field):
+        if field.data:
+            number = field.data.upper()
+            if not re.fullmatch(r"[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]", number):
+                raise ValidationError("Enter a valid 15-character GSTIN format.")
+            field.data = number
+
+    def validate_show_gstin(self, field):
+        if field.data and not self.gstin.data:
+            raise ValidationError("Enter a GSTIN before enabling public display.")
+
     sales_email = StringField("Public sales email", filters=[strip], validators=[Optional(), Email(), Length(max=150)])
     sales_phone = StringField("Public sales phone", filters=[strip], validators=[Optional(), phone_format])
     whatsapp_number = StringField("Public WhatsApp number (international format)", filters=[strip], validators=[Optional(), Length(max=40)])

@@ -5,6 +5,8 @@ from app.models.base import BaseModel, TimestampMixin
 class CompanySettings(TimestampMixin, BaseModel):
     __tablename__ = "company_settings"
 
+    gstin = db.Column(db.String(15), nullable=True)
+    show_gstin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
     sales_email = db.Column(db.String(150), nullable=True)
     sales_phone = db.Column(db.String(40), nullable=True)
     whatsapp_number = db.Column(db.String(20), nullable=True)

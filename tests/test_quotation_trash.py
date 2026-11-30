@@ -103,3 +103,13 @@ class QuoteTrashTests(unittest.TestCase):
         db.session.add(q)
         db.session.commit()
         self.assertEqual(self.client.post(f"/admin/quotations/{q.id}/purge",data={"confirmation":q.number}).status_code,409)
+
+    def test_new_quotation_uses_configured_gstin_without_changing_older_quotes(self):
+        from app.models.company_settings import CompanySettings
+        db.session.add(CompanySettings(id=1,gstin="07ABCDE1234F1Z5"))
+        db.session.commit()
+        response=self.client.post(f"/admin/enquiries/{self.enquiry_id}/quotation")
+        self.assertEqual(response.status_code,302)
+        created=CommercialQuote.query.order_by(CommercialQuote.id.desc()).first()
+        self.assertEqual(created.payload["seller"]["gstin"],"07ABCDE1234F1Z5")
+        self.assertEqual(db.session.get(CommercialQuote,self.original_id).payload,{"total":"100.00"})

@@ -44,7 +44,11 @@ def locations(company):
         for label,field in (("Office","office_address"),("Factory","factory_address")):
             address=getattr(company,field,None)
             if isinstance(address,str) and address.strip():
-                result.append(dict(label=label,address=address.strip(),short_address=short_address(address),
+                address=address.strip()
+                if result and " ".join(address.split()).casefold()==" ".join(result[0]["address"].split()).casefold():
+                    result[0]["label"]="Office & Factory"
+                    continue
+                result.append(dict(label=label,address=address,short_address=short_address(address),
                                    map_url=map_search(address),directions=map_directions(address)))
     return result
 
