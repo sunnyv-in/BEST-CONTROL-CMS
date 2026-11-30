@@ -107,7 +107,8 @@ class QuotePdfTests(unittest.TestCase):
             quotation_pdf(quote)
         headings=[call.args[0][0][0].getPlainText() for call in table.call_args_list
                   if hasattr(call.args[0][0][0],"getPlainText")]
-        self.assertLess(headings.index("COMMERCIAL TERMS"),headings.index("FINANCIAL SUMMARY (INR)"))
-        self.assertLess(headings.index("FINANCIAL SUMMARY (INR)"),headings.index("PRICE VALIDITY / MARKET CONDITIONS"))
+        self.assertLess(headings.index("#"),headings.index("FINANCIAL SUMMARY (INR)"))
+        self.assertLess(headings.index("FINANCIAL SUMMARY (INR)"),headings.index("COMMERCIAL TERMS"))
+        self.assertLess(headings.index("COMMERCIAL TERMS"),headings.index("PRICE VALIDITY / MARKET CONDITIONS"))
         self.assertEqual(price_notice(payload,"issued"),"Original agreed terms")
         self.assertEqual(price_notice(payload,"draft"),MARKET_PRICE_NOTICE)

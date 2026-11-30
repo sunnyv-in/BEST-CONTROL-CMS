@@ -102,23 +102,6 @@ def quotation_pdf(quote):
                               ("RIGHTPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),6),
                               ("BOTTOMPADDING",(0,0),(-1,-1),6)]))
     story += [table,Spacer(1,6)]
-    # Commercial terms sit between the item table and the final financial summary.
-    term_rows = [[para("COMMERCIAL TERMS","label"), ""]]
-    for label,key in [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]:
-        if p.get(key):
-            lines = [line for line in str(p[key]).splitlines() if line.strip()]
-            if lines:
-                term_rows.append([para(label,"label"),para("\n".join(lines),"term_body")])
-    if len(term_rows) > 1:
-        terms = Table(term_rows, colWidths=[90,421], repeatRows=1, splitInRow=1, hAlign="LEFT")
-        terms.setStyle(TableStyle([
-            ("SPAN",(0,0),(-1,0)),("BACKGROUND",(0,0),(-1,0),PALE),
-            ("BOX",(0,0),(-1,-1),0.6,LINE),("LINEBELOW",(0,0),(-1,-1),0.35,LINE),
-            ("LINEAFTER",(0,1),(0,-1),0.35,LINE),("VALIGN",(0,0),(-1,-1),"TOP"),
-            ("LEFTPADDING",(0,0),(-1,-1),8),("RIGHTPADDING",(0,0),(-1,-1),8),
-            ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4),
-        ]))
-        story += [terms,Spacer(1,8)]
     # Compact, bordered two-column breakdown. All values come from the saved payload.
     total_rows=[[para("FINANCIAL SUMMARY (INR)","label"),"","",""]]
     for left,right in [(("Subtotal","subtotal"),("CGST","cgst")),
@@ -137,6 +120,23 @@ def quotation_pdf(quote):
         ("TOPPADDING",(0,0),(-1,-1),3),("BOTTOMPADDING",(0,0),(-1,-1),3),
     ]))
     story.append(KeepTogether([totals]))
+    # Commercial terms follow the financial summary.
+    term_rows = [[para("COMMERCIAL TERMS","label"), ""]]
+    for label,key in [("Payment","payment_terms"),("Delivery","delivery_terms"),("Additional terms","notes")]:
+        if p.get(key):
+            lines = [line for line in str(p[key]).splitlines() if line.strip()]
+            if lines:
+                term_rows.append([para(label,"label"),para("\n".join(lines),"term_body")])
+    if len(term_rows) > 1:
+        terms = Table(term_rows, colWidths=[90,421], repeatRows=1, splitInRow=1, hAlign="LEFT")
+        terms.setStyle(TableStyle([
+            ("SPAN",(0,0),(-1,0)),("BACKGROUND",(0,0),(-1,0),PALE),
+            ("BOX",(0,0),(-1,-1),0.6,LINE),("LINEBELOW",(0,0),(-1,-1),0.35,LINE),
+            ("LINEAFTER",(0,1),(0,-1),0.35,LINE),("VALIGN",(0,0),(-1,-1),"TOP"),
+            ("LEFTPADDING",(0,0),(-1,-1),8),("RIGHTPADDING",(0,0),(-1,-1),8),
+            ("TOPPADDING",(0,0),(-1,-1),4),("BOTTOMPADDING",(0,0),(-1,-1),4),
+        ]))
+        story += [Spacer(1,8),terms]
     notice = price_notice(p, quote.status)
     warnings = []
     if quote.status == "draft":
