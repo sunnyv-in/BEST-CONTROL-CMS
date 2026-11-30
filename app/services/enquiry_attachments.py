@@ -83,7 +83,7 @@ def validate_uploads(uploads):
         validated.append((name, ext, data))
     return validated
 
-def scan(path):
+def scan(path, *, diagnostic=False):
     scanner = scanner_path()
     if not scanner:
         if production_mode() or os.getenv("ENQUIRY_ATTACHMENT_SCANNER", "").strip():
@@ -94,10 +94,15 @@ def scan(path):
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, timeout=30, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
+        if diagnostic:
+            detail = "timed out after 30 seconds" if isinstance(exc, subprocess.TimeoutExpired) else f"could not execute or access scanner (OS error {exc.errno})"
+            raise AttachmentError(f"Scanner {detail}.") from exc
         raise AttachmentError("Attachment scanning is unavailable. Please try without files.") from exc
     if result.returncode == 1:
         raise AttachmentError("An attachment did not pass security scanning. Remove it and try again.")
     if result.returncode != 0:
+        if diagnostic:
+            raise AttachmentError(f"Scanner returned error exit code {result.returncode}.")
         raise AttachmentError("Attachment scanning is unavailable. Please try without files.")
     return "scanned_clean"
 
@@ -172,17 +177,22 @@ def verify_scanner():
     with TemporaryDirectory() as folder:
         clean=Path(folder)/"clean.txt"
         clean.write_text("BEST CONTROL harmless scanner verification.",encoding="ascii")
-        if scan(clean)!="scanned_clean":
-            raise AttachmentError("Clean sample did not pass.")
+        try:
+            if scan(clean, diagnostic=True)!="scanned_clean":
+                raise AttachmentError("Clean sample did not pass.")
+        except AttachmentError as exc:
+            raise AttachmentError(f"Clean sample verification failed: {exc}") from exc
         # Standard EICAR harmless antivirus test signature, not executable malware.
         sample=Path(folder)/"eicar-test.txt"
         try:
             sample.write_bytes(b"X5O!P%@AP[4"+bytes([92])+b"PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
             try:
-                scan(sample)
+                scan(sample, diagnostic=True)
             except AttachmentError as exc:
                 if str(exc)!="An attachment did not pass security scanning. Remove it and try again.":
-                    raise
+                    if not sample.is_file():
+                        raise AttachmentError("Antivirus test sample disappeared during scanning; host antivirus may have intercepted it. ClamAV detection remains unverified.") from exc
+                    raise AttachmentError(f"Antivirus test sample verification failed: {exc} Host antivirus may have intercepted it.") from exc
             else:
                 raise AttachmentError("Scanner did not reject the standard antivirus test sample.")
         except OSError as exc:

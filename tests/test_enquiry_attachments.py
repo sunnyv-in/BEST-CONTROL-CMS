@@ -159,6 +159,24 @@ class EnquiryAttachmentTests(unittest.TestCase):
             with patch("app.services.enquiry_attachments.subprocess.run",return_value=SimpleNamespace(returncode=0)):
                 self.assertEqual(scan(scanner),"scanned_clean")
 
+    def test_scanner_diagnostic_errors_do_not_change_upload_behavior(self):
+        from types import SimpleNamespace
+        from subprocess import TimeoutExpired
+        scanner=Path(self.tmp.name)/"scanner"
+        scanner.touch()
+        with patch.dict(os.environ,{"ENQUIRY_ATTACHMENT_SCANNER":str(scanner)}):
+            with patch("app.services.enquiry_attachments.subprocess.run",return_value=SimpleNamespace(returncode=2)):
+                with self.assertRaisesRegex(AttachmentError,"unavailable"):
+                    scan(scanner)
+                with self.assertRaisesRegex(AttachmentError,"exit code 2"):
+                    scan(scanner, diagnostic=True)
+            with patch("app.services.enquiry_attachments.subprocess.run",side_effect=TimeoutExpired("scanner",30)):
+                with self.assertRaisesRegex(AttachmentError,"timed out after 30 seconds"):
+                    scan(scanner, diagnostic=True)
+            with patch("app.services.enquiry_attachments.subprocess.run",side_effect=PermissionError(13,"denied")):
+                with self.assertRaisesRegex(AttachmentError,"OS error 13"):
+                    scan(scanner, diagnostic=True)
+
     def test_request_limit_and_csrf(self):
         with patch("app.website.routes.QUOTE_REQUEST_MAX_BYTES",1024):
             response=self.post([(io.BytesIO(b"x"*2048),"too-large.pdf")])
