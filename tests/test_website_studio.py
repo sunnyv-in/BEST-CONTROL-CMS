@@ -81,7 +81,7 @@ class WebsiteStudioTests(unittest.TestCase):
 
     def test_industrial_theme_and_carousel(self):
         from app.services.website_settings import design_colors
-        self.assertEqual(palette(DEFAULTS)[1],"#ffffff")
+        self.assertEqual(palette(DEFAULTS)[1],"#1b1e23")
         data=dict(DEFAULTS,theme="custom",navbar_color="#ffffff",secondary_color="#ffa500",footer_color="#16283b")
         self.assertEqual(palette(data)[1],"#ffffff")
         self.assertEqual(design_colors(data)["nav_ink"],"#111111")
@@ -100,4 +100,6 @@ class WebsiteStudioTests(unittest.TestCase):
         self.assertIn('id="theme-settings"',settings)
         self.assertNotIn('id="theme"',settings)
         self.assertIn('.site-header{position:relative;top:auto',css)
+        self.assertIn("border-radius:999px",css)
+        self.assertNotIn("-70vw",css)
         self.assertIn('data-color-for',settings)

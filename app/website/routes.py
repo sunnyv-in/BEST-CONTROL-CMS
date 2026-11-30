@@ -46,36 +46,32 @@ def home():
         Product.featured.is_(True)
     ).order_by(Product.name, Product.id).limit(4).all()
     design=get_website_settings()
-    # Choose published products only, preferring featured items and real gallery photos.
-    from werkzeug.utils import secure_filename
+    # Only genuine transparent-background product photos qualify for the hero.
     from pathlib import Path
+    from app.services.home_showcase import select_showcase, transparent_photo
     query=public_products().options(selectinload(Product.gallery)).filter(Product.gallery.any())
     chosen=design.get("showcase_ids") or []
     if chosen:
-        candidates=query.filter(Product.id.in_(chosen)).order_by(Product.name,Product.id).limit(6).all()
-    else:
-        candidates=[]
-    if not candidates:
-        candidates=query.order_by(Product.featured.desc(),Product.name,Product.id).limit(6).all()
-    slides=[]
-    root=(Path(current_app.static_folder)/"uploads"/"products").resolve()
-    for product in candidates:
-        images=sorted(product.gallery,key=lambda image:not image.is_primary)
-        image=next((image for image in images if image.image and image.image==secure_filename(image.image)
-                    and (root/image.image).is_file() and not (root/image.image).is_symlink()),None)
-        if image:
-            slides.append(dict(name=product.name,alt=image.alt_text or product.name,
-                url=url_for("static",filename="uploads/products/"+image.image),
-                href=url_for("website.product_detail",slug=product.slug)))
-    if not featured:
-        featured=public_products().options(selectinload(Product.gallery)).order_by(Product.name,Product.id).limit(4).all()
+        query=query.filter(Product.id.in_(chosen))
+    candidates=query.order_by(Product.featured.desc(),Product.name,Product.id).yield_per(40)
+    root=Path(current_app.static_folder)/"uploads"/"products"
+    slides=[dict(name=product.name,alt=image.alt_text or product.name,
+                 url=url_for("static",filename="uploads/products/"+image.image),
+                 href=url_for("website.product_detail",slug=product.slug))
+            for product,image in select_showcase(candidates,root,chosen)]
+    fallback_showcase=transparent_photo(Path(current_app.static_folder)/"images"/"transformer.png")
+    # Fill available range slots with other actual published products, never fake cards.
+    if len(featured)<4:
+        extra=public_products().options(selectinload(Product.gallery)).filter(
+            Product.id.notin_([p.id for p in featured])).order_by(Product.name,Product.id).limit(4-len(featured)).all()
+        featured.extend(extra)
     gallery=public_items("gallery") if (design["show_gallery"] or design["hero_media_id"] or design["cta_media_id"] or design["banner_media_id"] or design["show_clients"]) else []
     approved_media={item.id:item for item in gallery}
     certificates=public_items("certificate") if design["show_certificates"] else []
     certificates=[item for item in certificates if not item.expiry_date or item.expiry_date>=datetime.now(timezone.utc).date()]
     approved_clients=client_names(design)
     logos={item.title:item for item in gallery if (item.category or "").strip().lower()=="client-logo" and item.title in approved_clients}
-    return render_template("website/index.html", featured_products=featured, showcase=slides, client_logos=logos,
+    return render_template("website/index.html", featured_products=featured, showcase=slides, fallback_showcase=fallback_showcase, client_logos=logos,
                            cta_media=approved_media.get(design["cta_media_id"]) if design["show_gallery"] else None,
                            home_industries=active_industries()[:6],
                            home_gallery=gallery[:3] if design["show_gallery"] else [],

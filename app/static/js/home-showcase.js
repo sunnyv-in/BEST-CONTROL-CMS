@@ -9,14 +9,14 @@
       function show(i){index=(i+slides.length)%slides.length;slides.forEach((s,n)=>s.hidden=n!==index);thumbs.forEach((s,n)=>s.setAttribute("aria-pressed",String(n===index)));}
       function schedule(){clearInterval(timer);if(!paused&&!hover&&!focused&&!document.hidden)timer=setInterval(()=>show(index+1),delay);}
       function state(){pause.textContent=paused?"▶":"Ⅱ";pause.setAttribute("aria-label",paused?"Play rotation":"Pause rotation");schedule();}
-      function manual(i){show(i);paused=true;state();}
+      function manual(i){show(i);schedule();}
       root.querySelectorAll("[data-carousel-controls]").forEach(e=>e.hidden=false);
       root.querySelector("[data-prev]").addEventListener("click",()=>manual(index-1));
       root.querySelector("[data-next]").addEventListener("click",()=>manual(index+1));
       thumbs.forEach((button,i)=>button.addEventListener("click",()=>manual(i)));
       pause.addEventListener("click",()=>{paused=!paused;state();});
-      root.addEventListener("mouseenter",()=>{hover=true;schedule();});root.addEventListener("mouseleave",()=>{hover=false;schedule();});
-      root.addEventListener("focusin",()=>{focused=true;schedule();});root.addEventListener("focusout",event=>{if(!root.contains(event.relatedTarget)){focused=false;schedule();}});
+      root.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse"){hover=true;schedule();}});root.addEventListener("pointerleave",event=>{if(event.pointerType==="mouse"){hover=false;schedule();}});
+      root.addEventListener("focusin",event=>{focused=event.target.matches(":focus-visible");schedule();});root.addEventListener("focusout",event=>{if(!root.contains(event.relatedTarget)){focused=false;schedule();}});
       document.addEventListener("visibilitychange",schedule);
       show(0);state();
     }

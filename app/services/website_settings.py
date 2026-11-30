@@ -6,12 +6,12 @@ from app.extensions import db
 from app.models.website_settings import WebsiteSettings
 
 PALETTES = {
-    "forest": ("#164b3a", "#ffffff", "#f9faf9"),
+    "forest": ("#164b3a", "#1b1e23", "#f9faf9"),
     "navy": ("#244c79", "#16283b", "#f4f7fb"),
     "purple": ("#563187", "#251c35", "#f8f5fa"),
     "graphite": ("#3e4b50", "#202629", "#f6f7f7"),
 }
-DEFAULTS = dict(theme="forest", accent_color="#164b3a", navbar_color="#ffffff", secondary_color="#f28b22", background_color="#f9faf9", footer_color="#12382e",
+DEFAULTS = dict(theme="forest", accent_color="#164b3a", navbar_color="#1b1e23", secondary_color="#f28b22", background_color="#f9faf9", footer_color="#12382e",
     hero_title="Powering industries.", hero_highlight="Engineering possibilities.",
     hero_media_id=0, cta_media_id=0, showcase_ids=[], rotation_seconds=5, hero_cta="products", hero_cta_text="Explore products",
     show_about=True, show_products=True, show_industries=True, show_clients=False,

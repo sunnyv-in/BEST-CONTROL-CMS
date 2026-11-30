@@ -84,7 +84,23 @@ def website_settings():
     form.cta_media_id.choices=choices
     from app.models import Product, Category
     products=Product.query.join(Category).filter(Product.published.is_(True),Category.is_active.is_(True),Product.gallery.any()).order_by(Product.name,Product.id).all()
-    form.showcase_ids.choices=[(p.id,p.name+(" · "+p.model_number if p.model_number else "")) for p in products]
+    from pathlib import Path
+    from flask import current_app
+    from app.services.home_showcase import showcase_image
+    root=Path(current_app.static_folder)/"uploads"/"products"
+    form.showcase_ids.choices=[(p.id,p.name+(" · "+p.model_number if p.model_number else "")) for p in products if showcase_image(p,root)]
+    # Retain previously configured selections in the form so saving unrelated settings
+    # cannot silently reset them to automatic mode. Ineligible products never render.
+    if request.method=="GET":
+        retained=set(data.get("showcase_ids") or ())
+        available=dict(form.showcase_ids.choices)
+        form.showcase_ids.choices += [(p.id,p.name+" (no transparent photo; hidden in hero)") for p in products
+                                     if p.id in retained and p.id not in available]
+    elif request.method=="POST":
+        retained=set(data.get("showcase_ids") or ())
+        available=dict(form.showcase_ids.choices)
+        form.showcase_ids.choices += [(p.id,p.name+" (no transparent photo; hidden in hero)") for p in products
+                                     if p.id in retained and p.id not in available]
     if request.method=="GET":
         form.showcase_ids.data=[i for i in (form.showcase_ids.data or []) if i in dict(form.showcase_ids.choices)]
         for field in (form.hero_media_id,form.banner_media_id,form.cta_media_id):
