@@ -73,8 +73,8 @@ class WebsiteSettingsForm(FlaskForm):
         names=[line.strip() for line in (field.data or "").splitlines() if line.strip()]
         if len(names)>24 or any(len(name)>100 for name in names):
             raise ValidationError("Enter up to 24 client names, each no longer than 100 characters.")
-        if self.show_clients.data and (not names or not self.clients_reviewed.data):
-            raise ValidationError("Enter approved client names and confirm permission before publishing.")
+        if self.show_clients.data and names and not self.clients_reviewed.data:
+            raise ValidationError("Confirm permission before publishing the entered client names, or turn the section off.")
     def validate_banner_title(self,field):
         if self.banner_enabled.data and not field.data:
             raise ValidationError("Enter a title before enabling the banner.")

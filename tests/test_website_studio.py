@@ -51,7 +51,6 @@ class WebsiteStudioTests(unittest.TestCase):
             self.assertTrue(f.validate(),f.errors)
             for kwargs,field in [
                 (dict(banner_enabled=True,banner_title=""),"banner_title"),
-                (dict(show_clients=True,clients="",clients_reviewed=True),"clients"),
                 (dict(show_clients=True,clients="Company",clients_reviewed=False),"clients"),
                 (dict(banner_start="2026-12-03",banner_end="2026-12-01"),"banner_end"),
                 (dict(hero_media_id=999),"hero_media_id"),
@@ -70,7 +69,9 @@ class WebsiteStudioTests(unittest.TestCase):
         template=env.get_template("website/index.html")
         ctx=dict(site_design=dict(DEFAULTS),company=None,show_banner=False,hero_media=None,banner_media=None,hero_endpoint="website.products",banner_endpoint=None,featured_products=[],home_industries=[],home_clients=[],home_certificates=[],home_gallery=[],home_testimonials=[])
         html=template.render(**ctx)
-        self.assertNotIn("Our clients",html)
+        self.assertIn("Our clients",html)
+        self.assertIn("Customer references",html)
+        self.assertNotIn("Our clients",template.render(**dict(ctx,site_design=dict(DEFAULTS,show_clients=False))))
         self.assertNotIn("Our certificates",html)
         self.assertNotIn("A MESSAGE FROM BEST CONTROL",html)
         ctx.update(site_design=dict(DEFAULTS,show_clients=True,banner_title="Greetings <test>"),show_banner=True,home_clients=["Approved <client>"])

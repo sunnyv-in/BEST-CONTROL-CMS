@@ -108,6 +108,7 @@ def website_settings():
                 field.data=0
     if form.validate_on_submit():
         payload={key:getattr(form,key).data for key in DEFAULTS}
+        payload["client_section_v2"]=True
         for key in ("banner_start","banner_end"):
             payload[key]=payload[key].isoformat() if payload[key] else ""
         try:

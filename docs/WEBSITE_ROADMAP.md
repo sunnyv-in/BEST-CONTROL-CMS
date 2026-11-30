@@ -78,3 +78,5 @@ Complete each milestone on the development branch, verify actual browser behavio
 - Business overview with live request/quotation metrics and activity, independent public website design settings, scheduled homepage banners, approved client names and richer homepage sections, and wider quotation form with contact panel (implemented; migration bc2026113010 and browser acceptance pending). Security, policies, upload audit, restore and production launch remain pending.
 
 - Homepage flow refinement: detached floating non-sticky navbar, first-screen hero, separate automatically advancing product range, increased section spacing and normal vertical browsing (code committed; owner browser review pending). Complete public content and security/release gates next.
+
+- Shared website/CMS palette, dedicated clients section and compact product browsing refinement (code committed; owner browser review pending). Genuine client names, logos, and company content remain owner tasks.

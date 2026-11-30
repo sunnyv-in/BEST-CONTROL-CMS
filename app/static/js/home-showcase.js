@@ -57,10 +57,11 @@
     function render(){
       const max=maxScroll(),left=track.scrollLeft;
       controls.hidden=!canMove();
+      range.classList.toggle("is-enhanced",canMove());
       const bounds=track.getBoundingClientRect();
       const shown=cards.map((card,index)=>({index,rect:card.getBoundingClientRect()}))
         .filter(item=>item.rect.right>bounds.left+item.rect.width/2&&item.rect.left<bounds.right-item.rect.width/2);
-      count.textContent=shown.length?(shown[0].index+1)+"–"+(shown[shown.length-1].index+1)+" of "+cards.length:cards.length+" products";
+      count.textContent=!canMove()?"":shown.length?(shown[0].index+1)+"–"+(shown[shown.length-1].index+1)+" of "+cards.length:cards.length+" products";
       progress.style.width=(max>0?Math.min(100,Math.max(0,left/max*100)):100)+"%";
     }
     function schedule(){

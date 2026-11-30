@@ -14,7 +14,7 @@ PALETTES = {
 DEFAULTS = dict(theme="forest", accent_color="#164b3a", navbar_color="#1b1e23", secondary_color="#f28b22", background_color="#f9faf9", footer_color="#12382e",
     hero_title="Powering industries.", hero_highlight="Engineering possibilities.",
     hero_media_id=0, cta_media_id=0, showcase_ids=[], rotation_seconds=5, hero_cta="products", hero_cta_text="Explore products",
-    show_about=True, show_products=True, show_industries=True, show_clients=False,
+    show_about=True, show_products=True, show_industries=True, show_clients=True,
     show_certificates=True, show_gallery=True, show_testimonials=True, show_process=True,
     clients="", clients_reviewed=False, banner_enabled=False, banner_title="", banner_message="",
     banner_style="celebration", banner_start="", banner_end="", banner_media_id=0, banner_link="none",
@@ -96,6 +96,9 @@ def get_website_settings():
         data=dict(DEFAULTS)
         if record and isinstance(record.payload,dict):
             data.update({k:v for k,v in record.payload.items() if k in DEFAULTS})
+            # Enable the dedicated client section for pre-upgrade records once.
+            if not record.payload.get("client_section_v2"):
+                data["show_clients"]=True
             # Refresh only the exact previous stock copy; retain custom company wording.
             if "secondary_color" not in record.payload:
                 for key,old in {"hero_title":"Engineered to","hero_highlight":"power your industry.","about_heading":"Engineering power.","products_heading":"Featured transformers.","cta_heading":"Have a specific requirement?","cta_text":"Tell us about your application or share your transformer specifications."}.items():
