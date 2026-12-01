@@ -2,11 +2,11 @@
 from datetime import datetime, timedelta, timezone
 import re
 from flask import current_app
-from sqlalchemy import case, func, select, or_
+from sqlalchemy import case, func, select
 from sqlalchemy.dialects.sqlite import insert
 from app.extensions import db
 from app.models import ContactMessage, QuoteRequest, Communication, CommercialQuote, EnquiryAttachment
-from app.models.communication import RequestReferenceCounter
+from app.models.communication import RequestReferenceCounter, DeletedAcknowledgementBudget
 from app.services.enquiry_attachments import private_root
 
 class CleanupBlocked(ValueError):
@@ -33,11 +33,8 @@ def cleanup_reason(kind, record):
         return "Set the request status to Closed and save before deleting."
     if kind == "enquiries" and CommercialQuote.query.filter_by(enquiry_id=record.id).first():
         return "A commercial quotation is linked to this enquiry (including Trash). Keep this enquiry to preserve quotation records."
-    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=24)
-    if record.created_at >= cutoff or entries(kind, record.id).filter(
-        or_(Communication.created_at >= cutoff, Communication.state == "pending")
-    ).first():
-        return "Wait at least 24 hours after submission and the last recorded communication. Pending email attempts must be reviewed and retained."
+    if entries(kind, record.id).filter_by(state="pending").first():
+        return "An email attempt is still pending. Retain this request until its delivery state is resolved."
     return None
 
 def purge_request(kind, id):
@@ -56,6 +53,15 @@ def purge_request(kind, id):
         names = [attachment.stored_name for attachment in attachments]
         for attachment in attachments:
             db.session.delete(attachment)
+    # Keep only recent hashed acknowledgement counters, not message content,
+    # so immediate deletion cannot reset the public email abuse limit.
+    from app.services.communications import acknowledgement_recipient_key
+    cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=24)
+    DeletedAcknowledgementBudget.query.filter(DeletedAcknowledgementBudget.created_at < cutoff).delete(synchronize_session=False)
+    for entry in entries(kind, id).filter(Communication.purpose == "acknowledgement",
+                                          Communication.created_at >= cutoff).all():
+        db.session.add(DeletedAcknowledgementBudget(
+            recipient_key=acknowledgement_recipient_key(entry.recipient), created_at=entry.created_at))
     entries(kind, id).delete(synchronize_session=False)
     db.session.flush()
     db.session.delete(record)

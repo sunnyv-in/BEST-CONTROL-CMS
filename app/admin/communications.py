@@ -8,7 +8,7 @@ from sqlalchemy import or_, func
 from sqlalchemy.exc import SQLAlchemyError
 from app.admin import admin_bp
 from app.extensions import db
-from app.models import ContactMessage, QuoteRequest, Communication, EnquiryAttachment
+from app.models import ContactMessage, QuoteRequest, Communication, EnquiryAttachment, CommercialQuote
 from app.services.enquiry_attachments import download_attachment
 from app.services.release_checks import production_mode
 from app.services.communications import deliver, acknowledge, history_query, reference, record_communication, mail_ready
@@ -57,6 +57,7 @@ def communication_detail(kind, id):
                            history=history_query(kind, record).order_by(Communication.id.desc()).all(),
                            reference=reference(kind, record),
                            cleanup_block=cleanup_reason(kind, record) if getattr(current_user, "role", None) == "owner" else None,
+                           linked_quotes=CommercialQuote.query.filter_by(enquiry_id=id).order_by(CommercialQuote.id.desc()).all() if kind == "enquiries" and getattr(current_user, "role", None) == "owner" else [],
                            attachments=EnquiryAttachment.query.filter_by(enquiry_id=id).order_by(EnquiryAttachment.id).all()
                            if kind == "enquiries" else [], production_uploads=production_mode())
 

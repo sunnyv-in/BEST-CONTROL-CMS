@@ -1,5 +1,7 @@
 """Transactional acknowledgements and owner-initiated customer replies."""
 import os
+import hashlib
+import hmac
 import ssl
 import smtplib
 from datetime import datetime, timedelta, timezone
@@ -9,7 +11,7 @@ from flask import current_app
 from sqlalchemy import func
 from sqlalchemy.exc import SQLAlchemyError
 from app.extensions import db
-from app.models.communication import Communication
+from app.models.communication import Communication, DeletedAcknowledgementBudget
 
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -118,6 +120,10 @@ def deliver(kind, record, purpose, subject, body, admin_id=None, attachment=None
     db.session.commit()
     return state
 
+def acknowledgement_recipient_key(email):
+    return hmac.new(str(current_app.secret_key).encode(), ("ack:" + email.lower()).encode(),
+                    hashlib.sha256).hexdigest()
+
 def acknowledge(kind, record):
     ref = reference(kind, record)
     subject = f"BEST CONTROL | Request received ({ref})"
@@ -127,13 +133,19 @@ def acknowledge(kind, record):
             + f". Your reference number is {ref}. Our team will review your requirements and get back to you as soon as possible.\n\nRegards,\nBEST CONTROL\nWe Knit the Power")
     try:
         # Conservative durable acknowledgement limits; not a full abuse-prevention system.
+        from app.services.request_cleanup import reserve_request_reference
+        reserve_request_reference(kind, increment=0)
+        cutoff = now() - timedelta(hours=24)
+        DeletedAcknowledgementBudget.query.filter(DeletedAcknowledgementBudget.created_at < cutoff).delete(synchronize_session=False)
         recent = Communication.query.filter(
             Communication.purpose == "acknowledgement",
-            Communication.created_at >= now() - timedelta(hours=24)
+            Communication.created_at >= cutoff
         )
-        limited = recent.count() >= 100 or recent.filter(
-            func.lower(Communication.recipient) == record.email.lower()
-        ).count() >= 5
+        deleted = DeletedAcknowledgementBudget.query.filter(DeletedAcknowledgementBudget.created_at >= cutoff)
+        limited = recent.count() + deleted.count() >= 100 or (
+            recent.filter(func.lower(Communication.recipient) == record.email.lower()).count()
+            + deleted.filter(DeletedAcknowledgementBudget.recipient_key == acknowledgement_recipient_key(record.email)).count()
+        ) >= 5
         if limited:
             record_communication(kind, record, "email", "acknowledgement", record.email,
                                  subject, body, "rate_limited")

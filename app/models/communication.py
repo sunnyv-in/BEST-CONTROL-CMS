@@ -25,3 +25,11 @@ class RequestReferenceCounter(db.Model):
     __tablename__ = "request_reference_counter"
     kind = db.Column(db.String(20), primary_key=True)
     last_id = db.Column(db.Integer, nullable=False)
+
+
+class DeletedAcknowledgementBudget(db.Model):
+    """Short-lived abuse-prevention metadata, without customer message content."""
+    __tablename__ = "deleted_acknowledgement_budget"
+    id = db.Column(db.Integer, primary_key=True)
+    recipient_key = db.Column(db.String(64), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, index=True)

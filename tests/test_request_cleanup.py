@@ -9,7 +9,8 @@ from flask import Flask
 from app.admin import admin_bp
 from app.extensions import db, login_manager
 from app.models import ContactMessage, QuoteRequest, CommercialQuote, Communication, EnquiryAttachment
-from app.services.communications import now
+from app.services.communications import now, acknowledge, acknowledgement_recipient_key
+from app.models.communication import DeletedAcknowledgementBudget
 from app.services.request_cleanup import reserve_request_reference
 
 class RequestCleanupTests(unittest.TestCase):
@@ -68,12 +69,27 @@ class RequestCleanupTests(unittest.TestCase):
         self.assertIsNotNone(db.session.get(QuoteRequest,self.qid))
         self.assertEqual(CommercialQuote.query.count(),1)
 
-    def test_recent_history_preserves_rate_limit(self):
+    def test_recent_history_can_be_removed_without_resetting_email_budget(self):
         Communication.query.update({"created_at":now()})
+        for _ in range(4):
+            db.session.add(Communication(contact_id=self.mid,channel="email",purpose="acknowledgement",
+                recipient="test@example.com",subject="Test",body="Test",state="accepted",created_at=now()))
+        db.session.commit()
+        self.assertEqual(self.post("messages",self.mid).status_code,302)
+        self.assertIsNone(db.session.get(ContactMessage,self.mid))
+        self.assertEqual(Communication.query.count(),0)
+        self.assertEqual(DeletedAcknowledgementBudget.query.filter_by(
+            recipient_key=acknowledgement_recipient_key("test@example.com")).count(),5)
+        with patch("app.services.communications.smtp_send") as send:
+            acknowledge("enquiries",self.enquiry)
+            send.assert_not_called()
+        self.assertEqual(Communication.query.one().state,"rate_limited")
+
+    def test_pending_email_still_blocks_deletion(self):
+        Communication.query.update({"state":"pending"})
         db.session.commit()
         self.assertEqual(self.post("messages",self.mid).status_code,302)
         self.assertIsNotNone(db.session.get(ContactMessage,self.mid))
-        self.assertEqual(Communication.query.count(),1)
 
     def test_open_request_cannot_be_purged(self):
         self.message.status="new"
