@@ -1,4 +1,5 @@
 import re
+import os
 from urllib.parse import urlencode
 from flask import render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
@@ -57,6 +58,7 @@ def communication_detail(kind, id):
                            history=history_query(kind, record).order_by(Communication.id.desc()).all(),
                            reference=reference(kind, record),
                            cleanup_block=cleanup_reason(kind, record) if getattr(current_user, "role", None) == "owner" else None,
+                           development_cleanup=os.getenv('APP_ENV','').strip().lower()=='development',
                            linked_quotes=CommercialQuote.query.filter_by(enquiry_id=id).order_by(CommercialQuote.id.desc()).all() if kind == "enquiries" and getattr(current_user, "role", None) == "owner" else [],
                            attachments=EnquiryAttachment.query.filter_by(enquiry_id=id).order_by(EnquiryAttachment.id).all()
                            if kind == "enquiries" else [], production_uploads=production_mode())

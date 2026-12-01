@@ -1,11 +1,12 @@
 """Dashboard offer amounts must not double-count revisions or represent draft revenue."""
 import unittest
 from datetime import timezone, date,timedelta,datetime
+from zoneinfo import ZoneInfo
 from decimal import Decimal
 from flask import Flask
 from app.extensions import db
 from app.models import QuoteRequest,CommercialQuote
-from app.admin.dashboard import latest_quote_values,status_counts
+from app.admin.dashboard import latest_quote_values,status_counts,quotation_summary
 
 class DashboardTests(unittest.TestCase):
     def setUp(self):
@@ -27,7 +28,7 @@ class DashboardTests(unittest.TestCase):
         self.ctx.pop()
 
     def add(self,status,amount,previous=None,archived=False,expired=False):
-        valid=date.today()+timedelta(days=-1 if expired else 1)
+        valid=datetime.now(ZoneInfo("Asia/Kolkata")).date()+timedelta(days=-1 if expired else 1)
         q=CommercialQuote(enquiry_id=self.enquiry_id,status=status,previous_id=previous,
             archived_at=datetime.now(timezone.utc).replace(tzinfo=None) if archived else None,payload={"total":amount,"valid_until":valid.isoformat()})
         db.session.add(q)
@@ -46,3 +47,27 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(amounts,{"open":Decimal("200.00"),"accepted":Decimal("125.50")})
         self.assertEqual(invalid,1)
         self.assertEqual(status_counts(CommercialQuote,CommercialQuote.archived_at.is_(None))["accepted"],2)
+
+    def test_draft_and_rejected_revision_do_not_erase_accepted_value(self):
+        accepted=self.add("accepted","125.50")
+        draft=self.add("draft","150.00",previous=accepted)
+        amounts,counts,_=quotation_summary()
+        self.assertEqual(amounts["accepted"],Decimal("125.50"))
+        self.assertEqual(counts["accepted"],1)
+        db.session.get(CommercialQuote,draft).status="rejected"
+        db.session.commit()
+        self.assertEqual(quotation_summary()[0]["accepted"],Decimal("125.50"))
+
+    def test_archived_chain_counts_latest_acceptance_once(self):
+        first=self.add("accepted","100.00",archived=True)
+        second=self.add("accepted","125.50",previous=first,archived=True)
+        self.add("rejected","150.00",previous=second,archived=True)
+        amounts,counts,_=quotation_summary()
+        self.assertEqual(amounts["accepted"],Decimal("0"))
+        self.assertEqual(amounts["archived_accepted"],Decimal("125.50"))
+        self.assertEqual(counts["archived_accepted"],1)
+
+    def test_latest_accepted_revision_replaces_earlier_acceptance(self):
+        first=self.add("accepted","100.00")
+        self.add("accepted","125.50",previous=first)
+        self.assertEqual(quotation_summary()[0]["accepted"],Decimal("125.50"))

@@ -1,4 +1,5 @@
 import copy
+import os
 from datetime import date, timedelta
 from io import BytesIO
 from flask import render_template, request, redirect, url_for, flash, abort, send_file, current_app
@@ -66,6 +67,7 @@ def commercial_quotes():
         page=max(1, request.args.get("page", 1, type=int)), per_page=25)
     return render_template("admin/quotations/index.html", pagination=pagination,
                            statuses=statuses, status=status, q=search, format_inr=inr,
+                           development_cleanup=os.getenv('APP_ENV','').strip().lower()=='development',
                            view=view, active_count=active_count, trash_count=trash_count, form=FlaskForm(),
                            purge_ids={row.id for row in db.session.query(CommercialQuote.id).filter(*purge_conditions()).all()} if view=="trash" else set())
 
