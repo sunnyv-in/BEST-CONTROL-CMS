@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 from decimal import Decimal, InvalidOperation
 from flask import render_template
 from flask_login import login_required
@@ -29,7 +28,7 @@ def quotation_summary():
     amounts = {"open": Decimal("0"), "accepted": Decimal("0"), "archived_accepted": Decimal("0")}
     counts = {"open": 0, "accepted": 0, "archived_accepted": 0}
     invalid = 0
-    today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date().isoformat()
     def add(bucket, quote):
         nonlocal invalid
         counts[bucket] += 1
@@ -85,7 +84,7 @@ def dashboard():
                 subject=(item.product.name if item.product else "Custom transformer") if kind=="enquiries" else item.subject))
     recent.sort(key=lambda item:item["created"],reverse=True)
     # Seven calendar days in Indian business time; timestamps remain UTC in storage.
-    local_zone=ZoneInfo("Asia/Kolkata")
+    local_zone=timezone(timedelta(hours=5, minutes=30))
     today=datetime.now(local_zone).date()
     days=[today-timedelta(days=n) for n in range(6,-1,-1)]
     trend=[]

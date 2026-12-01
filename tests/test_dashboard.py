@@ -1,7 +1,6 @@
 """Dashboard offer amounts must not double-count revisions or represent draft revenue."""
 import unittest
 from datetime import timezone, date,timedelta,datetime
-from zoneinfo import ZoneInfo
 from decimal import Decimal
 from flask import Flask
 from app.extensions import db
@@ -28,7 +27,7 @@ class DashboardTests(unittest.TestCase):
         self.ctx.pop()
 
     def add(self,status,amount,previous=None,archived=False,expired=False):
-        valid=datetime.now(ZoneInfo("Asia/Kolkata")).date()+timedelta(days=-1 if expired else 1)
+        valid=datetime.now(timezone(timedelta(hours=5, minutes=30))).date()+timedelta(days=-1 if expired else 1)
         q=CommercialQuote(enquiry_id=self.enquiry_id,status=status,previous_id=previous,
             archived_at=datetime.now(timezone.utc).replace(tzinfo=None) if archived else None,payload={"total":amount,"valid_until":valid.isoformat()})
         db.session.add(q)
