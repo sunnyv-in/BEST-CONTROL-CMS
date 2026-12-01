@@ -32,6 +32,11 @@ def history_query(kind, record):
     return Communication.query.filter_by(**{("contact_id" if kind == "messages" else "quote_id"): record.id})
 
 def record_communication(kind, record, channel, purpose, recipient, subject, body, state, admin_id=None):
+    # Serialize with request cleanup before inserting a new history entry.
+    from app.services.request_cleanup import reserve_request_reference, request_model
+    reserve_request_reference(kind, increment=0)
+    if db.session.query(request_model(kind).id).filter_by(id=record.id).scalar() is None:
+        raise SQLAlchemyError("Customer request no longer exists")
     entry = Communication(
         contact_id=record.id if kind == "messages" else None,
         quote_id=record.id if kind == "enquiries" else None,

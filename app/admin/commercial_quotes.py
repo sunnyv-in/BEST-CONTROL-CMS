@@ -83,7 +83,11 @@ def new_commercial_quote(id):
                 seller=dict(address=(seller.office_address or seller.factory_address or "") if seller else "",
                             email=seller.sales_email or "" if seller else "", phone=seller.sales_phone or "" if seller else "", gstin=(seller.gstin or "") if seller else ""),
                 payment_terms="", delivery_terms="", notes="", market_price_notice=MARKET_PRICE_NOTICE, valid_until=(date.today()+timedelta(days=30)).isoformat())
-    quote = CommercialQuote(id=reserve_quote_number(), enquiry_id=id, payload=data, status="draft")
+    number = reserve_quote_number()
+    if db.session.query(QuoteRequest.id).filter_by(id=id).scalar() is None:
+        db.session.rollback()
+        abort(404)
+    quote = CommercialQuote(id=number, enquiry_id=id, payload=data, status="draft")
     db.session.add(quote)
     if save():
         return redirect(detail_url(quote))

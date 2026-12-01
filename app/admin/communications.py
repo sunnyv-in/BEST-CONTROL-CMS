@@ -11,6 +11,7 @@ from app.models import ContactMessage, QuoteRequest, Communication, EnquiryAttac
 from app.services.enquiry_attachments import download_attachment
 from app.services.release_checks import production_mode
 from app.services.communications import deliver, acknowledge, history_query, reference, record_communication, mail_ready
+from app.services.request_cleanup import cleanup_reason, purge_request, CleanupBlocked
 
 STATUSES = ("new", "read", "in_progress", "responded", "closed")
 MODELS = {"messages": ContactMessage, "enquiries": QuoteRequest}
@@ -54,6 +55,7 @@ def communication_detail(kind, id):
                            statuses=STATUSES, form=FlaskForm(), mail_ready=mail_ready(),
                            history=history_query(kind, record).order_by(Communication.id.desc()).all(),
                            reference=reference(kind, record),
+                           cleanup_block=cleanup_reason(kind, record) if getattr(current_user, "role", None) == "owner" else None,
                            attachments=EnquiryAttachment.query.filter_by(enquiry_id=id).order_by(EnquiryAttachment.id).all()
                            if kind == "enquiries" else [], production_uploads=production_mode())
 
@@ -126,3 +128,29 @@ def confirm_whatsapp(kind, id, entry_id):
     db.session.commit()
     flash("WhatsApp follow-up marked sent by you. Delivery is not verified.", "success")
     return redirect(url_for("admin.communication_detail", kind=kind, id=id))
+
+
+@admin_bp.route("/<any(messages,enquiries):kind>/<int:id>/purge", methods=["POST"])
+@login_required
+def communication_purge(kind, id):
+    if getattr(current_user, "role", None) != "owner":
+        abort(403)
+    if not FlaskForm().validate_on_submit():
+        abort(400)
+    record = get_record(kind, id)
+    if request.form.get("confirmation") != reference(kind, record) or request.form.get("retention_confirmed") != "yes":
+        abort(400)
+    try:
+        files_failed = purge_request(kind, id)
+    except CleanupBlocked as exc:
+        db.session.rollback()
+        flash(str(exc), "warning")
+        return redirect(url_for("admin.communication_detail", kind=kind, id=id))
+    except SQLAlchemyError:
+        db.session.rollback()
+        flash("Unable to delete the request. Refresh and check its current state.", "danger")
+        return redirect(url_for("admin.communication_detail", kind=kind, id=id))
+    flash("Request and CMS conversation permanently deleted." if not files_failed else
+          "Request removed from the CMS, but private file cleanup failed. Owner storage review required.",
+          "success" if not files_failed else "warning")
+    return redirect(url_for("admin.enquiry_list" if kind == "enquiries" else "admin.contact_messages"))

@@ -18,3 +18,10 @@ class Communication(TimestampMixin, BaseModel):
     __table_args__ = (
         db.CheckConstraint("(contact_id IS NOT NULL AND quote_id IS NULL) OR (contact_id IS NULL AND quote_id IS NOT NULL)", name="ck_communication_parent"),
     )
+
+
+class RequestReferenceCounter(db.Model):
+    """Keep customer request references unique after permanent deletion."""
+    __tablename__ = "request_reference_counter"
+    kind = db.Column(db.String(20), primary_key=True)
+    last_id = db.Column(db.Integer, nullable=False)

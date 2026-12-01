@@ -228,6 +228,8 @@ def request_quote():
             saved_files = []
             try:
                 saved_files = store_attachments(request.files.getlist("attachments"))
+                from app.services.request_cleanup import reserve_request_reference
+                enquiry.id = reserve_request_reference("enquiries")
                 db.session.add(enquiry)
                 db.session.flush()
                 for metadata in saved_files:
@@ -280,6 +282,8 @@ def contact():
                 consent_at=datetime.now(timezone.utc).replace(tzinfo=None), status="new"
             )
             try:
+                from app.services.request_cleanup import reserve_request_reference
+                message.id = reserve_request_reference("messages")
                 db.session.add(message)
                 db.session.flush()
                 reference = f"MSG-{message.id:06d}"
