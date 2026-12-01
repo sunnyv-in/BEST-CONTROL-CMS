@@ -3,6 +3,7 @@ from urllib.parse import urlencode
 from flask import render_template, request, redirect, url_for, flash, abort
 from flask_login import login_required, current_user
 from flask_wtf import FlaskForm
+from flask_wtf.csrf import CSRFError
 from sqlalchemy import or_, func
 from sqlalchemy.exc import SQLAlchemyError
 from app.admin import admin_bp
@@ -135,11 +136,17 @@ def confirm_whatsapp(kind, id, entry_id):
 def communication_purge(kind, id):
     if getattr(current_user, "role", None) != "owner":
         abort(403)
+    target = url_for("admin.communication_detail", kind=kind, id=id, _anchor="request-cleanup")
     if not FlaskForm().validate_on_submit():
-        abort(400)
+        flash("Your confirmation session expired. Refresh and confirm deletion again.", "warning")
+        return redirect(target, code=303)
     record = get_record(kind, id)
-    if request.form.get("confirmation") != reference(kind, record) or request.form.get("retention_confirmed") != "yes":
-        abort(400)
+    if request.form.get("confirmation", "").strip() != reference(kind, record):
+        flash("The request reference did not match. Nothing was deleted. Please confirm again.", "warning")
+        return redirect(target, code=303)
+    if request.form.get("retention_confirmed") != "yes":
+        flash("Confirm that required business records have been retained before deleting.", "warning")
+        return redirect(target, code=303)
     try:
         files_failed = purge_request(kind, id)
     except CleanupBlocked as exc:
@@ -154,3 +161,15 @@ def communication_purge(kind, id):
           "Request removed from the CMS, but private file cleanup failed. Owner storage review required.",
           "success" if not files_failed else "warning")
     return redirect(url_for("admin.enquiry_list" if kind == "enquiries" else "admin.contact_messages"))
+
+
+@admin_bp.errorhandler(CSRFError)
+def communication_csrf_error(error):
+    # Global CSRF protection runs before the route; never bypass its rejection.
+    if (request.endpoint == "admin.communication_purge"
+            and current_user.is_authenticated and current_user.is_active
+            and getattr(current_user, "role", None) == "owner"):
+        flash("Your security token expired or was invalid. Nothing was deleted. Confirm again.", "warning")
+        return redirect(url_for("admin.communication_detail", **request.view_args,
+                                _anchor="request-cleanup"), code=303)
+    return error

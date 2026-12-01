@@ -11,6 +11,7 @@ class CommunicationTemplateTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]/"app"/"templates"
         self.env=Environment(loader=ChoiceLoader([DictLoader({"admin/layout.html":"{% block title %}{% endblock %}{% block content %}{% endblock %}"}),FileSystemLoader(root)]),autoescape=True)
         self.env.globals["url_for"]=lambda endpoint,**kwargs: "/"+endpoint
+        self.env.globals["can_admin"]=lambda endpoint: False
         self.record=SimpleNamespace(id=3,customer_name="Test <customer>",company_name="Test company",name="Test contact",company="Test company",subject="Question",message="Message <script>",created_at=datetime(2026,11,30),status="responded",email="test@example.com",phone="+911234567890",contact_preference="email",consent_at=datetime(2026,11,30),admin_notes="Private",product=None,enquiry_type="custom",quantity=100,application="Panel",specifications="Input 230V",additional_requirements=None)
         self.file=SimpleNamespace(id=1,original_name="drawing <test>.pdf",file_size=1024,mime_type="application/pdf",scan_state="dev_unscanned")
         self.entry=SimpleNamespace(id=1,channel="whatsapp",purpose="follow_up",state="prepared",created_at=datetime(2026,11,30),recipient="test",subject="Test",body="Hello")
@@ -47,3 +48,10 @@ class CommunicationTemplateTests(unittest.TestCase):
 
     def test_empty_attachment_state(self):
         self.assertIn("No technical files were submitted",self.render(files=[]))
+
+    def test_cleanup_form_supplies_exact_reference_and_requires_approval(self):
+        self.env.globals["can_admin"]=lambda endpoint: True
+        html=self.render(kind="messages")
+        self.assertIn('name="confirmation" value="MSG-000003"',html)
+        self.assertIn('name="retention_confirmed" value="yes" required',html)
+        self.assertIn('/admin.communication_purge',html)

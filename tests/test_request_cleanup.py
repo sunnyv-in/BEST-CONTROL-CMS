@@ -42,11 +42,11 @@ class RequestCleanupTests(unittest.TestCase):
         db.engine.dispose()
         self.ctx.pop()
 
-    def post(self,kind,id,role="owner",confirmation=None):
+    def post(self,kind,id,role="owner",confirmation=None,retention="yes"):
         ref = ("MSG-" if kind=="messages" else "BC-")+f"{id:06d}"
         with patch("app.admin.communications.current_user",SimpleNamespace(role=role)):
             return self.client.post(f"/admin/{kind}/{id}/purge",data={
-                "confirmation":ref if confirmation is None else confirmation,"retention_confirmed":"yes"})
+                "confirmation":ref if confirmation is None else confirmation,"retention_confirmed":retention})
 
     def test_owner_removes_closed_message_and_history_without_reusing_id(self):
         self.assertEqual(self.post("messages",self.mid).status_code,302)
@@ -57,7 +57,8 @@ class RequestCleanupTests(unittest.TestCase):
 
     def test_sales_and_incorrect_confirmation_blocked(self):
         self.assertEqual(self.post("messages",self.mid,role="sales").status_code,403)
-        self.assertEqual(self.post("messages",self.mid,confirmation="wrong").status_code,400)
+        self.assertEqual(self.post("messages",self.mid,confirmation="wrong").status_code,303)
+        self.assertEqual(self.post("messages",self.mid,retention="").status_code,303)
         self.assertIsNotNone(db.session.get(ContactMessage,self.mid))
 
     def test_linked_quote_protected_even_in_trash(self):
@@ -97,3 +98,23 @@ class RequestCleanupTests(unittest.TestCase):
                 self.assertEqual(self.post("enquiries",self.qid).status_code,302)
             self.assertFalse(path.exists())
             self.assertEqual(EnquiryAttachment.query.count(),0)
+
+    def test_csrf_enabled_submission_requires_real_token(self):
+        from flask_wtf.csrf import CSRFProtect, generate_csrf
+        app = self.ctx.app
+        app.config["WTF_CSRF_ENABLED"] = True
+        CSRFProtect(app)
+        path = f"/admin/messages/{self.mid}/purge"
+        data = {"confirmation":f"MSG-{self.mid:06d}","retention_confirmed":"yes"}
+        owner = SimpleNamespace(role="owner",is_authenticated=True,is_active=True)
+        with patch("app.admin.communications.current_user",owner):
+            self.assertEqual(self.client.post(path,data=data).status_code,303)
+            self.assertIsNotNone(db.session.get(ContactMessage,self.mid))
+            with app.test_request_context():
+                from flask import session
+                token = generate_csrf()
+                raw = session["csrf_token"]
+            with self.client.session_transaction() as sess:
+                sess["csrf_token"] = raw
+            self.assertEqual(self.client.post(path,data={**data,"csrf_token":token}).status_code,302)
+        self.assertIsNone(db.session.get(ContactMessage,self.mid))
