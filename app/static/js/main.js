@@ -34,7 +34,6 @@ if (mobileNav) {
     scheduled = false;
     const y = readY(), delta = y - lastY;
     lastY = y;
-    header.classList.toggle("is-scrolled", y > 8);
     if (y <= header.offsetHeight || mobileNav?.open || header.contains(document.activeElement)) {
       movement = 0; direction = 0; show(); return;
     }
@@ -57,7 +56,6 @@ if (mobileNav) {
   });
   window.addEventListener("pageshow", () => {
     lastY = readY(); movement = 0; show();
-    header.classList.toggle("is-scrolled", lastY > 8);
   });
   update();
 })();

@@ -94,13 +94,18 @@ class WebsiteStudioTests(unittest.TestCase):
             self.assertFalse(self.form(showcase_ids=[999]).validate())
             self.assertFalse(self.form(rotation_seconds=1).validate())
 
-    def test_theme_control_ids_and_nonsticky_navigation(self):
+    def test_theme_control_ids_and_scroll_aware_navigation(self):
         root=Path(__file__).resolve().parents[1]/"app"
         settings=(root/"templates/admin/settings/website.html").read_text(encoding="utf-8")
         css=(root/"static/css/industrial-home.css").read_text(encoding="utf-8")
         self.assertIn('id="theme-settings"',settings)
         self.assertNotIn('id="theme"',settings)
-        self.assertIn('.site-header{position:relative;top:auto',css)
+        self.assertIn('.site-header{position:sticky;top:0;',css)
+        self.assertIn('.site-header .navbar:hover{box-shadow:',css)
+        self.assertNotIn('.site-header.is-scrolled .navbar',css)
+        js=(root/"static/js/main.js").read_text(encoding="utf-8")
+        self.assertIn('header.classList.toggle("is-scroll-hidden", direction > 0)',js)
+        self.assertNotIn('classList.toggle("is-scrolled"',js)
         self.assertIn("border-radius:999px",css)
         self.assertNotIn("-70vw",css)
         self.assertIn('data-color-for',settings)

@@ -1,7 +1,7 @@
 /* Selected industrial homepage: compact full-width bands, flat navigation and configurable accents. */
 body{--site-secondary:#f28b22;--site-secondary-ink:#111;--site-nav-ink:#111;--site-footer:#12382e}
 .site-header{position:sticky;top:0;flex-shrink:0;z-index:1000;padding:16px clamp(14px,4vw,60px) 10px;background:transparent;border:0;box-shadow:none;width:100%;max-width:100%}
-.navbar{width:100%;max-width:1320px;min-width:0;border-radius:999px;background:var(--site-nav);color:var(--site-nav-ink);border:1px solid color-mix(in srgb,var(--site-nav-ink) 16%,transparent);box-shadow:0 9px 28px #11182720;padding:9px 11px 9px 15px}
+.navbar{width:100%;max-width:1320px;min-width:0;border-radius:999px;background:var(--site-nav);color:var(--site-nav-ink);border:1px solid color-mix(in srgb,var(--site-nav-ink) 16%,transparent);box-shadow:none;padding:9px 11px 9px 15px}
 .navbar-logo,.brand small{color:var(--site-nav-ink)}.brand small{opacity:.85}.brand-mark{width:44px;height:44px;border-radius:50%;background:#fff}
 .navbar-menu a,.mobile-menu a{color:var(--site-nav-ink);opacity:.86}.navbar-menu a:hover,.mobile-menu a:hover,.navbar-menu a.is-current,.mobile-menu a.is-current{background:color-mix(in srgb,var(--site-nav-ink) 12%,transparent);color:var(--site-nav-ink);opacity:1}.navbar-menu .is-current:before,.mobile-menu .is-current:before{display:inline-block;background:var(--site-nav-ink)}
 .navbar .nav-cta,.mobile-menu .nav-cta{background:#f8faf9;color:#1d2424;border:1px solid #dce3df;border-radius:999px}.navbar .nav-cta:hover,.mobile-menu .nav-cta:hover{background:#e3ece6;color:#1d2424}
@@ -189,7 +189,7 @@ body>.site-footer{width:100%;max-width:100%;flex-shrink:0}
 /* Preserve the header's layout space while sliding it offscreen. */
 .site-header{transition:transform .24s ease;pointer-events:none}
 .site-header .navbar{pointer-events:auto;transition:box-shadow .24s ease}
-.site-header.is-scrolled .navbar{box-shadow:0 10px 28px rgba(17,24,39,.24),0 3px 8px rgba(17,24,39,.12)}
+@media(hover:hover) and (pointer:fine){.site-header .navbar:hover{box-shadow:0 10px 28px rgba(17,24,39,.24),0 3px 8px rgba(17,24,39,.12)}}
 .site-header.is-scroll-hidden:not(:focus-within){transform:translateY(calc(-100% - 40px))}
 .site-header.is-scroll-hidden:not(:focus-within) .navbar{pointer-events:none}
 .site-header:focus-within{transform:none}
