@@ -1,12 +1,14 @@
 """Isolated deletion regression tests; never use production records."""
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 from flask import Flask
 from app.admin import admin_bp
 from app.extensions import db, login_manager
-from app.models import ContactMessage, QuoteRequest, CommercialQuote, Communication
+from app.models import ContactMessage, QuoteRequest, CommercialQuote, Communication, EnquiryAttachment
 from app.services.communications import now
 from app.services.request_cleanup import reserve_request_reference
 
@@ -82,3 +84,16 @@ class RequestCleanupTests(unittest.TestCase):
         self.assertEqual(self.post("enquiries",self.qid).status_code,302)
         self.assertIsNone(db.session.get(QuoteRequest,self.qid))
         self.assertGreater(reserve_request_reference("enquiries"),self.qid)
+
+    def test_enquiry_removes_private_file_after_commit(self):
+        with TemporaryDirectory() as folder:
+            name = "a"*32+".pdf"
+            path = Path(folder)/name
+            path.write_bytes(b"test")
+            db.session.add(EnquiryAttachment(enquiry_id=self.qid,original_name="test.pdf",
+                stored_name=name,mime_type="application/pdf",file_size=4,sha256="a"*64,scan_state="scanned_clean"))
+            db.session.commit()
+            with patch("app.services.request_cleanup.private_root",return_value=Path(folder)):
+                self.assertEqual(self.post("enquiries",self.qid).status_code,302)
+            self.assertFalse(path.exists())
+            self.assertEqual(EnquiryAttachment.query.count(),0)

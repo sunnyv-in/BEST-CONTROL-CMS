@@ -37,7 +37,7 @@ def cleanup_reason(kind, record):
     if record.created_at >= cutoff or entries(kind, record.id).filter(
         or_(Communication.created_at >= cutoff, Communication.state == "pending")
     ).first():
-        return "Wait at least 24 hours after the last activity. Pending email attempts must be reviewed and retained."
+        return "Wait at least 24 hours after submission and the last recorded communication. Pending email attempts must be reviewed and retained."
     return None
 
 def purge_request(kind, id):
@@ -63,7 +63,7 @@ def purge_request(kind, id):
     failed = False
     for name in names:
         try:
-            if not re.fullmatch(r"[0-9a-f]{32}\\.(?:pdf|png|jpg|jpeg)", name or ""):
+            if not re.fullmatch(r"[0-9a-f]{32}\.(?:pdf|png|jpg|jpeg)", name or ""):
                 raise OSError("Invalid stored attachment name")
             path = private_root() / name
             if path.is_symlink():
