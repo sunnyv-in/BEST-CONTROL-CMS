@@ -22,19 +22,12 @@
 {% endfor %}
 </nav>
 </div></details>
-<details class="dashboard-disclosure">
-<summary class="dashboard-disclosure-summary"><span class="dashboard-icon"><i class="bi bi-currency-rupee" aria-hidden="true"></i></span><span class="dashboard-disclosure-label"><strong>Quotation values</strong><small>Open, accepted and archived amounts</small></span><i class="bi bi-chevron-down dashboard-disclosure-chevron" aria-hidden="true"></i></summary>
-<div class="dashboard-disclosure-body">
 <div class="dashboard-values">
 <div class="dashboard-value"><p>Current open offer value</p><strong>₹{{ format_inr(amounts.open) }}</strong><small>{{ value_counts.open }} valid open offers · latest non-draft revision per chain</small></div>
 <div class="dashboard-value"><p>Current accepted quotation value</p><strong>₹{{ format_inr(amounts.accepted) }}</strong><small>{{ value_counts.accepted }} latest accepted offers · not booked revenue</small></div>
 </div>
 <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2"><div><strong>Archived accepted quotation value: ₹{{ format_inr(amounts.archived_accepted) }}</strong><p class="text-muted small mb-0">{{ value_counts.archived_accepted }} latest accepted offers in Trash; excluded from active accepted value. Archiving does not cancel a customer acceptance.</p></div><a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.commercial_quotes',view='trash',status='accepted') }}">Review archived quotations</a></div></div>
 {% if invalid_amounts %}<p class="text-warning-emphasis small">{{ invalid_amounts }} quotation records omitted from value totals due to incomplete pricing data.</p>{% endif %}
-</div></details>
-<details class="dashboard-disclosure">
-<summary class="dashboard-disclosure-summary"><span class="dashboard-icon"><i class="bi bi-bar-chart" aria-hidden="true"></i></span><span class="dashboard-disclosure-label"><strong>Activity and quotation pipeline</strong><small>Seven-day activity and quotation stages</small></span><i class="bi bi-chevron-down dashboard-disclosure-chevron" aria-hidden="true"></i></summary>
-<div class="dashboard-disclosure-body">
 <div class="dashboard-columns">
 <section class="card"><div class="card-body"><div class="dashboard-heading"><div><p class="workspace-kicker">CUSTOMER ACTIVITY</p><h4>Last 7 days · retained requests</h4></div><small class="text-muted">IST</small></div>
 <div class="dashboard-chart" role="img" aria-label="Daily enquiry and message counts for the last seven days">
@@ -43,24 +36,11 @@
 <section class="card"><div class="card-body"><div class="dashboard-heading"><div><p class="workspace-kicker">COMMERCIAL WORKSPACE</p><h4>Quotation pipeline</h4></div><a class="btn btn-outline-primary btn-sm" href="{{ url_for('admin.commercial_quotes') }}">Open <i class="bi bi-arrow-right"></i></a></div>
 {% for status,label in [('draft','Draft'),('issued','Issued'),('sent','Sent'),('accepted','Accepted'),('rejected','Rejected'),('expired','Expired')] %}<a class="dashboard-pipeline" href="{{ url_for('admin.commercial_quotes',status=status) }}"><span>{{ label }}</span><span class="inbox-status status-{{ status }}">{{ quotes.get(status,0) }}</span></a>{% endfor %}<p class="text-muted small mt-2 mb-0">Active records by status, including revisions; Trash excluded.</p></div></section>
 </div>
-</div></details>
-<details class="dashboard-disclosure">
-<summary class="dashboard-disclosure-summary"><span class="dashboard-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></span><span class="dashboard-disclosure-label"><strong>Latest customer activity</strong><small>Recent enquiries and messages</small></span><i class="bi bi-chevron-down dashboard-disclosure-chevron" aria-hidden="true"></i></summary>
-<div class="dashboard-disclosure-body">
 <section class="card dashboard-activity"><div class="card-body"><div class="dashboard-heading"><div><p class="workspace-kicker">INBOX / RECENT REQUESTS</p><h4>Latest customer activity</h4></div></div>
 {% for item in recent %}<a class="dashboard-activity-row" href="{{ url_for('admin.communication_detail',kind=item.kind,id=item.id) }}"><span class="dashboard-icon"><i class="bi {{ 'bi-inbox' if item.kind=='enquiries' else 'bi-envelope' }}"></i></span><span class="dashboard-activity-text"><small>{{ item.reference }}</small><strong>{{ item.subject }}</strong><span>{{ item.name }}</span></span><span class="dashboard-activity-meta"><span class="inbox-status status-{{ item.status }}">{{ item.status|replace('_',' ')|title }}</span><small>{{ item.created.strftime('%d %b, %H:%M') }} UTC</small></span><i class="bi bi-chevron-right"></i></a>{% else %}<p class="text-muted">No customer requests yet.</p>{% endfor %}</div></section>
-</div></details>
-<details class="dashboard-disclosure">
-<summary class="dashboard-disclosure-summary"><span class="dashboard-icon"><i class="bi bi-box-seam" aria-hidden="true"></i></span><span class="dashboard-disclosure-label"><strong>Catalogue and resources</strong><small>Products, media, certificates and email status</small></span><i class="bi bi-chevron-down dashboard-disclosure-chevron" aria-hidden="true"></i></summary>
-<div class="dashboard-disclosure-body">
 <section class="dashboard-catalogue"><div class="dashboard-heading"><div><p class="workspace-kicker">WEBSITE CONTENT</p><h4>Catalogue and resources</h4></div><span class="mail-state {{ 'ready' if mail_ready else '' }}">{{ 'Email configured' if mail_ready else 'Email setup required' }}</span></div><div class="dashboard-metrics">
 {% for label,value,icon,endpoint in [('Products',stats.products,'bi-box-seam','admin.product_list'),('Published products',stats.published,'bi-globe','admin.product_list'),('Categories',stats.categories,'bi-tags','admin.category_list'),('Gallery images',stats.gallery,'bi-images','admin.gallery'),('Company media',stats.company_media,'bi-camera','admin.company_media_list'),('Published certificates',stats.certificates,'bi-award','admin.certificate_list'),('Technical files',stats.attachments,'bi-paperclip','admin.enquiry_list')] %}<a class="dashboard-metric" href="{{ url_for(endpoint) }}"><span class="dashboard-icon"><i class="bi {{ icon }}"></i></span><span>{{ label }}<strong>{{ value }}</strong></span></a>{% endfor %}</div></section>
-</div></details>
-<details class="dashboard-disclosure">
-<summary class="dashboard-disclosure-summary"><span class="dashboard-icon"><i class="bi bi-lightning-charge" aria-hidden="true"></i></span><span class="dashboard-disclosure-label"><strong>Quick actions</strong><small>Create products and manage website settings</small></span><i class="bi bi-chevron-down dashboard-disclosure-chevron" aria-hidden="true"></i></summary>
-<div class="dashboard-disclosure-body">
 <section><h4>Quick actions</h4><div class="workspace-actions">{% for endpoint,label,desc,icon in [('admin.new_product','Create product','Add a transformer','bi-plus-circle'),('admin.company_settings','Website settings','Manage appearance and content','bi-gear'),('admin.publication','Publish resources','Review public assets','bi-cloud-check'),('admin.industry_list','Manage industries','Maintain applications','bi-buildings')] %}<a class="workspace-action" href="{{ url_for(endpoint) }}"><i class="bi {{ icon }}"></i><span><strong>{{ label }}</strong><small>{{ desc }}</small></span></a>{% endfor %}</div></section>
-</div></details>
 
 </div>
 {% endblock %}
