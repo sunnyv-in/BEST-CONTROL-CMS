@@ -7,7 +7,17 @@
 {% for label,value,icon,endpoint,status in [('Total enquiries',stats.total_enquiries,'bi-inbox','admin.enquiry_list',''),('Total messages',stats.total_messages,'bi-envelope','admin.contact_messages',''),('Quotation drafts',stats.drafts,'bi-file-earmark-text','admin.commercial_quotes','draft'),('Accepted quotation records',quotes.get('accepted',0),'bi-check2-circle','admin.commercial_quotes','accepted')] %}
 <a class="dashboard-metric" href="{{ url_for(endpoint,status=status) }}"><span class="dashboard-icon"><i class="bi {{ icon }}"></i></span><span>{{ label }}<strong>{{ value }}</strong></span><i class="bi bi-arrow-up-right ms-auto"></i></a>{% endfor %}
 </div>
-<div class="d-flex flex-wrap gap-3 mb-3 small"><a href="{{ url_for('admin.enquiry_list',status='new') }}">New enquiries: {{ stats.new_enquiries }}</a><a href="{{ url_for('admin.enquiry_list',status='closed') }}">Closed enquiries: {{ stats.closed_enquiries }}</a><a href="{{ url_for('admin.contact_messages',status='new') }}">New messages: {{ stats.new_messages }}</a><a href="{{ url_for('admin.contact_messages',status='closed') }}">Closed messages: {{ stats.closed_messages }}</a><a href="{{ url_for('admin.commercial_quotes') }}">Active quotations: {{ stats.active_quotes }}</a><a href="{{ url_for('admin.commercial_quotes',view='trash') }}">Trash: {{ stats.trash_quotes }}</a></div>
+<nav class="dashboard-status-grid" aria-label="Request and quotation status shortcuts">
+{% for label,count,icon,endpoint,params in [
+('New enquiries',stats.new_enquiries,'bi-inbox','admin.enquiry_list',{'status':'new'}),
+('Closed enquiries',stats.closed_enquiries,'bi-check2-circle','admin.enquiry_list',{'status':'closed'}),
+('New messages',stats.new_messages,'bi-envelope','admin.contact_messages',{'status':'new'}),
+('Closed messages',stats.closed_messages,'bi-envelope-check','admin.contact_messages',{'status':'closed'}),
+('Active quotations',stats.active_quotes,'bi-file-earmark-text','admin.commercial_quotes',{}),
+('Trash',stats.trash_quotes,'bi-trash3','admin.commercial_quotes',{'view':'trash'})] %}
+<a class="dashboard-status-tile" href="{{ url_for(endpoint,**params) }}"><span class="dashboard-status-icon"><i class="bi {{ icon }}" aria-hidden="true"></i></span><span class="dashboard-status-copy"><span>{{ label }}</span><strong>{{ count }}</strong></span><i class="bi bi-chevron-right dashboard-status-arrow" aria-hidden="true"></i></a>
+{% endfor %}
+</nav>
 <div class="dashboard-values">
 <div class="dashboard-value"><p>Current open offer value</p><strong>₹{{ format_inr(amounts.open) }}</strong><small>{{ value_counts.open }} valid open offers · latest non-draft revision per chain</small></div>
 <div class="dashboard-value"><p>Current accepted quotation value</p><strong>₹{{ format_inr(amounts.accepted) }}</strong><small>{{ value_counts.accepted }} latest accepted offers · not booked revenue</small></div>
