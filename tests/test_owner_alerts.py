@@ -33,7 +33,13 @@ class OwnerAlertsTests(unittest.TestCase):
     def setUp(self):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.enterContext(patch.dict(os.environ, CONFIG, clear=True))
+        # Keep OS variables such as SYSTEMROOT for the Windows certificate store.
+        # Isolate the CMS settings even when a developer has real credentials.
+        self.enterContext(patch.dict(os.environ))
+        for key in list(os.environ):
+            if key.startswith(("SMTP_", "WHATSAPP_", "OWNER_ALERT_", "BUSINESS_WHATSAPP_")):
+                del os.environ[key]
+        os.environ.update(CONFIG)
         with patch("config.Config.SQLALCHEMY_DATABASE_URI", "sqlite:///" + str(Path(folder.name)/"test.db")):
             self.app = create_app()
         self.app.config.update(TESTING=True, WTF_CSRF_ENABLED=False, SECRET_KEY="test-only")
