@@ -413,3 +413,23 @@ class OwnerAlertsTests(unittest.TestCase):
         self.customer.assert_not_called()
         self.mail.assert_not_called()
         self.http.assert_not_called()
+
+    def test_auto_receipt_does_not_relay_user_links_or_fetch_remote_content(self):
+        os.environ["EMAIL_LOGO_URL"] = "https://assets.example.org/logo.png"
+        for path, data, name_key in (("/contact", CONTACT, "name"),
+                                     ("/request-quote", QUOTE, "customer_name")):
+            form = {**data, name_key: "Visit https://untrusted.example.org"}
+            response = self.app.test_client().post(path, data=form)
+            self.assertEqual(response.status_code, 302)
+            recipient, subject, body = self.customer.call_args.args
+            ref = self.customer.call_args.kwargs["request_ref"]
+            msg = build_email("sender@example.org", recipient, subject, body,
+                              purpose="acknowledgement", reference=ref)
+            self.assertEqual(msg["Auto-Submitted"], "auto-generated")
+            for subtype in ("plain", "html"):
+                content = msg.get_body((subtype,)).get_content()
+                self.assertIn(ref, content)
+                self.assertNotIn("https://", content)
+                self.assertNotIn("<img", content)
+                self.assertNotIn("WE KNIT THE POWER", content)
+            self.assertFalse(list(msg.iter_attachments()))

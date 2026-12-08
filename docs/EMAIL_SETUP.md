@@ -28,3 +28,9 @@ These tests use an in-memory database; they do not modify the local CMS database
 
 ## Logo and quotation email summary
 Set EMAIL_LOGO_URL to the actual public HTTPS URL of the approved company logo when deployed. Leave blank locally: branded text remains and no image MIME attachment is generated. This avoids Gmail showing a separate logo attachment; remote images can still be blocked by recipient settings. Only the quotation PDF is attached. The quotation summary uses saved reference, customer, amount and validity. SMTP settings are unchanged.
+
+## When Gmail accepts a receipt but it is missing from the inbox
+
+An accepted acknowledgement has already been handed to the mail server. Search all folders in the customer mailbox for the request reference before sending another copy. If the message is in Spam, use **Not spam**. For Trash, restore it to the inbox and inspect filters and forwarding rules. Check the sending account for bounce notifications. See [Gmail missing messages](https://support.google.com/mail/answer/7015314).
+
+Receipts use fixed company text and a server-generated reference. They contain no submitted names, links, remote logos or attachments. Quotations and follow-ups retain their separate designs. No message format can guarantee inbox placement.

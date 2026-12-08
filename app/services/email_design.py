@@ -33,6 +33,13 @@ def hosted_logo_url(value):
 
 def email_html(subject, body, purpose="follow_up", reference="", logo_url=None, attachment_name=None, quotation_summary=None):
     kicker, title = TITLES.get(purpose, TITLES["follow_up"])
+    if purpose == "acknowledgement":
+        # Keep the receipt readable without remote assets, tracking or marketing copy.
+        content = "".join("<p>" + escape(part).replace("\n", "<br>") + "</p>"
+                          for part in body.split("\n\n") if part.strip())
+        return (f'<!doctype html><html lang="en"><head><title>{escape(subject)}</title></head>'
+                '<body style="font:16px/1.5 Arial,sans-serif;color:#17251f">'
+                f'<h1 style="font-size:20px;color:#20533f">{title}</h1>{content}</body></html>')
     logo_url = hosted_logo_url(logo_url)
     logo = (f'<td style="padding-right:12px;"><img src="{escape(logo_url, quote=True)}" width="44" alt="BEST CONTROL logo" style="display:block;width:44px;height:auto;border:0;"></td>'
             if logo_url else "")
@@ -96,6 +103,8 @@ def build_email(sender, recipient, subject, body, reply_to=None, attachment=None
     message["Message-ID"] = make_msgid(domain=sender.rsplit("@",1)[-1])
     if reply_to:
         message["Reply-To"] = reply_to
+    if purpose == "acknowledgement":
+        message["Auto-Submitted"] = "auto-generated"
     message.set_content(body)
     # Security messages are deliberately plain text, without remote images or tracking.
     if purpose == "security":

@@ -207,10 +207,14 @@ def queue_acknowledgement(kind, record, *, admin_id=None):
     """Run under the request reference write lock, in the same transaction as the request."""
     ref = reference(kind, record)
     subject = f"BEST CONTROL | Request received ({ref})"
-    name = (record.name if kind == "messages" else record.customer_name) or "there"
-    body = (f"Hello {name},\n\nThank you for contacting BEST CONTROL. We have received your "
-            + ("message" if kind == "messages" else "quotation request")
-            + f". Your reference number is {ref}. Our team will review your requirements and get back to you as soon as possible.\n\nRegards,\nBEST CONTROL\nWe Knit the Power")
+    # An anonymous visitor can enter somebody else's address. Never reflect
+    # form text (including names, URLs or instructions) into this receipt.
+    request_type = "message" if kind == "messages" else "quotation request"
+    body = (f"We received your {request_type} through the BEST CONTROL website.\n\n"
+            f"Your reference number is {ref}.\n\n"
+            "Our team will review your request and get back to you. "
+            "If you need to add anything, reply to this email and include your reference number.\n\n"
+            "BEST CONTROL")
     cutoff = now() - timedelta(hours=24)
     DeletedAcknowledgementBudget.query.filter(DeletedAcknowledgementBudget.created_at < cutoff).delete(synchronize_session=False)
     recent = counted_acknowledgements(cutoff)
