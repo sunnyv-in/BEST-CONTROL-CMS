@@ -6,6 +6,7 @@ import hashlib
 import hmac
 import ssl
 import smtplib
+import time
 from datetime import datetime, timedelta, timezone
 from app.services.email_design import build_email
 from email_validator import validate_email, EmailNotValidError
@@ -105,10 +106,39 @@ def smtp_send(recipient, subject, body, attachment=None, purpose='follow_up', re
                           reply_to=email_address(c["reply_to"]) if c["reply_to"] else None,
                           attachment=attachment, purpose=purpose, reference=request_ref,
                           quotation_summary=quotation_summary)
-    with smtp_connection(c) as client:
-        refused = client.send_message(message, from_addr=sender, to_addrs=[recipient])
-        if refused:
-            raise smtplib.SMTPRecipientsRefused(refused)
+    # Retry only a temporary connection failure before submission or an
+    # explicit temporary rejection. A lost response after DATA is ambiguous.
+    for attempt in range(2):
+        submitted = False
+        accepted = False
+        try:
+            with smtp_connection(c) as client:
+                submitted = True
+                refused = client.send_message(message, from_addr=sender, to_addrs=[recipient])
+                if refused:
+                    raise smtplib.SMTPRecipientsRefused(refused)
+                accepted = True
+            return
+        except OSError as exc:
+            if accepted:
+                # QUIT failed after send_message had already received acceptance.
+                return
+            if (purpose != "acknowledgement" or attempt or
+                    not safe_to_retry_smtp(exc, submitted)):
+                raise
+            current_app.logger.warning("Temporary SMTP failure for %s. Retrying once.", request_ref)
+            time.sleep(1)
+
+
+def safe_to_retry_smtp(exc, submitted):
+    if isinstance(exc, (ssl.SSLError, smtplib.SMTPAuthenticationError)):
+        return False
+    if isinstance(exc, smtplib.SMTPRecipientsRefused):
+        return bool(exc.recipients) and all(400 <= code < 500 for code, _ in exc.recipients.values())
+    if isinstance(exc, smtplib.SMTPResponseException):
+        return 400 <= exc.smtp_code < 500
+    return not submitted and (not isinstance(exc, smtplib.SMTPException)
+                              or isinstance(exc, smtplib.SMTPServerDisconnected))
 
 
 def smtp_failure_reason(exc):
@@ -173,7 +203,7 @@ def counted_acknowledgements(cutoff):
     )
 
 
-def queue_acknowledgement(kind, record):
+def queue_acknowledgement(kind, record, *, admin_id=None):
     """Run under the request reference write lock, in the same transaction as the request."""
     ref = reference(kind, record)
     subject = f"BEST CONTROL | Request received ({ref})"
@@ -192,7 +222,7 @@ def queue_acknowledgement(kind, record):
     entry = Communication(
         contact_id=record.id if kind == "messages" else None,
         quote_id=record.id if kind == "enquiries" else None,
-        channel="email", purpose="acknowledgement", recipient=record.email,
+        channel="email", purpose="acknowledgement", recipient=record.email, admin_id=admin_id,
         subject=subject, body=body,
         state="rate_limited" if limited else ("queued" if mail_ready() else "not_configured"),
     )
@@ -212,7 +242,7 @@ def send_queued_acknowledgement(entry_id):
     ).execution_options(synchronize_session=False)).first()
     db.session.commit()
     if job is None:
-        return
+        return db.session.query(Communication.state).filter_by(id=entry_id, purpose="acknowledgement").scalar()
     ref = f"MSG-{job.contact_id:06d}" if job.contact_id else f"BC-{job.quote_id:06d}"
     try:
         smtp_send(job.recipient, job.subject, job.body, purpose="acknowledgement", request_ref=ref)
@@ -228,7 +258,7 @@ def send_queued_acknowledgement(entry_id):
     return state
 
 
-def acknowledge(kind, record, *, queued_id=None):
+def acknowledge(kind, record, *, queued_id=None, admin_id=None):
     """Send immediately after commit. Manual sends reserve their own allowance."""
     try:
         if queued_id is None:
@@ -236,9 +266,46 @@ def acknowledge(kind, record, *, queued_id=None):
             reserve_request_reference(kind, increment=0)
             if db.session.query(request_model(kind).id).filter_by(id=record.id).scalar() is None:
                 raise SQLAlchemyError("Customer request no longer exists")
-            queued_id = queue_acknowledgement(kind, record)
+            # Never race a queued or in-flight automatic send with a manual one.
+            active = history_query(kind, record).filter(
+                Communication.purpose == "acknowledgement",
+                Communication.state.in_(("queued", "pending"))
+            ).first()
+            if active:
+                state = active.state
+                db.session.rollback()
+                return state
+            queued_id = queue_acknowledgement(kind, record, admin_id=admin_id)
             db.session.commit()
         return send_queued_acknowledgement(queued_id)
     except SQLAlchemyError:
         db.session.rollback()
         current_app.logger.warning("Unable to finish acknowledgement attempt %s", queued_id)
+
+
+def acknowledgement_history(request_ref):
+    """Show every attempt in order. Do not print names, addresses or message content."""
+    from app.services.request_cleanup import request_model
+    match = re.fullmatch(r"(MSG|BC)-([0-9]{1,18})", request_ref.strip().upper())
+    if not match:
+        raise ValueError("Use an MSG- or BC- reference followed by its number.")
+    kind = "messages" if match[1] == "MSG" else "enquiries"
+    record = db.session.get(request_model(kind), int(match[2]))
+    if record is None:
+        raise ValueError("No saved request matches this reference.")
+    ref = reference(kind, record)
+    yield f"{ref} saved at {record.created_at:%Y-%m-%d %H:%M:%S} UTC"
+    rows = history_query(kind, record).filter_by(
+        purpose="acknowledgement", channel="email").order_by(Communication.id).all()
+    if not rows:
+        yield "No customer acknowledgement recorded."
+        return
+    for number, row in enumerate(rows, 1):
+        label = "Manual resend" if row.admin_id else ("First attempt" if number == 1 else "Older attempt")
+        yield f"{label} at {row.created_at:%Y-%m-%d %H:%M:%S} UTC: {row.state}"
+        if row.sent_at:
+            yield f"  Accepted by mail server at {row.sent_at:%Y-%m-%d %H:%M:%S} UTC."
+        if row.recipient.casefold() != record.email.casefold():
+            yield "  Warning: recipient differs from the email on the request."
+    if any(row.state == "accepted" for row in rows):
+        yield "Inbox delivery is unconfirmed. Search the customer's mailbox for " + ref + "."

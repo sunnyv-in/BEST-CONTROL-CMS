@@ -90,8 +90,15 @@ def communication_reply(kind, id):
     try:
         if action == "acknowledge":
             # Manual resend uses the same fixed acknowledgement text and limits.
-            acknowledge(kind, record)
-            flash("Acknowledgement attempted. Check the communication history for its result.", "info")
+            result = acknowledge(kind, record, admin_id=current_user.id)
+            if result == "accepted":
+                flash("The mail server accepted the acknowledgement.", "success")
+            elif result in ("pending", "queued"):
+                flash("An acknowledgement is already queued or in progress. No duplicate was sent.", "info")
+            elif result == "rate_limited":
+                flash("The acknowledgement limit has been reached. No email was sent.", "warning")
+            else:
+                flash("Email acceptance was not confirmed. Check the communication history.", "warning")
         elif action == "email":
             if not body or len(body) > 8000 or not subject or len(subject) > 180 or "\n" in subject or "\r" in subject:
                 flash("Enter a subject and message within the permitted length.", "danger")

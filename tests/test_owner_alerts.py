@@ -360,3 +360,56 @@ class OwnerAlertsTests(unittest.TestCase):
             self.assertNotEqual(result.exit_code, 0)
             self.assertFalse((Path(folder) / ".env").exists())
             self.customer.assert_not_called()
+
+    def test_customer_email_is_submitted_before_owner_workers_even_start(self):
+        events = []
+        self.customer.side_effect = lambda recipient, *a, **kw: events.append((recipient, kw["request_ref"]))
+        with patch("app.website.routes.dispatch_owner_alerts", side_effect=lambda: events.append("owner")):
+            client = self.app.test_client()
+            self.assertEqual(client.post("/contact", data=CONTACT).status_code, 302)
+            self.assertEqual(client.post("/request-quote", data=QUOTE).status_code, 302)
+        self.assertEqual(events, [(CONTACT["email"], "MSG-000001"), "owner",
+                                  (QUOTE["email"], "BC-000001"), "owner"])
+        self.assertEqual(Communication.query.filter_by(purpose="acknowledgement",
+                                                       state="accepted", admin_id=None).count(), 2)
+
+    def test_manual_action_cannot_duplicate_active_customer_email(self):
+        with patch("app.website.routes.acknowledge"):
+            self.app.test_client().post("/contact", data=CONTACT)
+        record = ContactMessage.query.one()
+        entry = Communication.query.filter_by(purpose="acknowledgement").one()
+        for state in ("queued", "pending"):
+            entry.state = state
+            db.session.commit()
+            self.assertEqual(acknowledge("messages", record, admin_id=1), state)
+        self.customer.assert_not_called()
+        self.assertEqual(Communication.query.filter_by(purpose="acknowledgement").count(), 1)
+
+    def test_automatic_result_remains_visible_after_manual_send(self):
+        self.customer.side_effect = TimeoutError("simulated failure")
+        with self.assertLogs(self.app.logger, "WARNING"):
+            self.app.test_client().post("/contact", data=CONTACT)
+        self.customer.side_effect = None
+        acknowledge("messages", ContactMessage.query.one(), admin_id=Admin.query.one().id)
+        output = self.app.test_cli_runner().invoke(args=["owner-alerts"]).output
+        self.assertIn("Customer email: failed", output)
+        self.assertIn("Latest manual acknowledgement: accepted", output)
+
+    def test_history_by_reference_includes_first_result_and_is_read_only(self):
+        self.app.test_client().post("/contact", data=CONTACT)
+        acknowledge("messages", ContactMessage.query.one(), admin_id=Admin.query.one().id)
+        self.app.test_client().post("/request-quote", data=QUOTE)
+        self.customer.reset_mock()
+        runner = self.app.test_cli_runner()
+        result = runner.invoke(args=["owner-alerts", "--reference", "MSG-000001"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("First attempt", result.output)
+        self.assertIn("Manual resend", result.output)
+        self.assertEqual(result.output.count("Accepted by mail server at"), 2)
+        self.assertNotIn("@example.org", result.output)
+        self.assertNotIn("BC-000001", result.output)
+        self.assertNotEqual(runner.invoke(args=["owner-alerts", "--reference", "bad"]).exit_code, 0)
+        self.assertNotEqual(runner.invoke(args=["owner-alerts", "--reference", "BC-000001", "--drain"]).exit_code, 0)
+        self.customer.assert_not_called()
+        self.mail.assert_not_called()
+        self.http.assert_not_called()

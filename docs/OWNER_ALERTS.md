@@ -53,9 +53,19 @@ WHATSAPP_ALERT_LANGUAGE=en_US
 
 4. Restart Flask and run the configuration check again. Submit a contact message and a quotation with an address you control. Verify the owner inbox, WhatsApp and the separate customer acknowledgement. Check matching references and confirm that the requests remain New. Check WhatsApp Manager for delivery issues. The CMS only sends the type and reference to WhatsApp. It never forwards customer text, contact details, drawings or private notes.
 
+## Check a specific customer acknowledgement
+
+In Communication history, check the first result before requesting another copy. Once the mail server accepts an email the resend button is tucked under **Customer needs another copy?** A queued or pending acknowledgement blocks manual duplicates. To check a specific record without sending anything, replace the example reference.
+
+```powershell
+python -m flask --app app.py owner-alerts --reference MSG-000009
+```
+
+The report lists creation and acceptance times in UTC. A manual resend no longer hides the first result. Older entries may lack the staff identifier needed to distinguish a manual action. Compare the first attempt with the original submission time. SMTP acceptance confirms handoff only. Check the email entered on the customer form, search all folders for the reference, and check the sending account for bounces before resending.
+
 ## Delivery and recovery
 
-The CMS saves the customer acknowledgement and both owner alerts together with the request. Immediately after commit it submits the customer email and starts independent background workers for owner delivery. Run a persistent, thread-enabled WSGI server. The request and alert records share a database transaction, so rolled-back submissions send nothing. Only owners see the alert rows in **Communication history**. Customer replies and acknowledgement limits stay separate.
+The CMS saves the customer acknowledgement and both owner alerts together with the request. Immediately after commit it submits the customer email first, then starts the owner workers even if the acknowledgement failed. A temporary connection failure before submission or an explicit temporary SMTP refusal gets one retry. A timeout during submission does not trigger a duplicate. Run a persistent, thread-enabled WSGI server. The request and alert records share a database transaction, so rolled-back submissions send nothing. Only owners see the alert rows in **Communication history**. Customer replies and acknowledgement limits stay separate.
 
 | State | Meaning |
 | --- | --- |

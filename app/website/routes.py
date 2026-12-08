@@ -190,6 +190,15 @@ def industry_detail(slug):
     ).order_by(Product.featured.desc(), Product.name, Product.id).paginate(page=page, per_page=12, error_out=True)
     return render_template("website/industry_detail.html", industry=industry, pagination=pagination)
 
+def notify_after_save(kind, record, ack_id):
+    # Submit the customer's confirmation first. Avoid competing SMTP logins
+    # and concurrent SQLite writes from the two owner notification workers.
+    try:
+        acknowledge(kind, record, queued_id=ack_id)
+    finally:
+        dispatch_owner_alerts()
+
+
 @website_bp.route("/request-quote", methods=["GET", "POST"])
 def request_quote():
     # Application-level limits are set before global CSRF parsing.
@@ -250,8 +259,7 @@ def request_quote():
                 flash("Unable to save your request. Please try again.", "error")
             else:
                 session["last_quote_at"] = time.time()
-                dispatch_owner_alerts()
-                acknowledge("enquiries", enquiry, queued_id=ack_id)
+                notify_after_save("enquiries", enquiry, ack_id)
                 flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
                 return redirect(url_for("website.request_quote"))
     number=whatsapp_number()
@@ -300,8 +308,7 @@ def contact():
                 flash("Unable to save your message. Please try again.", "error")
             else:
                 session["last_contact_at"] = time.time()
-                dispatch_owner_alerts()
-                acknowledge("messages", message, queued_id=ack_id)
+                notify_after_save("messages", message, ack_id)
                 flash(f"Your message has been received. Reference: {reference}.", "success")
                 return redirect(url_for("website.contact"))
     number = whatsapp_number()

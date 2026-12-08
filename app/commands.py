@@ -261,7 +261,8 @@ def register_commands(app):
     @app.cli.command("owner-alerts")
     @click.option("--check-smtp", is_flag=True, help="Test TLS and sign-in without sending email.")
     @click.option("--drain", is_flag=True, help="Process queued owner alerts and customer acknowledgements.")
-    def owner_alerts_command(check_smtp, drain):
+    @click.option("--reference", "request_ref", help="Read all attempts for one MSG or BC reference.")
+    def owner_alerts_command(check_smtp, drain, request_ref):
         """Show recent form delivery results without exposing personal data or secrets."""
         import os
         from sqlalchemy import func
@@ -271,6 +272,17 @@ def register_commands(app):
                                                  smtp_failure_reason, send_queued_acknowledgement,
                                                  history_query, reference)
         from app.services.release_checks import public_origin
+
+        if request_ref:
+            if check_smtp or drain:
+                raise click.ClickException("Use --reference by itself for a read-only history.")
+            from app.services.communications import acknowledgement_history
+            try:
+                for line in acknowledgement_history(request_ref):
+                    click.echo(line)
+            except ValueError as error:
+                raise click.ClickException(str(error)) from None
+            return
 
         config = mail_configuration()
         problem = mail_problem(config)
@@ -316,12 +328,21 @@ def register_commands(app):
             results = {}
             for row in history_query(kind, latest).filter(Communication.purpose.in_(
                     ("acknowledgement", "owner_alert"))).order_by(Communication.id.desc()):
-                results.setdefault((row.purpose, row.channel), row.state)
+                if row.purpose == "acknowledgement":
+                    if row.admin_id:
+                        results.setdefault(("manual", "email"), row.state)
+                    else:
+                        # Older versions did not mark manual sends. Preserve the first outcome.
+                        results[(row.purpose, row.channel)] = row.state
+                else:
+                    results.setdefault((row.purpose, row.channel), row.state)
             click.echo(f"Latest {reference(kind, latest)} ({latest.created_at:%Y-%m-%d %H:%M} UTC)")
             for label, key in (("Customer email", ("acknowledgement", "email")),
                                ("Owner email", ("owner_alert", "email")),
                                ("Owner WhatsApp", ("owner_alert", "whatsapp"))):
                 click.echo(f"  {label}: {results.get(key, 'no attempt recorded')}")
+            if ("manual", "email") in results:
+                click.echo("  Latest manual acknowledgement: " + results[("manual", "email")])
         counts = db.session.query(Communication.channel, Communication.state, func.count()).filter_by(
             purpose="owner_alert").group_by(Communication.channel, Communication.state)
         for channel, state, count in counts:

@@ -55,3 +55,17 @@ class CommunicationTemplateTests(unittest.TestCase):
         self.assertIn('name="confirmation" value="MSG-000003"',html)
         self.assertIn('name="retention_confirmed" value="yes" required',html)
         self.assertIn('/admin.communication_purge',html)
+
+    def test_accepted_automatic_acknowledgement_is_not_a_manual_task(self):
+        self.entry.channel = "email"
+        self.entry.purpose = "acknowledgement"
+        self.entry.admin_id = None
+        self.entry.state = "accepted"
+        html = self.render(kind="messages")
+        self.assertIn("No manual send is needed", html)
+        self.assertIn("Resend acknowledgement", html)
+        self.assertNotIn("> Send acknowledgement", html)
+        self.entry.state = "queued"
+        self.assertNotIn('value="acknowledge"', self.render())
+        self.entry.state = "pending"
+        self.assertNotIn('value="acknowledge"', self.render())
