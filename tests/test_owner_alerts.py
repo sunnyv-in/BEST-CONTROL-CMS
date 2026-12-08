@@ -244,3 +244,113 @@ class OwnerAlertsTests(unittest.TestCase):
         self.assertEqual(self.customer.call_count, 5)
         self.assertEqual(self.mail.call_count, 6)
         self.assertEqual(self.conn.request.call_count, 6)
+
+    def test_sign_in_check_uses_gmail_tls_and_never_sends(self):
+        os.environ.update(SMTP_HOST="smtp.gmail.com", SMTP_USERNAME="sender@example.org",
+                          SMTP_PASSWORD="abcd efgh ijkl mnop", SMTP_PORT="587")
+        with patch("app.services.communications.smtplib.SMTP") as smtp:
+            client = smtp.return_value.__enter__.return_value
+            result = self.app.test_cli_runner().invoke(args=["owner-alerts", "--check-smtp"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertIn("sign-in succeeded", result.output)
+            client.starttls.assert_called_once()
+            client.login.assert_called_once_with("sender@example.org", "abcdefghijklmnop")
+            client.send_message.assert_not_called()
+            self.assertNotIn("abcd", result.output)
+            self.assertNotIn("@example.org", result.output)
+        self.http.assert_not_called()
+
+    def test_rejected_sign_in_is_actionable_and_redacted(self):
+        import smtplib
+        os.environ.update(SMTP_HOST="smtp.gmail.com", SMTP_PORT="465", SMTP_PASSWORD="secret")
+        with patch("app.services.communications.smtplib.SMTP_SSL") as smtp:
+            client = smtp.return_value.__enter__.return_value
+            client.login.side_effect = smtplib.SMTPAuthenticationError(535, b"private server detail")
+            result = self.app.test_cli_runner().invoke(args=["owner-alerts", "--check-smtp"])
+            self.assertNotEqual(result.exit_code, 0)
+            self.assertIn("authentication rejected", result.output)
+            self.assertNotIn("private server detail", result.output)
+            self.assertNotIn("secret", result.output)
+            client.send_message.assert_not_called()
+
+    def test_missing_gmail_password_or_bad_reply_address_cannot_pass_settings_check(self):
+        from app.services.communications import mail_ready
+        os.environ.update(SMTP_HOST="smtp.gmail.com", SMTP_PASSWORD="")
+        self.assertFalse(mail_ready())
+        os.environ.update(SMTP_PASSWORD="test", SMTP_REPLY_TO="invalid")
+        self.assertFalse(mail_ready())
+        os.environ.update(SMTP_REPLY_TO="", SMTP_PORT="99999")
+        self.assertFalse(mail_ready())
+
+    def test_rejected_logins_do_not_exhaust_allowance_and_whatsapp_is_independent(self):
+        import smtplib
+        failure = smtplib.SMTPAuthenticationError(535, b"private server detail")
+        self.customer.side_effect = self.mail.side_effect = failure
+        with self.assertLogs(self.app.logger, "WARNING") as logs:
+            for _ in range(5):
+                self.app.test_client().post("/contact", data=CONTACT)
+            self.drain()
+        self.assertNotIn("private server detail", str(logs.output))
+        result = self.app.test_cli_runner().invoke(args=["owner-alerts"])
+        self.assertIn("Latest MSG-000005", result.output)
+        self.assertIn("Customer email: auth_failed", result.output)
+        self.assertIn("Owner email: auth_failed", result.output)
+        self.assertIn("Owner WhatsApp: accepted", result.output)
+        self.customer.side_effect = self.mail.side_effect = None
+        self.app.test_client().post("/request-quote", data=QUOTE)
+        self.drain()
+        self.assertEqual(self.customer.call_count, 6)
+        self.assertEqual(self.mail.call_count, 6)
+        self.assertEqual(Communication.query.filter_by(quote_id=1, state="accepted").count(), 3)
+
+    def test_crash_after_save_recovery_sends_each_queued_message_once(self):
+        with patch("app.website.routes.acknowledge"), patch("app.website.routes.dispatch_owner_alerts"):
+            self.app.test_client().post("/contact", data=CONTACT)
+        self.assertEqual(Communication.query.filter_by(state="queued").count(), 3)
+        runner = self.app.test_cli_runner()
+        for _ in range(2):
+            result = runner.invoke(args=["owner-alerts", "--drain"])
+            self.assertEqual(result.exit_code, 0, result.output)
+        self.customer.assert_called_once()
+        self.mail.assert_called_once()
+        self.http.assert_called_once()
+        self.assertEqual(self.customer.call_args.args[0], CONTACT["email"])
+        self.assertEqual(self.mail.call_args.args[0], "owner@example.org")
+
+    def test_formatted_owner_number_routes_to_private_recipient(self):
+        os.environ["OWNER_ALERT_WHATSAPP"] = "+91 (98765) 43210"
+        self.app.test_client().post("/contact", data=CONTACT)
+        self.drain()
+        self.assertEqual(json.loads(self.conn.request.call_args.args[2])["to"], "919876543210")
+
+    def test_local_setup_persists_owner_and_tests_both_mailboxes(self):
+        from dotenv import dotenv_values
+        with TemporaryDirectory() as folder, patch.object(self.app, "root_path", str(Path(folder) / "app")):
+            env = Path(folder) / ".env"
+            env.write_text("SECRET_KEY=keep-me\nOWNER_ALERT_EMAIL=old@example.org\n", encoding="utf-8")
+            runner = self.app.test_cli_runner()
+            result = runner.invoke(args=["setup-owner-alerts", "--email", "business@example.org",
+                                         "--test-customer", "personal@example.org"])
+            self.assertEqual(result.exit_code, 0, result.output)
+            self.assertEqual(dotenv_values(env)["OWNER_ALERT_EMAIL"], "business@example.org")
+            self.assertEqual(dotenv_values(env)["SECRET_KEY"], "keep-me")
+            self.assertEqual([c.args[0] for c in self.customer.call_args_list],
+                             ["personal@example.org", "business@example.org"])
+            self.assertEqual([c.kwargs["purpose"] for c in self.customer.call_args_list],
+                             ["acknowledgement", "owner_alert"])
+            self.assertEqual(len(set(c.kwargs["request_ref"] for c in self.customer.call_args_list)), 1)
+            self.assertNotIn("@example.org", result.output)
+            self.assertNotIn("keep-me", result.output)
+            self.assertEqual(Communication.query.count(), 0)
+            self.http.assert_not_called()
+            self.app.test_client().post("/contact", data=CONTACT)
+            self.drain()
+            self.assertEqual(self.mail.call_args.args[0], "business@example.org")
+
+    def test_invalid_test_address_leaves_settings_unchanged(self):
+        with TemporaryDirectory() as folder, patch.object(self.app, "root_path", str(Path(folder) / "app")):
+            result = self.app.test_cli_runner().invoke(args=[
+                "setup-owner-alerts", "--email", "owner@example.org", "--test-customer", "bad-address"])
+            self.assertNotEqual(result.exit_code, 0)
+            self.assertFalse((Path(folder) / ".env").exists())
+            self.customer.assert_not_called()

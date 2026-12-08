@@ -10,7 +10,8 @@ from sqlalchemy import select, update
 
 from app.extensions import db
 from app.models import Admin, Communication
-from app.services.communications import email_address, mail_ready, now, reference, smtp_send
+from app.services.communications import (email_address, mail_ready, now, reference, smtp_send,
+                                         smtp_failure_reason, smtp_failure_state)
 from app.services.release_checks import public_origin
 
 # A wake-up carries no recipient, token, request context or customer data.
@@ -40,7 +41,7 @@ def owner_email():
 
 
 def whatsapp_settings():
-    number = setting("OWNER_ALERT_WHATSAPP").removeprefix("+")
+    number = re.sub(r"[ ()-]", "", setting("OWNER_ALERT_WHATSAPP")).removeprefix("+")
     sender = setting("WHATSAPP_PHONE_NUMBER_ID")
     token = setting("WHATSAPP_ACCESS_TOKEN")
     version = setting("WHATSAPP_API_VERSION")
@@ -139,10 +140,11 @@ def drain_alerts(channel, limit=20):
         ref = f"MSG-{job.contact_id:06d}" if job.contact_id else f"BC-{job.quote_id:06d}"
         try:
             state = _send(channel, job.subject, ref, job.body)
-        except Exception:
+        except Exception as exc:
             db.session.rollback()
-            state = "failed"
-            current_app.logger.warning("Owner %s submission unconfirmed for %s", channel, ref)
+            state = smtp_failure_state(exc) if channel == "email" else "failed"
+            reason = smtp_failure_reason(exc) if channel == "email" else "Check WhatsApp Manager."
+            current_app.logger.warning("Owner %s submission unconfirmed for %s. %s", channel, ref, reason)
         db.session.execute(update(Communication).where(
             Communication.id == job.id, Communication.state == "pending"
         ).values(state=state, sent_at=now() if state == "accepted" else None))

@@ -55,11 +55,11 @@ def purge_request(kind, id):
             db.session.delete(attachment)
     # Keep only recent hashed acknowledgement counters, not message content,
     # so immediate deletion cannot reset the public email abuse limit.
-    from app.services.communications import acknowledgement_recipient_key
+    from app.services.communications import acknowledgement_recipient_key, counted_acknowledgements
     cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(hours=24)
     DeletedAcknowledgementBudget.query.filter(DeletedAcknowledgementBudget.created_at < cutoff).delete(synchronize_session=False)
-    for entry in entries(kind, id).filter(Communication.purpose == "acknowledgement",
-                                          Communication.created_at >= cutoff).all():
+    parent = Communication.contact_id if kind == "messages" else Communication.quote_id
+    for entry in counted_acknowledgements(cutoff).filter(parent == id).all():
         db.session.add(DeletedAcknowledgementBudget(
             recipient_key=acknowledgement_recipient_key(entry.recipient), created_at=entry.created_at))
     entries(kind, id).delete(synchronize_session=False)

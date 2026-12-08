@@ -259,22 +259,133 @@ def register_commands(app):
         click.echo("Scanner accepted harmless clean file and rejected standard antivirus test signature. This is not a complete malware-detection guarantee.")
 
     @app.cli.command("owner-alerts")
-    @click.option("--drain", is_flag=True, help="Process up to 20 queued alerts per channel.")
-    def owner_alerts_command(drain):
-        """Check owner alert settings without displaying phone numbers or secrets."""
+    @click.option("--check-smtp", is_flag=True, help="Test TLS and sign-in without sending email.")
+    @click.option("--drain", is_flag=True, help="Process queued owner alerts and customer acknowledgements.")
+    def owner_alerts_command(check_smtp, drain):
+        """Show recent form delivery results without exposing personal data or secrets."""
+        import os
         from sqlalchemy import func
-        from app.models import Communication
+        from app.models import Communication, ContactMessage, QuoteRequest
         from app.services.owner_alerts import CHANNELS, drain_alerts, owner_email, whatsapp_settings
-        from app.services.communications import mail_ready
+        from app.services.communications import (mail_configuration, mail_problem, smtp_connection,
+                                                 smtp_failure_reason, send_queued_acknowledgement,
+                                                 history_query, reference)
         from app.services.release_checks import public_origin
 
-        click.echo("Email: " + ("configured" if mail_ready() and owner_email() else "setup required"))
+        config = mail_configuration()
+        problem = mail_problem(config)
+        owner = owner_email()
+        click.echo("Customer email: " + (problem or "settings present"))
+        if owner:
+            source = "OWNER_ALERT_EMAIL" if os.getenv("OWNER_ALERT_EMAIL", "").strip() else "verified CMS owner"
+            click.echo("Owner email destination: " + source)
+        else:
+            click.echo("Owner email: set OWNER_ALERT_EMAIL to a valid address in the private .env file.")
         click.echo("WhatsApp: " + ("configured" if whatsapp_settings() else "setup required"))
-        click.echo("HTTPS request links: " + ("enabled" if public_origin(app) else "off"))
+        if not whatsapp_settings():
+            required = ("OWNER_ALERT_WHATSAPP", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN",
+                        "WHATSAPP_API_VERSION", "WHATSAPP_ALERT_TEMPLATE")
+            missing = [key for key in required if not os.getenv(key, "").strip()]
+            click.echo("Missing: " + ", ".join(missing) if missing else "Check WhatsApp setting formats.")
+        click.echo("HTTPS request links: " + ("enabled" if public_origin(app) else "off (does not block email)"))
+        db.session.rollback()
+        if check_smtp:
+            if problem:
+                raise click.ClickException(problem)
+            try:
+                with smtp_connection(config):
+                    pass
+            except (OSError, ValueError) as exc:
+                raise click.ClickException(smtp_failure_reason(exc)) from None
+            click.echo("SMTP sign-in succeeded." if config["username"] else "SMTP TLS succeeded. No login configured.")
+            click.echo("The sign-in check sends no email.")
         if drain:
             for channel in CHANNELS:
                 drain_alerts(channel)
+            if not problem:
+                queued = db.session.query(Communication.id).filter_by(
+                    purpose="acknowledgement", channel="email", state="queued"
+                ).order_by(Communication.id).limit(20).all()
+                for (entry_id,) in queued:
+                    send_queued_acknowledgement(entry_id)
+        for kind, model in (("messages", ContactMessage), ("enquiries", QuoteRequest)):
+            latest = model.query.order_by(model.id.desc()).first()
+            if latest is None:
+                click.echo(f"No saved {kind}.")
+                continue
+            results = {}
+            for row in history_query(kind, latest).filter(Communication.purpose.in_(
+                    ("acknowledgement", "owner_alert"))).order_by(Communication.id.desc()):
+                results.setdefault((row.purpose, row.channel), row.state)
+            click.echo(f"Latest {reference(kind, latest)} ({latest.created_at:%Y-%m-%d %H:%M} UTC)")
+            for label, key in (("Customer email", ("acknowledgement", "email")),
+                               ("Owner email", ("owner_alert", "email")),
+                               ("Owner WhatsApp", ("owner_alert", "whatsapp"))):
+                click.echo(f"  {label}: {results.get(key, 'no attempt recorded')}")
         counts = db.session.query(Communication.channel, Communication.state, func.count()).filter_by(
             purpose="owner_alert").group_by(Communication.channel, Communication.state)
         for channel, state, count in counts:
-            click.echo(f"{channel} {state}: {count}")
+            click.echo(f"Owner {channel} {state}: {count}")
+
+    @app.cli.command("setup-owner-alerts")
+    @click.option("--email", prompt="Owner notification email", help="Save the private owner address locally.")
+    @click.option("--test-customer", help="Send two separate test emails. Use a mailbox you control.")
+    def setup_owner_alerts(email, test_customer):
+        """Set OWNER_ALERT_EMAIL in the project .env and optionally test both email roles."""
+        import os
+        import secrets
+        from pathlib import Path
+        from dotenv import dotenv_values, set_key
+        from app.services.communications import (email_address, mail_configuration, mail_problem,
+                                                 smtp_failure_reason, smtp_send)
+        from app.services.owner_alerts import owner_email, whatsapp_settings
+
+        try:
+            target = email_address(email.strip())
+            customer = email_address(test_customer.strip()) if test_customer else None
+        except ValueError:
+            raise click.ClickException("Check the email addresses. No changes were made.") from None
+        if "${" in target:
+            raise click.ClickException("This address cannot be stored in a dotenv file.")
+        path = Path(app.root_path).parent / ".env"
+        if path.is_symlink():
+            raise click.ClickException("This .env is a symbolic link. Set OWNER_ALERT_EMAIL at its source.")
+        try:
+            previous = dotenv_values(path).get("OWNER_ALERT_EMAIL")
+            active = os.getenv("OWNER_ALERT_EMAIL")
+            if active and active not in (previous, target):
+                raise click.ClickException("A separate OWNER_ALERT_EMAIL environment setting overrides .env. "
+                                          "Update or remove that setting before continuing.")
+            set_key(path, "OWNER_ALERT_EMAIL", target)
+            if dotenv_values(path).get("OWNER_ALERT_EMAIL") != target:
+                raise click.ClickException("Could not verify the new .env setting.")
+        except (OSError, UnicodeError):
+            raise click.ClickException("Could not update the project .env. Check permissions and encoding.") from None
+        os.environ["OWNER_ALERT_EMAIL"] = target
+        click.echo("Owner email saved locally. Restart the CMS to apply the change.")
+        if not whatsapp_settings():
+            click.echo("WhatsApp still needs setup. Run owner-alerts to see missing settings.")
+        if not customer:
+            return
+        problem = mail_problem(mail_configuration())
+        if problem:
+            raise click.ClickException(problem)
+        ref = "TEST-" + secrets.token_hex(4).upper()
+        click.echo(f"Test reference {ref}. No customer record was created.")
+        failed = False
+        for label, address, purpose, title in (
+            ("Customer", customer, "acknowledgement", "Customer acknowledgement test"),
+            ("Owner", owner_email(), "owner_alert", "Owner notification test"),
+        ):
+            try:
+                smtp_send(address, f"BEST CONTROL | {title} ({ref})",
+                          f"{title}. This is a delivery check only. No action is required.",
+                          purpose=purpose, request_ref=ref)
+            except (OSError, ValueError) as exc:
+                failed = True
+                click.echo(f"{label} email: {smtp_failure_reason(exc)}")
+            else:
+                click.echo(f"{label} email: accepted by SMTP.")
+        if failed:
+            raise click.ClickException("At least one test email was not confirmed. Check the results above.")
+        click.echo("Search each mailbox for the test reference, including spam. Inbox delivery is unverified.")

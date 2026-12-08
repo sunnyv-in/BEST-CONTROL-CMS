@@ -85,6 +85,14 @@ class RequestCleanupTests(unittest.TestCase):
             send.assert_not_called()
         self.assertEqual(Communication.query.one().state,"rate_limited")
 
+    def test_cleanup_skips_unsent_acknowledgements(self):
+        for state in ("not_configured", "rate_limited", "auth_failed"):
+            db.session.add(Communication(contact_id=self.mid, channel="email", purpose="acknowledgement",
+                recipient="test@example.com", subject="Test", body="Test", state=state, created_at=now()))
+        db.session.commit()
+        self.assertEqual(self.post("messages", self.mid).status_code, 302)
+        self.assertEqual(DeletedAcknowledgementBudget.query.count(), 0)
+
     def test_pending_email_still_blocks_deletion(self):
         Communication.query.update({"state":"pending"})
         db.session.commit()
