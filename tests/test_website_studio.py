@@ -1,6 +1,7 @@
 """Website studio settings and homepage publication regression tests."""
 import unittest
 from datetime import date
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 from flask import Flask
@@ -69,16 +70,36 @@ class WebsiteStudioTests(unittest.TestCase):
         template=env.get_template("website/index.html")
         ctx=dict(site_design=dict(DEFAULTS),company=None,show_banner=False,hero_media=None,banner_media=None,hero_endpoint="website.products",banner_endpoint=None,featured_products=[],home_industries=[],home_clients=[],home_certificates=[],home_gallery=[],home_testimonials=[])
         html=template.render(**ctx)
-        self.assertIn("Our clients",html)
-        self.assertIn("Customer references",html)
-        self.assertNotIn("Our clients",template.render(**dict(ctx,site_design=dict(DEFAULTS,show_clients=False))))
+        self.assertNotIn("Our clients",html)
+        self.assertNotIn("Customer references",html)
+        self.assertNotIn("Our clients",template.render(**dict(ctx,site_design=dict(DEFAULTS,show_clients=False),home_clients=["Hidden"])))
         self.assertNotIn("Our certificates",html)
         self.assertNotIn("A MESSAGE FROM BEST CONTROL",html)
         ctx.update(site_design=dict(DEFAULTS,show_clients=True,banner_title="Greetings <test>"),show_banner=True,home_clients=["Approved <client>"])
         html=template.render(**ctx)
+        self.assertIn("Our clients",html)
         self.assertIn("Approved &lt;client&gt;",html)
         self.assertIn("Greetings &lt;test&gt;",html)
         self.assertNotIn("Approved <client>",html)
+
+    def test_catalogue_copy_preserves_custom_headings_and_links(self):
+        from app.services.website_settings import get_website_settings, PREVIOUS_COPY
+        app = Flask(__name__)
+
+        def read(**edits):
+            record = SimpleNamespace(payload={**DEFAULTS, **PREVIOUS_COPY, **edits})
+            with app.test_request_context(), patch("app.services.website_settings.db") as database:
+                database.session.get.return_value = record
+                return get_website_settings()
+
+        stock = read()
+        for key in PREVIOUS_COPY:
+            self.assertEqual(stock[key], DEFAULTS[key])
+        custom = read(hero_title="Wound to order", hero_cta="quote", products_heading="Our models")
+        self.assertEqual(custom["hero_title"], "Wound to order")
+        self.assertEqual(custom["hero_highlight"], PREVIOUS_COPY["hero_highlight"])
+        self.assertEqual(custom["hero_cta_text"], PREVIOUS_COPY["hero_cta_text"])
+        self.assertEqual(custom["products_heading"], "Our models")
 
     def test_industrial_theme_and_carousel(self):
         from app.services.website_settings import design_colors
@@ -97,16 +118,16 @@ class WebsiteStudioTests(unittest.TestCase):
     def test_theme_control_ids_and_scroll_aware_navigation(self):
         root=Path(__file__).resolve().parents[1]/"app"
         settings=(root/"templates/admin/settings/website.html").read_text(encoding="utf-8")
-        css=(root/"static/css/industrial-home.css").read_text(encoding="utf-8")
+        css=(root/"static/css/navbar.css").read_text(encoding="utf-8")
         self.assertIn('id="theme-settings"',settings)
         self.assertNotIn('id="theme"',settings)
         self.assertIn('.site-header{position:sticky;top:0;',css)
-        self.assertIn('.site-header .navbar:hover{box-shadow:',css)
+        self.assertIn('.site-header:has(.navbar:hover){box-shadow:',css)
         self.assertNotIn('.site-header.is-scrolled .navbar',css)
         js=(root/"static/js/main.js").read_text(encoding="utf-8")
         self.assertIn('header.classList.toggle("is-scroll-hidden", direction > 0)',js)
         self.assertNotIn('classList.toggle("is-scrolled"',js)
-        self.assertIn("border-radius:999px",css)
+        self.assertIn(".site-header.is-scroll-hidden:not(:focus-within)",css)
         self.assertNotIn("-70vw",css)
         self.assertIn('data-color-for',settings)
 

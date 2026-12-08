@@ -1,0 +1,17 @@
+{% macro field(f) %}
+  {% set autofill = {'name':'name', 'customer_name':'name', 'company':'organization',
+                     'company_name':'organization', 'email':'email', 'phone':'tel'} %}
+  {% set hints = {'specifications':'For example, 230 V input, 24 V output, 100 VA, 50 Hz',
+                  'application':'For example, a CNC control panel'} %}
+  {% set attrs = {} %}
+  {% if f.name in autofill %}{% set _ = attrs.update(autocomplete=autofill[f.name]) %}{% endif %}
+  {% if f.name in ['email','phone'] %}{% set _ = attrs.update(type=autofill[f.name]) %}{% endif %}
+  {% if f.name in hints %}{% set _ = attrs.update(placeholder=hints[f.name]) %}{% endif %}
+  {% if f.errors %}{% set _ = attrs.update(aria_invalid='true', aria_describedby=f.id ~ '-errors') %}{% endif %}
+  <div class="quote-field">
+    {{ f.label }}{{ f(**attrs) }}
+    {% if f.errors %}
+      <div id="{{ f.id }}-errors">{% for e in f.errors %}<small class="field-error">{{ e }}</small>{% endfor %}</div>
+    {% endif %}
+  </div>
+{% endmacro %}

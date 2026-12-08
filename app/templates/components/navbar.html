@@ -5,16 +5,16 @@
   {% endfor %}
 {% endmacro %}
 <header class="site-header">
-  <nav class="navbar" aria-label="Main navigation">
+  <nav class="container navbar" aria-label="Main navigation">
     <a class="navbar-logo" href="{{ url_for('website.home') }}">
       <span class="brand-mark"><img src="{{ url_for('static', filename='images/logo-icon.png') }}" alt="" width="32" height="32"></span>
       <span class="brand"><strong>BEST CONTROL</strong><small>WE KNIT THE POWER</small></span>
     </a>
     <div class="navbar-menu">{{ navlinks() }}</div>
-    <a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request quote <span aria-hidden="true">↗</span></a>
+    <a class="nav-cta" href="{{ url_for('website.request_quote') }}">Get a quote</a>
     <details class="nav-mobile">
       <summary aria-label="Toggle navigation"><span></span><span></span><span></span></summary>
-      <div class="mobile-menu">{{ navlinks() }}<a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request quote ↗</a></div>
+      <div class="mobile-menu">{{ navlinks() }}<a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request a quote</a></div>
     </details>
   </nav>
 </header>

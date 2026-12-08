@@ -1,5 +1,5 @@
 (() => {
-  // Measure the in-flow header so the desktop hero occupies the remaining first screen.
+  // Measure the in-flow header to leave room for the next section on desktop.
   const header=document.querySelector(".site-header");
   const home=document.querySelector(".industrial-home");
   if(header&&home){
@@ -17,7 +17,7 @@
       const pause=root.querySelector("[data-pause]");
       function show(i){index=(i+slides.length)%slides.length;slides.forEach((s,n)=>s.hidden=n!==index);thumbs.forEach((s,n)=>s.setAttribute("aria-pressed",String(n===index)));}
       function schedule(){clearInterval(timer);if(!paused&&!hover&&!focused&&!document.hidden)timer=setInterval(()=>show(index+1),delay);}
-      function state(){pause.textContent=paused?"▶":"Ⅱ";pause.setAttribute("aria-label",paused?"Play rotation":"Pause rotation");schedule();}
+      function state(){pause.classList.toggle("is-paused",paused);pause.setAttribute("aria-label",paused?"Play rotation":"Pause rotation");schedule();}
       function manual(i){show(i);schedule();}
       root.querySelectorAll("[data-carousel-controls]").forEach(e=>e.hidden=false);
       root.querySelector("[data-prev]").addEventListener("click",()=>manual(index-1));
@@ -68,7 +68,7 @@
       clearInterval(timer);
       if(canMove()&&!paused&&!hover&&!focused&&visible&&!document.hidden)timer=setInterval(()=>step(1),delay);
     }
-    function state(){pause.textContent=paused?"▶":"Ⅱ";pause.setAttribute("aria-label",paused?"Play product rotation":"Pause product rotation");schedule();}
+    function state(){pause.classList.toggle("is-paused",paused);pause.setAttribute("aria-label",paused?"Play product rotation":"Pause product rotation");schedule();}
     function manual(direction){step(direction);schedule();}
     range.querySelector("[data-range-prev]").addEventListener("click",()=>manual(-1));
     range.querySelector("[data-range-next]").addEventListener("click",()=>manual(1));

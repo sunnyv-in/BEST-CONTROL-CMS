@@ -8,9 +8,8 @@
   {% block social_meta %}{% endblock %}
   {% if canonical_url|default(None) %}<link rel="canonical" href="{{ canonical_url }}">{% endif %}
   {% if organization_schema|default(None) %}<script type="application/ld+json">{{ organization_schema|tojson }}</script>{% endif %}
+  <link rel="preload" href="{{ url_for('static', filename='fonts/archivo-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/navbar.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/catalogue.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/public-pages.css') }}">

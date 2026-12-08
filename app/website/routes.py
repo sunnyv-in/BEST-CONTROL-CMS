@@ -57,7 +57,7 @@ def home():
         query=query.filter(Product.id.in_(chosen))
     candidates=query.order_by(Product.featured.desc(),Product.name,Product.id).yield_per(40)
     root=Path(current_app.static_folder)/"uploads"/"products"
-    slides=[dict(name=product.name,alt=image.alt_text or product.name,
+    slides=[dict(name=product.name,model=product.model_number,alt=image.alt_text or product.name,
                  url=url_for("static",filename="uploads/products/"+image.image),
                  href=url_for("website.product_detail",slug=product.slug))
             for product,image in select_showcase(candidates,root,chosen)]
@@ -208,7 +208,7 @@ def request_quote():
     attachment_error = None
     products = public_products().order_by(Product.name, Product.id).all()
     form = QuoteRequestForm()
-    form.product_id.choices = [(0, "Select a transformer (not required for custom)")] + [
+    form.product_id.choices = [(0, "Select a model")] + [
         (p.id, p.name + (f" — {p.model_number}" if p.model_number else "")) for p in products
     ]
     if request.method == "GET":

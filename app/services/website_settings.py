@@ -12,15 +12,24 @@ PALETTES = {
     "graphite": ("#3e4b50", "#202629", "#f6f7f7"),
 }
 DEFAULTS = dict(theme="forest", accent_color="#164b3a", navbar_color="#1b1e23", secondary_color="#f28b22", background_color="#f9faf9", footer_color="#12382e",
-    hero_title="Powering industries.", hero_highlight="Engineering possibilities.",
-    hero_media_id=0, cta_media_id=0, showcase_ids=[], rotation_seconds=5, hero_cta="products", hero_cta_text="Explore products",
+    hero_title="Industrial", hero_highlight="transformers",
+    hero_media_id=0, cta_media_id=0, showcase_ids=[], rotation_seconds=5, hero_cta="products", hero_cta_text="View catalogue",
     show_about=True, show_products=True, show_industries=True, show_clients=True,
     show_certificates=True, show_gallery=True, show_testimonials=True, show_process=True,
     clients="", clients_reviewed=False, banner_enabled=False, banner_title="", banner_message="",
     banner_style="celebration", banner_start="", banner_end="", banner_media_id=0, banner_link="none",
-    about_heading="From design to delivery.", products_heading="Transformer solutions for diverse applications.",
+    about_heading="Custom transformers", products_heading="Product range",
     clients_heading="Our clients", certificates_heading="Our certificates",
-    cta_heading="Request a commercial quotation.", cta_text="Share your technical specifications, drawings or application details and get a detailed quotation from our team.")
+    cta_heading="Request a quotation", cta_text="Send your drawing or tell us the input voltage, output voltage, power rating and quantity you need.")
+PREVIOUS_COPY = {
+    "hero_title": "Powering industries.",
+    "hero_highlight": "Engineering possibilities.",
+    "products_heading": "Transformer solutions for diverse applications.",
+    "hero_cta_text": "Explore products",
+    "about_heading": "From design to delivery.",
+    "cta_heading": "Request a commercial quotation.",
+    "cta_text": "Share your technical specifications, drawings or application details and get a detailed quotation from our team.",
+}
 CTA_ENDPOINTS={"products":"website.products","quote":"website.request_quote","contact":"website.contact","about":"website.about"}
 BANNER_STYLES=("celebration","brand","notice")
 
@@ -105,5 +114,12 @@ def get_website_settings():
                 for key,old in {"hero_title":"Engineered to","hero_highlight":"power your industry.","about_heading":"Engineering power.","products_heading":"Featured transformers.","cta_heading":"Have a specific requirement?","cta_text":"Tell us about your application or share your transformer specifications."}.items():
                     if data[key]==old:
                         data[key]=DEFAULTS[key]
+            # A saved pair may form a single sentence. Keep both halves if either was edited.
+            stock_heading = all(data[k] == PREVIOUS_COPY[k] for k in ("hero_title", "hero_highlight"))
+            for key, old in PREVIOUS_COPY.items():
+                if key in ("hero_title", "hero_highlight") and not stock_heading:
+                    continue
+                if data[key] == old and (key != "hero_cta_text" or data["hero_cta"] == "products"):
+                    data[key] = DEFAULTS[key]
         g.website_design=data
     return g.website_design

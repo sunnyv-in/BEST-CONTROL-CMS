@@ -1,23 +1,47 @@
-/* Floating graphite navigation, independent of hero layout. */
-.site-header{position:sticky;top:0;z-index:1000;padding:16px clamp(20px,4vw,60px) 10px;background:transparent}
-.navbar{position:relative;display:flex;align-items:center;gap:16px;justify-content:space-between;max-width:1320px;margin:auto;padding:9px 11px 9px 15px;border-radius:999px;background:#1b1e23;color:#fff;border:1px solid #383d44;box-shadow:0 9px 28px #11182720}
-.navbar-logo{display:flex;align-items:center;gap:12px;flex-shrink:0;color:white;text-decoration:none}
-.brand-mark{display:grid;place-items:center;width:44px;height:44px;background:#fff;border-radius:50%;flex-shrink:0}
-.brand-mark img{width:32px;height:32px;object-fit:contain}
-.brand{display:grid;gap:1px;line-height:1.15}
-.brand strong{font-size:15px;letter-spacing:.025em;font-weight:750}
-.brand small{font-size:10px;letter-spacing:.09em;color:#c3c8d0}
-.navbar-menu{display:flex;align-items:center;justify-content:center;gap:5px}
-.navbar-menu a,.mobile-menu a{font-size:14px;color:#d1d5db;padding:11px 18px;border-radius:999px;font-weight:550;white-space:nowrap;transition:background .18s,color .18s}
-.navbar-menu a:hover,.mobile-menu a:hover{background:#343941;color:white}
-.navbar-menu a.is-current,.mobile-menu a.is-current{background:#343b3b;color:#e2fae8}
-.navbar-menu .is-current:before,.mobile-menu .is-current:before{content:"";display:inline-block;width:6px;height:6px;background:#90e5a8;border-radius:50%;margin-right:7px;vertical-align:2px}
-.nav-cta{display:inline-flex;align-items:center;gap:9px;justify-content:center;padding:12px 20px;background:#f8faf9;color:#1d2424;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
-.nav-cta:hover{background:#d9f3e2}
+/* Keep the masthead in the document flow as it slides offscreen. */
+.site-header{position:sticky;top:0;z-index:1000;background:var(--site-nav);color:var(--site-nav-ink);transition:transform .24s ease}
+.site-header.is-scroll-hidden:not(:focus-within){transform:translateY(-102%);pointer-events:none}
+.navbar,.navbar-logo,.navbar-menu,.brand-mark,.nav-cta{display:flex;align-items:center}
+.navbar{min-height:80px;justify-content:space-between;gap:20px}
+.navbar-logo{gap:12px;color:inherit}
+.brand-mark{width:44px;height:46px;background:white;justify-content:center;border-radius:3px}
+.brand-mark img{object-fit:contain;width:36px;height:40px}
+.brand{display:grid;gap:5px;line-height:1}
+.brand strong{font-size:18px;letter-spacing:.015em;font-weight:800}
+.brand small{font-size:10px;letter-spacing:.17em;font-weight:550;opacity:.8}
+.navbar-menu{gap:clamp(20px,2.5vw,40px)}
+.navbar-menu a,.mobile-menu a{color:inherit;font-size:15px;font-weight:500;padding:10px 0}
+.navbar-menu a:is(.is-current,:hover),.mobile-menu a.is-current{text-decoration:underline;text-decoration-color:var(--site-secondary);text-decoration-thickness:2px;text-underline-offset:9px}
+.navbar .nav-cta{background:var(--site-secondary);color:var(--site-secondary-ink);min-height:44px;padding:0 22px;font-size:14px;font-weight:660;justify-content:center;border-radius:3px}
+.nav-cta:hover{filter:brightness(1.08)}
 .nav-mobile{display:none}
-.nav-mobile summary{list-style:none;cursor:pointer;display:grid;gap:4px;padding:12px;border-radius:50%;background:#343941}
+.nav-mobile summary{display:grid;gap:5px;align-content:center;justify-content:center;width:44px;height:44px;cursor:pointer;list-style:none}
 .nav-mobile summary::-webkit-details-marker{display:none}
-.nav-mobile summary span{height:2px;width:18px;border-radius:2px;background:white}
-.mobile-menu{display:grid;gap:5px;position:absolute;top:calc(100% + 9px);left:0;right:0;padding:10px;background:#1b1e23;border:1px solid #383d44;border-radius:18px;box-shadow:0 14px 32px #11182725}
-.mobile-menu .nav-cta{color:#1d2424;background:#fff;margin-top:4px}
-@media(max-width:1100px){.navbar-menu,.navbar>.nav-cta{display:none}.nav-mobile{display:block}.site-header{padding:9px 12px} .navbar{padding:7px 8px 7px 10px}.brand strong{font-size:13px}.brand small{font-size:9px}.brand-mark{width:38px;height:38px}}
+.nav-mobile summary span{width:23px;height:2px;background:currentColor}
+.nav-mobile[open] summary span:first-child{transform:translateY(7px) rotate(45deg)}
+.nav-mobile[open] summary span:nth-child(2){opacity:0}
+.nav-mobile[open] summary span:last-child{transform:translateY(-7px) rotate(-45deg)}
+.mobile-menu{position:absolute;top:100%;inset-inline:0;background:var(--site-nav);display:grid;padding:8px var(--gutter) 24px;max-height:calc(100dvh - 74px);overflow-y:auto;overscroll-behavior:contain}
+.mobile-menu a{border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);padding:13px 0}
+.mobile-menu .nav-cta{display:none}
+.site-header :focus-visible{outline-color:currentColor}
+@media(hover:hover) and (pointer:fine){.site-header:has(.navbar:hover){box-shadow:0 5px 14px #11181825}}
+@media(max-width:990px){
+  .navbar{min-height:68px;gap:12px}
+  .navbar-menu{display:none}
+  .nav-mobile{display:block;margin-right:-10px}
+  .navbar>.nav-cta{margin-left:auto}
+}
+@media(max-width:550px){
+  .navbar{gap:6px}
+  .navbar-logo{gap:8px}
+  .brand-mark{width:33px;height:36px}
+  .brand-mark img{height:31px;width:30px}
+  .brand strong{font-size:14px}
+  .brand small{font-size:8px}
+  .navbar .nav-cta{padding-inline:12px;font-size:13px;min-height:40px}
+}
+@media(max-width:355px){
+  .navbar>.nav-cta{display:none}
+  .mobile-menu .nav-cta{display:flex}
+}

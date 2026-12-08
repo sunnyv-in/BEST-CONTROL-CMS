@@ -1,13 +1,3 @@
-/* ===============================
-   GOOGLE FONTS
-================================= */
-
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap");
-
-/* ===============================
-   ROOT VARIABLES
-================================= */
-
 :root{
 
     /* Brand Colors */
@@ -31,9 +21,9 @@
 
     /* Fonts */
 
-    --heading-font:"Poppins",sans-serif;
+    --heading-font:"Archivo",Arial,sans-serif;
 
-    --body-font:"Inter",sans-serif;
+    --body-font:"Archivo",Arial,sans-serif;
 
     /* Border Radius */
 
