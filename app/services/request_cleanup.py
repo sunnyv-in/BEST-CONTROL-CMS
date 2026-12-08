@@ -33,8 +33,8 @@ def cleanup_reason(kind, record):
         return "Set the request status to Closed and save before deleting."
     if kind == "enquiries" and CommercialQuote.query.filter_by(enquiry_id=record.id).first():
         return "A commercial quotation is linked to this enquiry (including Trash). Keep this enquiry to preserve quotation records."
-    if entries(kind, record.id).filter_by(state="pending").first():
-        return "An email attempt is still pending. Retain this request until its delivery state is resolved."
+    if entries(kind, record.id).filter(Communication.state.in_(("queued", "pending"))).first():
+        return "A message is queued or pending. Check communication history before deleting this request."
     return None
 
 def purge_request(kind, id):

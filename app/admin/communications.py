@@ -53,9 +53,12 @@ def get_record(kind, id):
 @login_required
 def communication_detail(kind, id):
     record = get_record(kind, id)
+    history = history_query(kind, record)
+    if getattr(current_user, "role", None) != "owner":
+        history = history.filter(Communication.purpose != "owner_alert")
     return render_template("admin/communications/detail.html", kind=kind, record=record,
                            statuses=STATUSES, form=FlaskForm(), mail_ready=mail_ready(),
-                           history=history_query(kind, record).order_by(Communication.id.desc()).all(),
+                           history=history.order_by(Communication.id.desc()).all(),
                            reference=reference(kind, record),
                            cleanup_block=cleanup_reason(kind, record) if getattr(current_user, "role", None) == "owner" else None,
                            development_cleanup=os.getenv('APP_ENV','').strip().lower()=='development',

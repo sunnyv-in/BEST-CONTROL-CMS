@@ -2,6 +2,7 @@ from flask import Blueprint, render_template, request, current_app, redirect, ur
 from app.services.product_sharing import product_share_data, whatsapp_enquiry
 import time
 from app.services.communications import acknowledge
+from app.services.owner_alerts import queue_owner_alerts, dispatch_owner_alerts
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 from app.services.company_settings import company_settings, whatsapp_number
@@ -235,6 +236,7 @@ def request_quote():
                 for metadata in saved_files:
                     db.session.add(EnquiryAttachment(enquiry_id=enquiry.id, **metadata))
                 reference = f"BC-{enquiry.id:06d}"
+                queue_owner_alerts("enquiries", enquiry)
                 db.session.commit()
             except AttachmentError as exc:
                 db.session.rollback()
@@ -247,6 +249,7 @@ def request_quote():
                 flash("Unable to save your request. Please try again.", "error")
             else:
                 session["last_quote_at"] = time.time()
+                dispatch_owner_alerts()
                 acknowledge("enquiries", enquiry)
                 flash(f"Request received. Your reference is {reference}. BEST CONTROL can now review your enquiry.", "success")
                 return redirect(url_for("website.request_quote"))
@@ -287,6 +290,7 @@ def contact():
                 db.session.add(message)
                 db.session.flush()
                 reference = f"MSG-{message.id:06d}"
+                queue_owner_alerts("messages", message)
                 db.session.commit()
             except SQLAlchemyError:
                 db.session.rollback()
@@ -294,6 +298,7 @@ def contact():
                 flash("Unable to save your message. Please try again.", "error")
             else:
                 session["last_contact_at"] = time.time()
+                dispatch_owner_alerts()
                 acknowledge("messages", message)
                 flash(f"Your message has been received. Reference: {reference}.", "success")
                 return redirect(url_for("website.contact"))

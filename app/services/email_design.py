@@ -7,6 +7,7 @@ import os
 import ipaddress
 
 TITLES = {
+    "owner_alert": ("OWNER ALERT", "New website request"),
     "security": ("ACCOUNT SECURITY", "Verify your administrator email"),
     "acknowledgement": ("REQUEST RECEIVED", "Thank you for contacting us"),
     "follow_up": ("CUSTOMER COMMUNICATION", "An update from BEST CONTROL"),
@@ -39,6 +40,13 @@ def email_html(subject, body, purpose="follow_up", reference="", logo_url=None, 
     if summary:
         # The plain-text alternative and communication log retain the complete text.
         body = body.replace(f"Quotation total: INR {summary['total']}\nValid until: {summary['valid_until']}\n\n", "", 1)
+    review = ""
+    if purpose == "owner_alert":
+        text, _, link = body.rpartition("\n")
+        if link.startswith("https://"):
+            body = text.rsplit("\n\n", 1)[0]
+            review = (f'<p><a href="{escape(link, quote=True)}" style="color:#20533f;font-weight:bold">'
+                      'Review request in BEST CONTROL CMS</a></p>')
     paragraphs = "".join(
         '<p style="margin:0 0 16px;line-height:1.65;overflow-wrap:anywhere;">'
         + escape(part).replace("\n", "<br>") + "</p>"
@@ -60,6 +68,8 @@ def email_html(subject, body, purpose="follow_up", reference="", logo_url=None, 
                           f'<div style="font-weight:bold;overflow-wrap:anywhere;">{escape(attachment_name)}</div>') if attachment_name else ""
         details = ('<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #d9e6de;border-radius:10px;background:#f1f7f3;margin:0 0 22px;">'
                    '<tr><td style="padding:16px;">'+reference_row+summary_rows+attachment_row+'</td></tr></table>')
+    footer = ("Sign in to the CMS to reply to this customer." if purpose == "owner_alert"
+              else "For questions, reply directly to this email.")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f0f4f1;color:#17251f;font-family:Arial,Helvetica,sans-serif;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f0f4f1;"><tr><td align="center" style="padding:24px 10px;">
@@ -72,9 +82,9 @@ def email_html(subject, body, purpose="follow_up", reference="", logo_url=None, 
 <div style="font-size:11px;font-weight:bold;letter-spacing:1.4px;color:#20533f;">{kicker}</div>
 <h1 style="font-size:25px;line-height:1.25;color:#173d2e;margin:9px 0 0;">{title}</h1>
 <div style="font-size:13px;color:#425a4c;margin-top:8px;overflow-wrap:anywhere;">{escape(subject)}</div></td></tr>
-<tr><td style="padding:25px 26px;font-size:15px;line-height:1.6;">{details}{paragraphs}</td></tr>
+<tr><td style="padding:25px 26px;font-size:15px;line-height:1.6;">{details}{paragraphs}{review}</td></tr>
 <tr><td style="padding:18px 26px;background:#f5f8f6;border-top:1px solid #dce5df;font-size:12px;line-height:1.6;color:#425a4c;">
-<strong style="color:#20533f;">BEST CONTROL</strong><br>Industrial &amp; custom transformer solutions<br>For questions, reply directly to this email.</td></tr>
+<strong style="color:#20533f;">BEST CONTROL</strong><br>Industrial &amp; custom transformer solutions<br>{footer}</td></tr>
 </table></td></tr></table></body></html>"""
 
 def build_email(sender, recipient, subject, body, reply_to=None, attachment=None, purpose="follow_up", reference="", quotation_summary=None):

@@ -29,7 +29,9 @@ The private backups directory contains the verified ZIP of SQLite plus upload tr
 - [ ] Verify sitemap.xml and robots.txt on the live domain, search indexing, TLS, and actual email delivery.
 - [ ] Merge development/website to main only after acceptance and owner approval.
 
-Customer CRM, private drawing uploads, official WhatsApp API and product comparison are separate enhancements. Decide whether any must be included before launch.
+- [ ] Verify [owner email and WhatsApp alerts](OWNER_ALERTS.md) with controlled requests. Check both destinations and monitor the queue.
+
+Customer CRM, automatic customer WhatsApp replies and product comparison remain separate enhancements.
 
 ## Technical attachments launch gate
 - [ ] Apply migration bc2026113009; verify optional upload and admin-only download, invalid files and size limits, scanner failure handling and backup/restore of instance/enquiry_drawings.

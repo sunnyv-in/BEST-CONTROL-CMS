@@ -1,5 +1,7 @@
 # WhatsApp product sharing
 
+For automated owner notifications about submitted forms, see [Owner alerts](OWNER_ALERTS.md).
+
 Local PowerShell: set BUSINESS_WHATSAPP_NUMBER to the temporary international-format number and run python app.py. The local URL is included in the message but is not publicly reachable. No database migration is required.
 
 For deployment set PUBLIC_SITE_URL=https://bestcontrol.in (only when the actual website and product URLs are publicly accessible over HTTPS). Configure the verified official business number separately. Do not commit personal phone numbers or confidential uploads. Review all publicly published gallery photos before launch.

@@ -257,3 +257,24 @@ def register_commands(app):
         except AttachmentError as exc:
             raise click.ClickException(str(exc)) from None
         click.echo("Scanner accepted harmless clean file and rejected standard antivirus test signature. This is not a complete malware-detection guarantee.")
+
+    @app.cli.command("owner-alerts")
+    @click.option("--drain", is_flag=True, help="Process up to 20 queued alerts per channel.")
+    def owner_alerts_command(drain):
+        """Check owner alert settings without displaying phone numbers or secrets."""
+        from sqlalchemy import func
+        from app.models import Communication
+        from app.services.owner_alerts import CHANNELS, drain_alerts, owner_email, whatsapp_settings
+        from app.services.communications import mail_ready
+        from app.services.release_checks import public_origin
+
+        click.echo("Email: " + ("configured" if mail_ready() and owner_email() else "setup required"))
+        click.echo("WhatsApp: " + ("configured" if whatsapp_settings() else "setup required"))
+        click.echo("HTTPS request links: " + ("enabled" if public_origin(app) else "off"))
+        if drain:
+            for channel in CHANNELS:
+                drain_alerts(channel)
+        counts = db.session.query(Communication.channel, Communication.state, func.count()).filter_by(
+            purpose="owner_alert").group_by(Communication.channel, Communication.state)
+        for channel, state, count in counts:
+            click.echo(f"{channel} {state}: {count}")
