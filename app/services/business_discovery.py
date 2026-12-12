@@ -1,8 +1,32 @@
 """Public company discovery: only configured public business information."""
+import re
 from urllib.parse import urlencode
 from werkzeug.utils import secure_filename
 from flask import current_app, request, url_for
 from app.services.release_checks import production_mode, public_origin
+
+
+# Public customer gate supplied by BEST CONTROL. The postal address alone resolves
+# to a nearby business. Never reuse this pin for an unrelated office or factory.
+JAITPUR_GATE = (28.5051849, 77.3324292)
+
+
+def entrance_pin(address):
+    """Match the Jaitpur premises despite line breaks, punctuation or case changes."""
+    if not address:
+        return None
+    text = " ".join(address.casefold().split())
+    text = re.sub(r"[‐‑–—]", "-", text)
+    if not re.search(r"\bj[ -]*432[ /-]*b\b(?![/-]\w)", text):
+        return None
+    if not (re.search(r"\barpan vihar\b", text) and re.search(r"\bjaitpur\b", text)):
+        return None
+    street = re.search(r"\b(?:gali|street)\s*(?:no\.?|number|#)?[\s:-]*(\d+)\b", text)
+    postcode = re.search(r"\b\d{6}\b", text)
+    if (street and street[1] != "22") or (postcode and postcode[0] != "110044"):
+        return None
+    return JAITPUR_GATE
+
 
 def map_directions(address):
     if not isinstance(address,str) or not address.strip():
@@ -39,18 +63,25 @@ def image_crawl_rules(images):
     return "".join(lines)
 
 def locations(company):
-    result=[]
-    if company:
-        for label,field in (("Office","office_address"),("Factory","factory_address")):
-            address=getattr(company,field,None)
-            if isinstance(address,str) and address.strip():
-                address=address.strip()
-                if result and " ".join(address.split()).casefold()==" ".join(result[0]["address"].split()).casefold():
-                    result[0]["label"]="Office & Factory"
-                    continue
-                result.append(dict(label=label,address=address,short_address=short_address(address),
-                                   map_url=map_search(address),directions=map_directions(address)))
+    result = []
+    if not company:
+        return result
+    for label, field in (("Office", "office_address"), ("Factory", "factory_address")):
+        address = getattr(company, field, None)
+        if not isinstance(address, str) or not address.strip():
+            continue
+        address = address.strip()
+        pin = entrance_pin(address)
+        if result and ((pin and pin == result[0]["pin"]) or
+                       address.casefold().split() == result[0]["address"].casefold().split()):
+            result[0]["label"] = "Office & Factory"
+            continue
+        destination = f"{pin[0]},{pin[1]}" if pin else address
+        result.append(dict(label=label, address=address, short_address=short_address(address),
+                           pin=pin, map_url=map_search(destination),
+                           directions=map_directions(destination)))
     return result
+
 
 def organization_data(company,origin):
     item={"@context":"https://schema.org","@type":"Organization","@id":origin+"/#organization",
@@ -63,9 +94,16 @@ def organization_data(company,origin):
                 item[key]=value
         places=locations(company)
         if places:
-            item["location"]=[{"@type":"Place","name":place["label"],
-                               "address":{"@type":"PostalAddress","streetAddress":place["address"]},
-                               "hasMap":place["map_url"]} for place in places]
+            item["location"] = []
+            for place in places:
+                location = {"@type": "Place", "name": place["label"],
+                            "address": {"@type": "PostalAddress", "streetAddress": place["address"]},
+                            "hasMap": place["map_url"]}
+                if place["pin"]:
+                    latitude, longitude = place["pin"]
+                    location["geo"] = {"@type": "GeoCoordinates", "latitude": latitude,
+                                       "longitude": longitude}
+                item["location"].append(location)
             item["address"]={"@type":"PostalAddress","streetAddress":places[0]["address"]}
     return item
 

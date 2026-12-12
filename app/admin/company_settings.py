@@ -7,6 +7,7 @@ from app.extensions import db
 from app.models.company_settings import CompanySettings, ContactMessage
 from app.forms.company_settings_form import CompanySettingsForm
 from app.admin.communications import inbox
+from app.services.business_discovery import locations
 
 STATUSES = ("new", "read", "in_progress", "responded", "closed")
 
@@ -32,7 +33,7 @@ def company_settings():
         else:
             flash("Public company settings updated.", "success")
             return redirect(url_for("admin.company_settings"))
-    return render_template("admin/settings/index.html", form=form)
+    return render_template("admin/settings/index.html", form=form, saved_locations=locations(settings))
 
 
 @admin_bp.route("/messages")

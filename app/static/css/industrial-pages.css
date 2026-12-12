@@ -232,6 +232,7 @@ main .catalogue-card-bottom { align-items:center; margin-top:auto; border-top:no
 .bc-location-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr)); gap:20px }
 .bc-location-grid article { display:flex; gap:15px }
 .bc-location-grid article address { margin:8px 0 14px; font-style:normal; white-space:pre-line }
+.location-actions { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center }
 
 /* Technical library */
 .bc-resource-feature {
