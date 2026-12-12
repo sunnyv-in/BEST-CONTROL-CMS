@@ -104,7 +104,7 @@ main :is(select,input,textarea):focus-visible { outline:2px solid var(--site-acc
 .empty-state p { color:var(--site-muted); margin-block:10px }
 main .catalogue-card {
   min-width:0; border:1px solid #dadcde; border-radius:11px; background:white; color:var(--site-ink);
-  overflow:hidden; overflow-wrap:anywhere; container-type:inline-size;
+  overflow:hidden; overflow-wrap:anywhere; container:product-card / inline-size;
 }
 main .catalogue-card:hover { border-color:#b7b9bb; box-shadow:0 5px 18px #1d15110e; transform:none }
 main .catalogue-card>a { height:100%; display:flex; flex-direction:column; color:inherit }
@@ -113,18 +113,28 @@ main .catalogue-card>a:focus-visible { outline-offset:-4px }
 .card-image img { position:absolute; width:90%; height:85%; object-fit:contain; transition:transform .26s ease }
 .catalogue-card a:hover .card-image img { transform:scale(1.045) }
 .card-placeholder { color:var(--site-muted); font-size:14px; display:grid; justify-items:center; gap:6px }
-main .catalogue-card-body { padding:16px 19px 15px; gap:14px; min-width:0 }
+main .catalogue-card-body { padding:16px 19px 15px; gap:11px; min-width:0; container-type:inline-size }
 main .catalogue-card .model-number { display:flex; align-items:center; gap:9px; font:500 13px/1.3 var(--mono); color:#4e555d; letter-spacing:.05em }
 .catalogue-card .model-number::before { width:15px; height:2px }
 main .catalogue-card .voltage-pair,.detail-info h1.voltage-pair {
   display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:center;
-  font:600 clamp(19px,7.6cqi,28px)/1.23 var(--body-font); margin:0; letter-spacing:-.035em; color:var(--site-ink);
+  margin:0; color:var(--site-ink);
 }
 .terminal { display:grid; gap:4px; min-width:0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
 .terminal small { font:450 13px/1.35 var(--body-font); color:var(--site-muted); letter-spacing:0 }
-.voltage-pair svg { color:#cb640d; align-self:start; margin-top:23px }
+.voltage-pair svg { color:#cb640d; align-self:start }
 .voltage-pair .terminal:last-child { padding-left:7% }
 .voltage-pair .missing-value { font-size:.76em; font-weight:520; letter-spacing:-.02em }
+main .catalogue-card .voltage-pair { font:550 15px/1.4 var(--body-font); letter-spacing:0; align-items:start }
+.catalogue-card .terminal { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px }
+.catalogue-card .missing-value { font-size:14px; font-weight:475; letter-spacing:0 }
+.catalogue-card .voltage-pair svg { width:16px; height:16px; margin-top:3px }
+@container (max-width:255px) {
+  .catalogue-card .terminal { display:grid }
+  .catalogue-card .terminal small { font-size:12px }
+  .catalogue-card .missing-value { font-size:13px }
+  .catalogue-card .voltage-pair svg { margin-top:18px }
+}
 main .catalogue-card-bottom { align-items:center; margin-top:auto; border-top:none; padding-top:3px; flex-wrap:wrap; font-size:14px; color:var(--site-ink) }
 .card-link { display:inline-flex; gap:5px; align-items:center; margin-left:auto; font:580 14px var(--body-font) }
 .catalogue-card-bottom .card-ratings span { font-size:inherit }
@@ -132,7 +142,7 @@ main .catalogue-card-bottom { align-items:center; margin-top:auto; border-top:no
 .catalogue-card a:hover .card-link { text-decoration:underline; text-underline-offset:4px }
 .card-ratings { display:flex; flex-wrap:wrap; gap:4px 10px; font:450 14px/1.3 var(--body-font); color:var(--site-muted); letter-spacing:0 }
 .card-ratings span + span { border-left:1px solid var(--site-line); padding-left:10px }
-@container (max-width:275px) {
+@container product-card (max-width:275px) {
   main .catalogue-card-body { padding:13px; gap:10px }
   .voltage-pair .terminal:last-child { padding-left:0 }
   .card-ratings { gap:3px 6px; font-size:13px }
@@ -147,7 +157,8 @@ main .catalogue-card-bottom { align-items:center; margin-top:auto; border-top:no
 .detail-info { min-width:0 }
 .detail-info .bc-kicker { font-size:15px; margin-bottom:22px }
 .detail-info h1.voltage-pair {
-  color:white; padding:clamp(16px,2.2vw,32px); font-size:clamp(31px,3.1vw,56px); border-radius:10px;
+  font:600 clamp(31px,3.1vw,56px)/1.23 var(--body-font); letter-spacing:-.035em;
+  color:white; padding:clamp(16px,2.2vw,32px); border-radius:10px;
   background:linear-gradient(90deg,#111417 10%,#101215ea 55%,#120905ad),url("../images/winding-detail.webp") 60%/cover;
 }
 .detail-info .terminal small { color:#f3e6dc; font-size:15px }
@@ -379,9 +390,8 @@ main .catalogue-card-bottom { align-items:center; margin-top:auto; border-top:no
   .bc-inner-page .card-placeholder { font-size:11px; text-align:center }
   .bc-inner-page .catalogue-card-body { padding:15px 13px; gap:10px }
   .bc-inner-page .catalogue-card .model-number { font-size:12px }
-  .bc-inner-page .catalogue-card .voltage-pair { gap:3px; font-size:clamp(17px,4.9vw,22px) }
+  .bc-inner-page .catalogue-card .voltage-pair { gap:3px; font-size:14px }
   .bc-inner-page .terminal:last-child { padding-left:3% }
-  .bc-inner-page .voltage-pair svg { width:17px; margin-top:20px }
   .bc-inner-page .catalogue-card-bottom { gap:6px }
   .bc-inner-page .card-ratings { font-size:12px; gap:4px 6px }
   .bc-inner-page .card-ratings span+span { padding-left:6px }
