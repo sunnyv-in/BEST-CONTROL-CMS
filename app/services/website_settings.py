@@ -12,7 +12,7 @@ PALETTES = {
     "graphite": ("#3e4b50", "#202629", "#f6f7f7"),
 }
 DEFAULTS = dict(theme="forest", accent_color="#164b3a", navbar_color="#1b1e23", secondary_color="#f28b22", background_color="#f9faf9", footer_color="#12382e",
-    hero_title="Industrial", hero_highlight="transformers",
+    hero_title="We knit the", hero_highlight="power.",
     hero_media_id=0, cta_media_id=0, showcase_ids=[], rotation_seconds=5, hero_cta="products", hero_cta_text="View catalogue",
     show_about=True, show_products=True, show_industries=True, show_clients=True,
     show_certificates=True, show_gallery=True, show_testimonials=True, show_process=True,
@@ -121,5 +121,8 @@ def get_website_settings():
                     continue
                 if data[key] == old and (key != "hero_cta_text" or data["hero_cta"] == "products"):
                     data[key] = DEFAULTS[key]
+            if (data["hero_title"], data["hero_highlight"]) == ("Industrial", "transformers"):
+                data["hero_title"] = DEFAULTS["hero_title"]
+                data["hero_highlight"] = DEFAULTS["hero_highlight"]
         g.website_design=data
     return g.website_design

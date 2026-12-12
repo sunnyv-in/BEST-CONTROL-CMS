@@ -1,6 +1,11 @@
 {% macro icon(name, size=24) -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-{% if name=='gear' %}<circle cx="12" cy="12" r="4"/><path d="M10 2h4l.6 3 2 .9 2.6-1.5 2 3.4-2.3 2 .1 2.4 2.3 2-2 3.4-2.7-1.4-2 .9-.6 3h-4l-.6-3-2-.9-2.7 1.4-2-3.4 2.3-2 .1-2.4-2.3-2 2-3.4 2.6 1.5 2-.9z"/>
+{% if name=='arrow' %}<path d="M3 12h17m-7-7 7 7-7 7"/>
+{% elif name=='back' %}<path d="M21 12H4m7-7-7 7 7 7"/>
+{% elif name=='open' %}<path d="M5 19 19 5M6 5h13v13"/>
+{% elif name=='down' %}<path d="M12 3v17m-7-7 7 7 7-7"/>
+{% elif name=='search' %}<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+{% elif name=='gear' %}<circle cx="12" cy="12" r="4"/><path d="M10 2h4l.6 3 2 .9 2.6-1.5 2 3.4-2.3 2 .1 2.4 2.3 2-2 3.4-2.7-1.4-2 .9-.6 3h-4l-.6-3-2-.9-2.7 1.4-2-3.4 2.3-2 .1-2.4-2.3-2 2-3.4 2.6 1.5 2-.9z"/>
 {% elif name=='shield' %}<path d="M12 2 3 6v6c0 5 5 9 9 10 4-1 9-5 9-10V6z"/><path d="m8 12 3 3 5-6"/>
 {% elif name=='bolt' %}<path d="m13 2-9 12h7l-1 8 10-12h-8z"/>
 {% elif name=='box' %}<path d="m3 6 9-4 9 4v12l-9 4-9-4zM3 6l9 5 9-5M12 11v11"/>

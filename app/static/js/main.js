@@ -11,23 +11,27 @@ if (galleryMain) {
   });
 }
 const mobileNav = document.querySelector(".nav-mobile");
-if (mobileNav) {
-  document.addEventListener("pointerdown", (event) => {
-    if (mobileNav.open && !mobileNav.contains(event.target)) mobileNav.open = false;
-  });
-  document.addEventListener("focusin", (event) => {
-    if (mobileNav.open && !mobileNav.contains(event.target)) mobileNav.open = false;
-  });
-  mobileNav.addEventListener("keydown", (event) => {
+const productSearch = document.querySelector(".nav-search");
+for (const menu of [productSearch, mobileNav]) {
+  if (!menu) continue;
+  const dismissOutside = (event) => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  };
+  document.addEventListener("pointerdown", dismissOutside);
+  document.addEventListener("focusin", dismissOutside);
+  menu.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
-      mobileNav.open = false;
-      mobileNav.querySelector("summary").focus();
+      menu.open = false;
+      menu.querySelector("summary").focus();
     }
   });
-  mobileNav.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => { mobileNav.open = false; });
+  menu.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => { menu.open = false; });
   });
 }
+productSearch?.addEventListener("toggle", () => {
+  if (productSearch.open) productSearch.querySelector("input").focus();
+});
 
 /* Direction-aware floating public navigation. */
 (() => {
@@ -40,7 +44,7 @@ if (mobileNav) {
     scheduled = false;
     const y = readY(), delta = y - lastY;
     lastY = y;
-    if (y <= header.offsetHeight || mobileNav?.open || header.contains(document.activeElement)) {
+    if (y <= header.offsetHeight || mobileNav?.open || productSearch?.open || header.contains(document.activeElement)) {
       movement = 0; direction = 0; show(); return;
     }
     if (!delta) return;

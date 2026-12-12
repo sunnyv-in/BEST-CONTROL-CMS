@@ -1,17 +1,27 @@
+{% from "components/industrial_icons.html" import icon %}
 {% macro navlinks() %}
   {% for endpoint, label in [('website.home','Home'),('website.products','Products'),('website.industries','Industries'),('website.about','About'),('website.resources','Resources'),('website.contact','Contact')] %}
     {% set active = request.endpoint == endpoint or (endpoint == 'website.products' and request.endpoint == 'website.product_detail') or (endpoint == 'website.industries' and request.endpoint == 'website.industry_detail') %}
     <a href="{{ url_for(endpoint) }}" {% if active %}class="is-current" aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
 {% endmacro %}
-<header class="site-header">
+<header class="site-header{% if site_design and site_design.theme == 'forest' %} light-masthead{% endif %}">
   <nav class="container navbar" aria-label="Main navigation">
     <a class="navbar-logo" href="{{ url_for('website.home') }}">
       <span class="brand-mark"><img src="{{ url_for('static', filename='images/logo-icon.png') }}" alt="" width="32" height="32"></span>
       <span class="brand"><strong>BEST CONTROL</strong><small>WE KNIT THE POWER</small></span>
     </a>
     <div class="navbar-menu">{{ navlinks() }}</div>
-    <a class="nav-cta" href="{{ url_for('website.request_quote') }}">Get a quote</a>
+    <div class="nav-actions">
+      <details class="nav-search">
+        <summary aria-label="Search products">{{ icon('search',22) }}</summary>
+        <form role="search" action="{{ url_for('website.products') }}" method="get">
+          <input aria-label="Search by product or model" name="q" type="search" maxlength="100" required placeholder="Product or model number">
+          <button aria-label="Search" type="submit">{{ icon('arrow',21) }}</button>
+        </form>
+      </details>
+      <a class="nav-cta" href="{{ url_for('website.request_quote') }}">Get a quote {{ icon('open',16) }}</a>
+    </div>
     <details class="nav-mobile">
       <summary aria-label="Toggle navigation"><span></span><span></span><span></span></summary>
       <div class="mobile-menu">{{ navlinks() }}<a class="nav-cta" href="{{ url_for('website.request_quote') }}">Request a quote</a></div>

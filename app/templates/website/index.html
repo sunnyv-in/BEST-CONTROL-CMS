@@ -17,12 +17,13 @@
   </section>
   {% endif %}
   {% include "components/hero.html" %}
+  {% include "components/quick_quote.html" %}
   {% if site_design.show_products and featured_products %}
   <section class="container home-section" id="home-products" aria-labelledby="home-products-heading">
     <div class="product-range-carousel" data-product-range data-interval="{{ site_design.rotation_seconds|default(5) }}">
       <div class="range-header">
         <h2 id="home-products-heading">{{ site_design.products_heading }}</h2>
-        <a class="text-link" href="{{ url_for('website.products') }}">All products →</a>
+        <a class="text-link" href="{{ url_for('website.products') }}">All products {{ icon('arrow',17) }}</a>
         <div class="range-controls" data-range-controls hidden>
           <button type="button" data-range-prev aria-label="Previous products">←</button>
           <button type="button" data-range-pause aria-label="Pause product rotation"></button>
@@ -38,20 +39,21 @@
   {% endif %}
   {% if site_design.show_about %}
   <section class="capabilities" id="home-capabilities">
-    <div class="container home-section split-section">
+    <div class="container home-section build-layout">
+      <img class="build-drawing" src="{{ url_for('static',filename='images/transformer-drawing.svg') }}" width="620" height="390" loading="lazy" alt="">
       <div>
         <h2>{{ site_design.about_heading }}</h2>
-        <a class="text-link" href="{{ url_for('website.about') }}">About BEST CONTROL →</a>
+        {% if site_design.show_process %}
+        <dl class="process">
+          <div><dt>Electrical requirements</dt><dd>Tell us the input and output voltages and the load in VA.</dd></div>
+          <div><dt>Size and mounting</dt><dd>Send a drawing or the space available inside your panel.</dd></div>
+          <div><dt>Quantity and delivery</dt><dd>Include the number of units and where you need them delivered.</dd></div>
+        </dl>
+        {% else %}
+        <p>{{ company.about_text|truncate(300) if company and company.about_text else 'We make transformers to suit the electrical and mounting requirements of your equipment.' }}</p>
+        {% endif %}
+        <a class="text-link" href="{{ url_for('website.about') }}">About BEST CONTROL {{ icon('arrow',17) }}</a>
       </div>
-      {% if site_design.show_process %}
-      <dl class="process">
-        <div><dt>Electrical requirements</dt><dd>Tell us the supply voltage, required output and load in VA.</dd></div>
-        <div><dt>Size and mounting</dt><dd>Share a drawing or the space available inside your panel.</dd></div>
-        <div><dt>Quotation</dt><dd>Include the quantity and delivery location so we can quote for your order.</dd></div>
-      </dl>
-      {% else %}
-      <p>{{ company.about_text|truncate(300) if company and company.about_text else 'We make transformers to suit the electrical and mounting requirements of your equipment.' }}</p>
-      {% endif %}
     </div>
   </section>
   {% endif %}
@@ -60,7 +62,10 @@
     <div><h2>Industries we serve</h2><a class="text-link" href="{{ url_for('website.industries') }}">All industries →</a></div>
     <div class="industry-index">
       {% for item in home_industries %}
-      <a href="{{ url_for('website.industry_detail',slug=item.slug) }}"><span>{{ item.name }}</span><span aria-hidden="true">→</span></a>
+      <a href="{{ url_for('website.industry_detail',slug=item.slug) }}">
+          {% if item.image %}<img src="{{ url_for('static',filename='uploads/industries/' ~ item.image) }}" alt="" width="76" height="54" loading="lazy">{% endif %}
+          <span>{{ item.name }}</span>{{ icon('open',20) }}
+        </a>
       {% endfor %}
     </div>
   </section>

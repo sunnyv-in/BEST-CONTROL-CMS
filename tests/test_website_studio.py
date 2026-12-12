@@ -95,6 +95,12 @@ class WebsiteStudioTests(unittest.TestCase):
         stock = read()
         for key in PREVIOUS_COPY:
             self.assertEqual(stock[key], DEFAULTS[key])
+        last_stock = read(hero_title="Industrial", hero_highlight="transformers")
+        for key in ("hero_title", "hero_highlight"):
+            self.assertEqual(last_stock[key], DEFAULTS[key])
+        edited = read(hero_title="Industrial", hero_highlight="control systems")
+        self.assertEqual(edited["hero_title"], "Industrial")
+        self.assertEqual(edited["hero_highlight"], "control systems")
         custom = read(hero_title="Wound to order", hero_cta="quote", products_heading="Our models")
         self.assertEqual(custom["hero_title"], "Wound to order")
         self.assertEqual(custom["hero_highlight"], PREVIOUS_COPY["hero_highlight"])

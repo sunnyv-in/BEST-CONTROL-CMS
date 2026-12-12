@@ -1,0 +1,22 @@
+{% from "components/industrial_icons.html" import icon %}
+<section class="quote-starter" id="quick-quote" aria-labelledby="starter-title">
+  <form class="container starter-layout" method="get" action="{{ url_for('website.request_quote') }}">
+    <div class="starter-copy">
+      <h2 id="starter-title">Need a custom build?</h2>
+      <p>Enter the ratings you know.</p>
+    </div>
+    <div class="starter-fields">
+      {% for key,label,unit,example in [('input_v','Input voltage','V','230'),('output_v','Output voltage','V','24'),('rating_va','Power rating','VA','100')] %}
+      <label>
+        {{ label }}
+        <span class="starter-input">
+          <input type="text" name="{{ key }}" inputmode="decimal" maxlength="13" placeholder="e.g. {{ example }}"
+                 pattern="(?!0+([.,]0+)?$)[0-9]{1,8}([.,][0-9]{1,4})?" title="Enter a positive number with up to 8 digits and 4 decimal places, or leave blank.">
+          <span>{{ unit }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="starter-submit" type="submit">Start a quote {{ icon('arrow',19) }}</button>
+  </form>
+</section>

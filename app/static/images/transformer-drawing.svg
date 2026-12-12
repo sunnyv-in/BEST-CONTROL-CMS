@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 390" fill="none">
+  <title>Transformer assembly with windings, frame and mounting feet</title>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 24V0h24" stroke="#83929e" stroke-width=".7" opacity=".34"/>
+    </pattern>
+    <pattern id="steel" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M1 0v5" stroke="#bcc6c9" opacity=".34"/>
+    </pattern>
+    <pattern id="wire" width="7" height="4.6" patternUnits="userSpaceOnUse">
+      <path d="M0 1h7" stroke="#ffab63" stroke-width="1.6"/>
+    </pattern>
+    <radialGradient id="fade"><stop offset=".45" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="paper"><rect width="620" height="390" fill="url(#fade)"/></mask>
+    <g id="terminal" stroke="#c4cbd1" stroke-width="1.35" fill="#191d20">
+      <path d="m0 0 19-11 26 7v25L26 32 0 25Z"/>
+      <path d="m0 0 26 7L45-4M26 7v25"/>
+      <ellipse cx="22" cy="-2" rx="8" ry="3.8" transform="rotate(-10 22 -2)"/>
+      <path d="m16-3 12 2M7 9l12 3v9L7 18Z"/>
+    </g>
+    <g id="foot" stroke="#c5ccd0" stroke-linejoin="round" stroke-width="1.4" fill="#1b2022">
+      <path d="m0 0 84 22 37-22-84-22Z"/>
+      <path d="M0 0v6l84 22 37-22V0L84 22v6"/>
+      <ellipse cx="49" cy="1" rx="13" ry="6" transform="rotate(-9 49 1)"/>
+    </g>
+  </defs>
+  <rect width="620" height="390" fill="url(#grid)" mask="url(#paper)"/>
+  <g stroke="#829099" stroke-width="1" opacity=".83">
+    <path d="M113 53 53 87m58 182-58 34M68 79v216M63 85l10-12m-10 228 10-12M115 301l-53 29m340 47 49-29M92 314l318 85M85 317l14-6"/>
+    <path d="m364 26 153 41M489 303l48 13m-26-251v244M505 70l12-10m-12 255 12-10"/>
+    <path d="M310 8v374M43 155l534 142" stroke-dasharray="12 5 3 5" opacity=".55"/>
+    <path d="M116 41v24m-12-12h24m369 231v24m-12-12h24"/>
+  </g>
+  <g stroke="#c6cfd2" stroke-width="1.5" stroke-linejoin="round">
+    <use href="#foot" x="82" y="282"/>
+    <use href="#foot" x="369" y="327"/>
+    <path d="M134 85 246 21l234 62v202l-112 64-234-62Z" fill="#1d2327"/>
+    <path d="M134 85 246 21l234 62-112 64Z" fill="#2c3338"/>
+    <path d="M368 147 480 83v202l-112 64Z" fill="url(#steel)"/>
+    <path d="M143 80 377 142v202m89-64V91L232 29M152 75l234 62v202"/>
+    <path d="M134 85v202l234 62V147Z" fill="#23292c"/>
+    <path d="m148 104 206 55v170l-206-55Z" stroke-width="1"/>
+    <path d="m168 130 163 43v121l-163-43Z" fill="#101619"/>
+    <path d="m168 251 57-33 106 28v48Z" fill="#333a3e"/>
+    <path d="m168 130 57 15v73l-57 33Z" fill="url(#steel)"/>
+    <path d="m421 117 55 15v163l-55-15Z" fill="#1d2225"/>
+    <path d="m421 117 11-6 54 14v163l-10 7M476 132l10-7"/>
+    <g transform="matrix(1 .265 0 1 0 0)">
+      <circle cx="159" cy="62" r="5"/><circle cx="344" cy="62" r="5"/>
+      <circle cx="159" cy="178" r="5"/><circle cx="344" cy="178" r="5"/>
+      <path d="M173 83h148v108H173z" stroke="none" fill="#4c2c1e"/>
+      <path d="M174 82h148v108H174z" stroke="#fbb479" fill="url(#wire)"/>
+      <path d="M180 85v100m7-100v100m119-100v100m7-100v100" stroke="#ffc28c" opacity=".55"/>
+      <path d="M167 78h161v10H167zm0 107h161v10H167z" fill="#2b3237"/>
+      <path d="M170 136h155v6H170z" fill="#202427" stroke="#efa766"/>
+      <path d="M163 77h170m-170 120h170"/>
+    </g>
+    <path d="M197 229C124 249 106 104 234 73m-28 163C129 267 81 111 219 68M299 251C211 333 65 176 109 106 128 75 210 43 268 83" stroke="#151a1c" stroke-width="6"/>
+    <path d="M197 229C124 249 106 104 234 73m-28 163C129 267 81 111 219 68M299 251C211 333 65 176 109 106 128 75 210 43 268 83" stroke="#fb9c55" stroke-width="2"/>
+    <path d="m192 60 46-27 154 41-46 27Z" fill="#191e20"/>
+    <use href="#terminal" x="199" y="43"/><use href="#terminal" x="225" y="50"/>
+    <use href="#terminal" x="251" y="57"/><use href="#terminal" x="277" y="64"/>
+    <use href="#terminal" x="303" y="71"/><use href="#terminal" x="329" y="78"/>
+  </g>
+</svg>

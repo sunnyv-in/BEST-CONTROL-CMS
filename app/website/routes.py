@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, current_app, redirect, url_for, flash, session
 from app.services.product_sharing import product_share_data, whatsapp_enquiry
 import time
+import re
 from app.services.communications import acknowledge, queue_acknowledgement
 from app.services.owner_alerts import queue_owner_alerts, dispatch_owner_alerts
 from datetime import datetime, timezone
@@ -199,6 +200,18 @@ def notify_after_save(kind, record, ack_id):
         dispatch_owner_alerts()
 
 
+def _requested_ratings(args):
+    """Carry numeric hints into an editable draft. The quote POST remains authoritative."""
+    values = []
+    for key, label, unit in (("input_v", "Input voltage", "V"),
+                             ("output_v", "Output voltage", "V"),
+                             ("rating_va", "Power rating", "VA")):
+        value = args.get(key, "").strip().replace(",", ".")
+        if re.fullmatch(r"[0-9]{1,8}(?:[.][0-9]{1,4})?", value) and float(value) > 0:
+            values.append(f"{label}: {value} {unit}")
+    return "\n".join(values)
+
+
 @website_bp.route("/request-quote", methods=["GET", "POST"])
 def request_quote():
     # Application-level limits are set before global CSRF parsing.
@@ -218,6 +231,8 @@ def request_quote():
         application=request.args.get("application","").strip()[:150]
         if application:
             form.application.data=application
+        if not product:
+            form.specifications.data = _requested_ratings(request.args)
         if request.args.get("purpose") == "documents":
             form.additional_requirements.data = "Please share the product datasheet and available technical documents."
     if form.validate_on_submit():
