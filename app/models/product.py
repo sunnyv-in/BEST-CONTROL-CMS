@@ -1,6 +1,7 @@
 from app.extensions import db
 from app.models.base import BaseModel, TimestampMixin
 from app.models.product_industry import product_industries
+from app.services.product_ratings import product_ratings
 
 
 class Product(TimestampMixin, BaseModel):
@@ -156,6 +157,10 @@ class Product(TimestampMixin, BaseModel):
         "Category",
         back_populates="products"
     )
+
+    @property
+    def ratings(self):
+        return product_ratings(self)
 
     def __repr__(self):
         return f"<Product {self.name}>"

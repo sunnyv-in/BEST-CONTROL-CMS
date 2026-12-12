@@ -1,4 +1,4 @@
-// Native details handles the mobile navigation. Only enhance the gallery.
+// Product image gallery.
 const galleryMain = document.getElementById("product-gallery-main");
 if (galleryMain) {
   const thumbs = document.querySelectorAll("[data-gallery-src]");
@@ -69,3 +69,20 @@ productSearch?.addEventListener("toggle", () => {
   });
   update();
 })();
+
+// The industry shortcut submits the same GET form as the optional search filters.
+const industryFilter = document.getElementById("product-industry");
+industryFilter?.addEventListener("change", () => industryFilter.form.requestSubmit());
+
+// Keep the visible model and request type consistent when starting from the quote page.
+const quoteModel = document.querySelector(".quote-page #product_id");
+const quoteType = document.querySelector(".quote-page #enquiry_type");
+if (quoteModel && quoteType) {
+  quoteModel.addEventListener("change", () => {
+    if (quoteModel.value === "0") quoteType.value = "custom";
+    else if (quoteType.value === "custom") quoteType.value = "existing";
+  });
+  quoteType.addEventListener("change", () => {
+    if (quoteType.value === "custom") quoteModel.value = "0";
+  });
+}

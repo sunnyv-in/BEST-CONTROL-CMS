@@ -1,1 +1,11 @@
-{% extends "base.html" %}{% block title %}{{ heading }} | BEST CONTROL{% endblock %}{% block content %}<article class="container bc-inner-page" style="max-width:900px"><p class="bc-kicker">BEST CONTROL / WEBSITE POLICIES</p><h1>{{ heading }}</h1><p class="bc-lead">Last published {{ policy.published_at.strftime('%d %B %Y') }}</p><div style="white-space:pre-wrap;line-height:1.8;overflow-wrap:anywhere">{{ body }}</div><div class="bc-actions"><a class="btn btn-outline" href="{{ url_for('website.contact') }}">Contact us →</a></div></article>{% endblock %}
+{% extends "base.html" %}
+{% from "components/page_heading.html" import heading as page_heading with context %}
+{% block title %}{{ heading }} | BEST CONTROL{% endblock %}
+{% block content %}
+{{ page_heading('Policies',heading,art='compact') }}
+<article class="container bc-inner-page policy-page">
+  <p class="bc-kicker">Last published {{ policy.published_at.strftime('%d %B %Y') }}</p>
+  <div class="policy-copy">{{ body }}</div>
+  <a class="text-link" href="{{ url_for('website.contact') }}">Contact us →</a>
+</article>
+{% endblock %}

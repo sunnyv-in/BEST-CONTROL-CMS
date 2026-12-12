@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Request a quotation | BEST CONTROL{% endblock %}
 {% block content %}
+{% from "components/page_heading.html" import heading with context %}
+{{ heading('Get a quote','Request a','quotation','Choose a model or describe the transformer you need.', 'compact') }}
 <section class="catalogue container quote-page quote-wide">
-  <h1>Request a quotation</h1><p class="quote-intro">Select a model or describe a custom transformer. Include any voltage, load and size requirements you know.</p>
   {% for category,message in get_flashed_messages(with_categories=true) %}<div class="quote-notice {{ 'quote-error' if category == 'error' else '' }}" role="status">{{ message }}</div>{% endfor %}
   <div class="quote-workspace"><form method="post" enctype="multipart/form-data" class="quote-form">
     {{ form.hidden_tag() }}
-    {% if form.errors %}<div class="quote-notice quote-error" role="alert">Please correct the highlighted fields.{% for error in form.csrf_token.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+    {% if form.errors %}<div class="quote-notice quote-error" role="alert">Please correct the highlighted fields.{% for error in (form.csrf_token.errors if form.csrf_token is defined else []) %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
     {% from "components/enquiry_field.html" import field %}
-    <div class="quote-form-grid"><div><section><h2>01 / Transformer requirements</h2><div class="quote-fields">{{ field(form.enquiry_type) }}{{ field(form.product_id) }}{{ field(form.quantity) }}{{ field(form.application) }}</div><p class="quote-help">For a custom transformer, you can leave the model blank.</p>{{ field(form.specifications) }}{{ field(form.additional_requirements) }}</section>
+    <div class="quote-form-grid"><div><section><h2><span class="step-number">01</span>Transformer requirements</h2><div class="quote-fields">{{ field(form.enquiry_type) }}{{ field(form.product_id) }}{{ field(form.quantity) }}{{ field(form.application) }}</div><p class="quote-help" id="model-help">Choose a model for a standard or modified transformer. Leave it blank for a custom build.</p>{{ field(form.specifications) }}{{ field(form.additional_requirements) }}</section>
     <section class="quote-attachment-section">
-      <h2>02 / Drawings &amp; reference files <span class="quote-optional">Optional</span></h2>
+      <h2><span class="step-number">02</span>Drawings &amp; reference files <span class="quote-optional">Optional</span></h2>
       {% if attachments_available %}
       <p class="quote-attachment-intro">Share a technical drawing, specification sheet or transformer photograph to help us understand your requirements.</p>
       <div class="quote-upload-box">
@@ -22,11 +23,11 @@
       <p class="quote-help">Files are private and reviewed by authorized BEST CONTROL staff. Only share material you are authorized to disclose. Do not upload identity documents, passwords or unrelated personal information. If the form needs correction, select your files again.</p>
       {% else %}<p class="quote-help">File attachments are temporarily unavailable. You can still send your enquiry and arrange to share drawings with our team.</p>{% if attachment_error %}<p class="field-error" role="alert">{{ attachment_error }}</p>{% endif %}{% endif %}
     </section>
-    </div><div><section><h2>03 / Contact information</h2><div class="quote-fields">{{ field(form.customer_name) }}{{ field(form.company_name) }}{{ field(form.email) }}{{ field(form.phone) }}{{ field(form.contact_preference) }}</div></section>
-    <div class="quote-review-panel"><h2>04 / Submit request</h2><div hidden>{{ form.website_check(tabindex="-1", autocomplete="off") }}</div>
+    </div><div><section><h2><span class="step-number">03</span>Contact information</h2><div class="quote-fields">{{ field(form.customer_name) }}{{ field(form.company_name) }}{{ field(form.email) }}{{ field(form.phone) }}{{ field(form.contact_preference) }}</div></section>
+    <div class="quote-review-panel"><h2><span class="step-number">04</span>Submit request</h2><div hidden>{{ form.website_check(tabindex="-1", autocomplete="off") }}</div>
     <label class="quote-consent">{{ form.consent() }}<span>{{ form.consent.label.text }} Any attached technical files may be reviewed for this request.{% if public_policy|default(None) %} <a href="{{ url_for('website.privacy') }}">Privacy notice</a>.{% endif %}</span></label>{% for e in form.consent.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
-    <button type="submit" class="btn btn-primary">Submit enquiry →</button>
-    <p class="quote-help">This is a request for a quotation, not an order or payment.</p>
+    <button type="submit" class="btn industrial-secondary">Submit enquiry →</button>
+    <p class="quote-help">We’ll review your requirements before quoting. No payment is due.</p>
     </div></div></div>
   </form></div>
   <section class="quote-contact-bottom" aria-label="Contact BEST CONTROL"><div><h2>Need help choosing a model?</h2><p>Contact us with your application and the details you have.</p><div class="quote-contact-actions"><a class="btn btn-primary" href="{{ url_for('website.contact') }}">Contact us →</a>{% if quote_whatsapp %}<a class="btn btn-outline" href="{{ quote_whatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp →</a>{% endif %}</div></div><div class="quote-contact-info">{% if company and company.sales_email %}<div><small>Email</small><a href="mailto:{{ company.sales_email }}">{{ company.sales_email }}</a></div>{% endif %}{% if company and company.sales_phone %}<div><small>Phone</small><a href="tel:{{ company.sales_phone }}">{{ company.sales_phone }}</a></div>{% endif %}{% if company and company.business_hours %}<div><small>Business hours</small><span>{{ company.business_hours }}</span></div>{% endif %}{% if company and company.office_address %}<div><small>Office</small><span>{{ company.office_address }}</span></div>{% endif %}{% if company and company.factory_address %}<div><small>Factory</small><span>{{ company.factory_address }}</span></div>{% endif %}{% if not company or not (company.sales_email or company.sales_phone or company.business_hours or company.office_address or company.factory_address) %}<div><small>Contact channel</small><span>Send a message using our Contact page.</span></div>{% endif %}</div></section>

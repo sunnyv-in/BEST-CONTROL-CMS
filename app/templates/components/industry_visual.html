@@ -1,2 +1,22 @@
 {% from "components/industrial_icons.html" import icon %}
-{% macro industry_visual(item) %}{% set name=item.name|lower %}{% set glyph='medical' if 'medical' in name or 'health' in name else 'machine' if 'cnc' in name or 'machine' in name else 'factory' if 'industrial' in name or 'automation' in name or 'manufactur' in name else 'bolt' %}<div class="bc-industry-visual">{% if item.image %}<img src="{{ url_for('static',filename='uploads/industries/' ~ item.image) }}" alt="{{ item.name }}" loading="lazy">{% else %}<div class="bc-industry-art" aria-hidden="true"><span>{{ icon(glyph,58) }}</span></div>{% endif %}</div>{% endmacro %}
+{% macro industry_visual(item) %}
+<div class="bc-industry-visual">
+  {% if item.image %}
+    <img src="{{ url_for('static',filename='uploads/industries/' ~ item.image) }}" alt="{{ item.name }}" loading="lazy">
+  {% else %}
+    {% set name = item.name|lower %}
+    {% if 'medical' in name or 'health' in name %}{% set glyph = 'medical' %}
+    {% elif 'panel' in name or 'switchgear' in name %}{% set glyph = 'panel' %}
+    {% elif 'audio' in name or 'sound' in name %}{% set glyph = 'audio' %}
+    {% elif 'lab' in name %}{% set glyph = 'lab' %}
+    {% elif 'print' in name %}{% set glyph = 'printer' %}
+    {% elif 'textile' in name %}{% set glyph = 'spool' %}
+    {% elif 'packag' in name %}{% set glyph = 'box' %}
+    {% elif 'alarm' in name or 'fire' in name %}{% set glyph = 'alarm' %}
+    {% elif 'cnc' in name or 'machine' in name %}{% set glyph = 'machine' %}
+    {% elif 'industrial' in name or 'automation' in name or 'manufactur' in name %}{% set glyph = 'factory' %}
+    {% else %}{% set glyph = 'bolt' %}{% endif %}
+    <div class="bc-industry-art" aria-hidden="true"><span>{{ icon(glyph,58) }}</span></div>
+  {% endif %}
+</div>
+{% endmacro %}

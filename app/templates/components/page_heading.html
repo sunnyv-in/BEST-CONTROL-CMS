@@ -1,0 +1,25 @@
+{% from "components/industrial_icons.html" import icon %}
+{% macro heading(section, title, emphasis='', intro='', art='winding', parent=none, photo=none) %}
+<header class="page-heading page-heading-{{ art }}{% if site_colors is defined and site_colors.secondary_ink == '#ffffff' %} dark-accent{% endif %}">
+  {% if photo %}
+    <img class="heading-photo" src="{{ url_for('website.resource_file',kind='gallery',id=photo.id) }}" alt="{{ photo.alt_text or photo.title }}">
+  {% endif %}
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="page-trail">
+      <a href="{{ url_for('website.home') }}">Home</a>
+      {% if parent %}<span>/</span><a href="{{ parent[1] }}">{{ parent[0] }}</a>{% endif %}
+      <span>/</span><span aria-current="page">{{ section }}</span>
+    </nav>
+    <h1>{{ title }}{% if emphasis %} <em>{{ emphasis }}</em>{% endif %}</h1>
+    {% if intro %}<p>{{ intro }}</p>{% endif %}
+    {% if caller is defined %}<div class="heading-actions">{{ caller() }}</div>{% endif %}
+  </div>
+</header>
+{% endmacro %}
+
+{% macro help_band(title, message, application=none) %}
+<section class="bc-bottom-cta">
+  <div><h2>{{ title }}</h2><p>{{ message }}</p></div>
+  <a class="btn industrial-secondary" href="{{ url_for('website.request_quote',application=application) }}">Request a quote {{ icon('arrow',19) }}</a>
+</section>
+{% endmacro %}

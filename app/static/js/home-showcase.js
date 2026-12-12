@@ -41,7 +41,7 @@
     const progress=range.querySelector("[data-range-progress]");
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     const delay=Math.max(3,Math.min(15,Number(range.dataset.interval)||5))*1000;
-    let timer,paused=reduced.matches,hover=false,focused=false,visible=false,raf=0;
+    let timer,paused=!pause||reduced.matches,hover=false,focused=false,visible=false,raf=0;
     const maxScroll=()=>Math.max(0,track.scrollWidth-track.clientWidth);
     const canMove=()=>maxScroll()>4;
     const offsets=()=>cards.map(card=>card.offsetLeft-cards[0].offsetLeft);
@@ -61,18 +61,18 @@
       const bounds=track.getBoundingClientRect();
       const shown=cards.map((card,index)=>({index,rect:card.getBoundingClientRect()}))
         .filter(item=>item.rect.right>bounds.left+item.rect.width/2&&item.rect.left<bounds.right-item.rect.width/2);
-      count.textContent=!canMove()?"":shown.length?(shown[0].index+1)+"–"+(shown[shown.length-1].index+1)+" of "+cards.length:cards.length+" products";
-      progress.style.width=(max>0?Math.min(100,Math.max(0,left/max*100)):100)+"%";
+      if(count)count.textContent=!canMove()?"":shown.length?(shown[0].index+1)+"–"+(shown[shown.length-1].index+1)+" of "+cards.length:cards.length+" products";
+      if(progress)progress.style.width=(max>0?Math.min(100,Math.max(0,left/max*100)):100)+"%";
     }
     function schedule(){
       clearInterval(timer);
       if(canMove()&&!paused&&!hover&&!focused&&visible&&!document.hidden)timer=setInterval(()=>step(1),delay);
     }
-    function state(){pause.classList.toggle("is-paused",paused);pause.setAttribute("aria-label",paused?"Play product rotation":"Pause product rotation");schedule();}
+    function state(){if(!pause)return;pause.classList.toggle("is-paused",paused);pause.setAttribute("aria-label",paused?"Play product rotation":"Pause product rotation");schedule();}
     function manual(direction){step(direction);schedule();}
     range.querySelector("[data-range-prev]").addEventListener("click",()=>manual(-1));
     range.querySelector("[data-range-next]").addEventListener("click",()=>manual(1));
-    pause.addEventListener("click",()=>{paused=!paused;state();});
+    pause?.addEventListener("click",()=>{paused=!paused;state();});
     range.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse"){hover=true;schedule();}});
     range.addEventListener("pointerleave",event=>{if(event.pointerType==="mouse"){hover=false;schedule();}});
     range.addEventListener("focusin",event=>{focused=event.target.matches(":focus-visible");schedule();});

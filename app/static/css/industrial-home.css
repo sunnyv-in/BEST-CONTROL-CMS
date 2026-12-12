@@ -179,7 +179,6 @@ body .btn{border-radius:3px;font-weight:620;min-height:46px}
 .capabilities h2{margin-bottom:28px}
 .capabilities .text-link{margin-top:10px}
 .industrial-home .range-header a{font-size:16px}
-.industrial-home .industrial-products .catalogue-card>a>img{border:1px solid #e7e9e8;border-radius:8px}
 .capabilities .text-link{color:white}
 .process>div,.industry-index a{display:flex;justify-content:space-between;gap:18px;border-top:1px solid var(--site-line);padding-block:18px}
 .process>div{border-color:#ffffff55}

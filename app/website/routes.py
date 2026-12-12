@@ -45,20 +45,20 @@ def home():
     """Homepage"""
 
     # A bounded, featured-first range provides enough real cards to rotate.
-    featured = public_products().options(selectinload(Product.gallery)).order_by(
+    featured = card_products().order_by(
         Product.featured.desc(), Product.name, Product.id
     ).limit(12).all()
     design=get_website_settings()
     # Only genuine transparent-background product photos qualify for the hero.
     from pathlib import Path
     from app.services.home_showcase import select_showcase, transparent_photo
-    query=public_products().options(selectinload(Product.gallery)).filter(Product.gallery.any())
+    query=card_products().filter(Product.gallery.any())
     chosen=design.get("showcase_ids") or []
     if chosen:
         query=query.filter(Product.id.in_(chosen))
     candidates=query.order_by(Product.featured.desc(),Product.name,Product.id).yield_per(40)
     root=Path(current_app.static_folder)/"uploads"/"products"
-    slides=[dict(name=product.name,model=product.model_number,alt=image.alt_text or product.name,
+    slides=[dict(name=product.ratings.summary, model=product.model_number or product.name,alt=image.alt_text or product.name,
                  url=url_for("static",filename="uploads/products/"+image.image),
                  href=url_for("website.product_detail",slug=product.slug))
             for product,image in select_showcase(candidates,root,chosen)]
@@ -104,13 +104,17 @@ def public_products():
     )
 
 
+def card_products():
+    return public_products().options(selectinload(Product.gallery), selectinload(Product.specifications))
+
+
 @website_bp.route("/products")
 def products():
     q = request.args.get("q", "").strip()[:100]
     category = request.args.get("category", "").strip()[:120]
     industry = request.args.get("industry", "").strip()[:120]
     page = max(1, request.args.get("page", 1, type=int))
-    query = public_products().options(selectinload(Product.gallery))
+    query = card_products()
     if q:
         query = query.filter(or_(
             Product.name.icontains(q, autoescape=True),
@@ -146,7 +150,7 @@ def product_detail(slug):
     shared_industry = Product.industries.any(
         Industry.id.in_([industry.id for industry in industries]) & Industry.is_active.is_(True)
     )
-    related_products = public_products().options(selectinload(Product.gallery)).filter(
+    related_products = card_products().filter(
         Product.id != product.id, or_(same_category, shared_industry)
     ).order_by(case((same_category & shared_industry, 0), (same_category, 1), else_=2),
                Product.featured.desc(), Product.name, Product.id).limit(8).all()
@@ -186,7 +190,7 @@ def industries():
 def industry_detail(slug):
     industry = Industry.query.filter_by(slug=slug, is_active=True).first_or_404()
     page = max(1, request.args.get("page", 1, type=int))
-    pagination = public_products().options(selectinload(Product.gallery)).filter(
+    pagination = card_products().filter(
         Product.industries.any(Industry.id == industry.id)
     ).order_by(Product.featured.desc(), Product.name, Product.id).paginate(page=page, per_page=12, error_out=True)
     return render_template("website/industry_detail.html", industry=industry, pagination=pagination)
@@ -219,10 +223,10 @@ def request_quote():
     from app.services.public_form_security import bound_public_form
     bound_public_form()
     attachment_error = None
-    products = public_products().order_by(Product.name, Product.id).all()
+    products = public_products().options(selectinload(Product.specifications)).order_by(Product.name, Product.id).all()
     form = QuoteRequestForm()
     form.product_id.choices = [(0, "Select a model")] + [
-        (p.id, p.name + (f" — {p.model_number}" if p.model_number else "")) for p in products
+        (p.id, f"{p.model_number or p.name} — {p.ratings.summary}") for p in products
     ]
     if request.method == "GET":
         product = next((p for p in products if p.slug == request.args.get("product")), None)
@@ -299,6 +303,8 @@ def public_company_context():
 @website_bp.route("/contact", methods=["GET", "POST"])
 def contact():
     form = ContactForm()
+    if request.method == "GET" and request.args.get("purpose") == "catalogue":
+        form.subject.data = "Request for the transformer catalogue"
     if form.validate_on_submit():
         if time.time() - session.get("last_contact_at", 0) < 20:
             flash("Please wait before sending another message.", "error")

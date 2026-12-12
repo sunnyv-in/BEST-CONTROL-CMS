@@ -1,20 +1,31 @@
-{% macro product_card(product, show_description=true, compact=false) %}
+{% from "components/industrial_icons.html" import icon %}
+{% macro voltage_pair(r) %}
+  <span class="terminal{% if not r.input %} missing-value{% endif %}"><small>Input</small>{{ r.input or 'On request' }}</span>
+  {{ icon('arrow', 21) }}
+  <span class="terminal{% if not r.output %} missing-value{% endif %}"><small>Output</small>{{ r.output or 'On request' }}</span>
+{% endmacro %}
+
+{% macro product_card(product, compact=false) %}
 {% set image = (product.gallery|selectattr('is_primary')|first) or (product.gallery|first) %}
-{% set ratings = [product.power_rating, product.voltage, product.frequency]|select|list %}
-<article class="catalogue-card">
+{% set r = product.ratings|default(dict(power=product.power_rating, frequency=product.frequency, voltage=product.voltage)) %}
+{% set ratings = [r.power, r.voltage if not (r.input or r.output) else none, r.frequency]|select|list %}
+<article class="catalogue-card" aria-label="{{ product.name }}">
   <a href="{{ url_for('website.product_detail', slug=product.slug) }}">
-    {% if image %}
-      <img loading="lazy" src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="{{ image.alt_text or product.name }}">
-    {% else %}
-      <div class="catalogue-placeholder">No image available</div>
-    {% endif %}
+    <div class="card-image">
+      {% if image %}
+        <img loading="lazy" src="{{ url_for('static', filename='uploads/products/' ~ image.image) }}" alt="{{ image.alt_text or product.name }}">
+      {% else %}
+        <span class="card-placeholder">{{ icon('box',36) }}Photo on request</span>
+      {% endif %}
+    </div>
     <div class="catalogue-card-body">
-      {% if product.model_number %}<p class="model-number">{{ product.model_number }}</p>
-      {% elif product.category %}<p class="card-category">{{ product.category.name }}</p>{% endif %}
-      {% if compact %}<h3>{{ product.name }}</h3>{% else %}<h2>{{ product.name }}</h2>{% endif %}
-      {% if ratings %}<p class="card-ratings">{% for rating in ratings %}<span>{{ rating }}</span>{% endfor %}</p>{% endif %}
-      {% if show_description and product.short_description %}<p class="card-description">{{ product.short_description|truncate(95, false, '…', 0) }}</p>{% endif %}
-      <div class="catalogue-card-bottom"><span>View details</span><span aria-hidden="true">→</span></div>
+      <p class="model-number">{{ product.model_number or product.name }}</p>
+      {% if compact %}<h3 class="voltage-pair">{{ voltage_pair(r) }}</h3>
+      {% else %}<h2 class="voltage-pair">{{ voltage_pair(r) }}</h2>{% endif %}
+      <div class="catalogue-card-bottom">
+        {% if ratings %}<p class="card-ratings">{% for rating in ratings %}<span>{{ rating }}</span>{% endfor %}</p>{% endif %}
+        <span class="card-link">Details {{ icon('open',16) }}</span>
+      </div>
     </div>
   </a>
 </article>

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Request too large | BEST CONTROL{% endblock %}
 {% block content %}
+{% from "components/page_heading.html" import heading with context %}
+{{ heading('Get a quote','Request too','large',art='compact') }}
 <section class="catalogue container quote-page">
-  <p class="eyebrow">ENGINEERING &amp; SALES</p>
-  <h1>Request too large.</h1>
   <div class="quote-notice quote-error" role="alert">The submission exceeds the permitted size. Nothing was submitted. For quotation attachments, select up to 3 PDF, JPEG or PNG files, 8 MB each and 20 MB combined.</div>
   <a class="btn btn-primary" href="{{ url_for('website.request_quote') }}">Return to quotation form</a>
 </section>
